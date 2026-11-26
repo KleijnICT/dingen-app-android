@@ -35,10 +35,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** True while a sync the user asked for by pulling down is running. */
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
-    fun submitPassword(server: String, email: String, password: String) {
+    fun submitPassword(selfHosted: Boolean, address: String, email: String, password: String) {
         if (_signIn.value.busy) return
         _signIn.value = _signIn.value.copy(busy = true, error = null)
-        viewModelScope.launch { handle(repository.signIn(server, email, password)) }
+        viewModelScope.launch { handle(repository.signIn(selfHosted, address, email, password)) }
     }
 
     fun submitCode(code: String) {

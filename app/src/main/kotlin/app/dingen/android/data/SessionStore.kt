@@ -56,6 +56,11 @@ class SessionStore(context: Context) {
         get() = hints.getString(KEY_EMAIL, null)
         set(value) = hints.edit().putString(KEY_EMAIL, value).apply()
 
+    /** Whether the user chose "Self-hosted" on the sign-in form; null when never chosen. */
+    var selfHosted: Boolean?
+        get() = if (hints.contains(KEY_SELF_HOSTED)) hints.getBoolean(KEY_SELF_HOSTED, false) else null
+        set(value) = hints.edit().apply { if (value == null) remove(KEY_SELF_HOSTED) else putBoolean(KEY_SELF_HOSTED, value) }.apply()
+
     private val hints = context.getSharedPreferences("sign-in-hints", Context.MODE_PRIVATE)
 
     private fun key(): SecretKey {
@@ -98,5 +103,6 @@ class SessionStore(context: Context) {
         const val KEY_USER = "userId"
         const val KEY_EMAIL = "email"
         const val KEY_TOKEN = "token"
+        const val KEY_SELF_HOSTED = "selfHosted"
     }
 }

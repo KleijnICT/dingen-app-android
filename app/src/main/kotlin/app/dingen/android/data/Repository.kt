@@ -56,6 +56,9 @@ sealed interface SyncStatus {
     data class Problem(val detail: String) : SyncStatus
 }
 
+/** What the sign-in form starts with. */
+data class SignInDefaults(val selfHosted: Boolean, val address: String, val email: String)
+
 /** What went wrong when signing in. */
 enum class SignInError {
     UNREACHABLE, NOT_DINGEN, SERVER_TOO_OLD, INVALID_INPUT, INVALID_CREDENTIALS, ACCOUNT_BLOCKED,
@@ -102,6 +105,19 @@ class Repository(private val context: Context) {
 
     val lastServerUrl: String? get() = sessions.lastServerUrl
     val lastEmail: String? get() = sessions.lastEmail
+
+    /** What the sign-in form starts with: the hosted server, or the address the user gave before. */
+    fun signInDefaults(): SignInDefaults {
+        val session = _session.value
+        val last = session?.serverUrl ?: sessions.lastServerUrl
+        val selfHosted = when {
+            // Signing in again after a session ended: that session's server, whatever it is.
+            session != null -> !ServerChoice.isHosted(session.serverUrl)
+            else -> sessions.selfHosted ?: (last != null && !ServerChoice.isHosted(last))
+        }
+        val address = last?.takeIf { !ServerChoice.isHosted(it) } ?: ""
+        return SignInDefaults(selfHosted, address, session?.email ?: sessions.lastEmail ?: "")
+    }
 
     init {
         scope.launch {
@@ -187,8 +203,8 @@ class Repository(private val context: Context) {
     }
 
     /** The first step of signing in: checks that the address is a Dingen server, then the password. */
-    suspend fun signIn(serverUrl: String, email: String, password: String): SignInResult = withContext(Dispatchers.IO) {
-        val url = UrlConnectionTransport.normalizeServerUrl(serverUrl)
+    suspend fun signIn(selfHosted: Boolean, address: String, email: String, password: String): SignInResult = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
         val client = try {
             DingenApi(UrlConnectionTransport(url))
         } catch (_: Exception) {
@@ -205,7 +221,8 @@ class Repository(private val context: Context) {
             )
             null -> return@withContext SignInResult.Failed(SignInError.UNREACHABLE)
         }
-        sessions.lastServerUrl = url
+        sessions.selfHosted = selfHosted
+        if (selfHosted) sessions.lastServerUrl = url
         sessions.lastEmail = email.trim()
         when (val result = client.login(email.trim(), password)) {
             is ApiResult.Ok -> when (val login = result.value) {

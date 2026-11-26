@@ -115,8 +115,7 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                 BackHandler(enabled = signingInAgain && session != null) { signingInAgain = false }
                 SignInScreen(
                     state = signIn,
-                    initialServer = session?.serverUrl ?: repository.lastServerUrl ?: "",
-                    initialEmail = session?.email ?: repository.lastEmail ?: "",
+                    defaults = remember(session) { repository.signInDefaults() },
                     sessionEnded = session != null,
                     onSubmitPassword = viewModel::submitPassword,
                     onSubmitCode = viewModel::submitCode,

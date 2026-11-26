@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.dingen.android.R
+import app.dingen.android.data.SignInDefaults
 import app.dingen.android.data.SignInError
 import app.dingen.android.ui.theme.DingenTheme
 import app.dingen.android.ui.theme.Space
@@ -57,22 +58,24 @@ private fun errorText(error: SignInError): String = stringResource(
 )
 
 /**
- * Server address, email and password; then, when the account has two-step
- * verification, the code. One filled button, as DESIGN.md asks.
+ * Email and password, for the hosted server by default; a quiet
+ * "Self-hosted" button shows the server address (as in Bitwarden). Then,
+ * when the account has two-step verification, the code. One filled button,
+ * as DESIGN.md asks.
  */
 @Composable
 fun SignInScreen(
     state: SignInState,
-    initialServer: String,
-    initialEmail: String,
+    defaults: SignInDefaults,
     /** True when a session ended: the replica is kept and waits for the same user. */
     sessionEnded: Boolean,
-    onSubmitPassword: (server: String, email: String, password: String) -> Unit,
+    onSubmitPassword: (selfHosted: Boolean, address: String, email: String, password: String) -> Unit,
     onSubmitCode: (String) -> Unit,
     onBackToPassword: () -> Unit,
 ) {
-    var server by rememberSaveable { mutableStateOf(initialServer) }
-    var email by rememberSaveable { mutableStateOf(initialEmail) }
+    var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
+    var server by rememberSaveable { mutableStateOf(defaults.address) }
+    var email by rememberSaveable { mutableStateOf(defaults.email) }
     // Never saved: the password and the code do not outlive the screen.
     var password by androidx.compose.runtime.remember { mutableStateOf("") }
     var code by androidx.compose.runtime.remember(state.step) { mutableStateOf("") }
@@ -98,26 +101,6 @@ fun SignInScreen(
                 )
                 Spacer(Modifier.height(Space.s5))
                 OutlinedTextField(
-                    value = server,
-                    onValueChange = { server = it },
-                    label = { Text(stringResource(R.string.sign_in_server)) },
-                    placeholder = { Text(stringResource(R.string.sign_in_server_hint)) },
-                    singleLine = true,
-                    enabled = !state.busy,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag("server"),
-                )
-                if (server.trim().startsWith("http://", ignoreCase = true)) {
-                    Spacer(Modifier.height(Space.s1))
-                    Text(stringResource(R.string.sign_in_not_encrypted), style = Type.xs, color = colors.muted)
-                }
-                Spacer(Modifier.height(Space.s3))
-                OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
                     label = { Text(stringResource(R.string.sign_in_email)) },
@@ -132,7 +115,8 @@ fun SignInScreen(
                     modifier = Modifier.fillMaxWidth().testTag("email"),
                 )
                 Spacer(Modifier.height(Space.s3))
-                val canSubmit = !state.busy && server.isNotBlank() && email.isNotBlank() && password.isNotEmpty()
+                val canSubmit = !state.busy && (!selfHosted || server.isNotBlank()) && email.isNotBlank() && password.isNotEmpty()
+                val submit = { onSubmitPassword(selfHosted, server, email, password) }
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -141,13 +125,49 @@ fun SignInScreen(
                     enabled = !state.busy,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmitPassword(server, email, password) }),
+                    keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
                     modifier = Modifier.fillMaxWidth().testTag("password"),
                 )
+                Spacer(Modifier.height(Space.s2))
+                // Quiet: most people use the hosted service and never see the address.
+                TextButton(
+                    onClick = { selfHosted = !selfHosted },
+                    enabled = !state.busy,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("self-hosted"),
+                ) {
+                    Text(
+                        stringResource(if (selfHosted) R.string.sign_in_hosted else R.string.sign_in_self_hosted),
+                        style = Type.sm,
+                        color = colors.muted,
+                    )
+                }
+                if (selfHosted) {
+                    Spacer(Modifier.height(Space.s1))
+                    OutlinedTextField(
+                        value = server,
+                        onValueChange = { server = it },
+                        label = { Text(stringResource(R.string.sign_in_server)) },
+                        placeholder = { Text(stringResource(R.string.sign_in_server_hint)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
+                        modifier = Modifier.fillMaxWidth().testTag("server"),
+                    )
+                    if (server.trim().startsWith("http://", ignoreCase = true)) {
+                        Spacer(Modifier.height(Space.s1))
+                        Text(stringResource(R.string.sign_in_not_encrypted), style = Type.xs, color = colors.muted)
+                    }
+                }
                 ErrorLine(state.error)
                 Spacer(Modifier.height(Space.s5))
                 Button(
-                    onClick = { onSubmitPassword(server, email, password) },
+                    onClick = submit,
                     enabled = canSubmit,
                     modifier = Modifier.fillMaxWidth().testTag("submit"),
                 ) {
