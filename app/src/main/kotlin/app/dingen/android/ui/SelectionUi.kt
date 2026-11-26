@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PersonAddAlt
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dingen.android.R
 import app.dingen.android.data.Snapshot
 import app.dingen.android.ui.theme.DingenTheme
@@ -82,6 +84,11 @@ fun SelectionBar(selection: Selection, onSheet: (String) -> Unit, onComplete: ()
             IconButton(onClick = { onSheet("tags") }, modifier = Modifier.testTag("selection-tags")) {
                 Icon(Icons.Outlined.Sell, contentDescription = stringResource(R.string.field_tags))
             }
+            if (selection.ids.size == 1) {
+                IconButton(onClick = { onSheet("assign") }, modifier = Modifier.testTag("selection-assign")) {
+                    Icon(Icons.Outlined.PersonAddAlt, contentDescription = stringResource(R.string.assign))
+                }
+            }
             IconButton(onClick = { onSheet("delete") }, modifier = Modifier.testTag("selection-delete")) {
                 Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.selection_delete))
             }
@@ -119,6 +126,14 @@ fun SelectionSheets(which: String?, selection: Selection, snapshot: Snapshot, ed
         "tags" -> if (first == null) onDone() else TagsSheet(snapshot, open.map { it.id }, onToggle = { tagId, on ->
             editor.toggleTag(open.map { it.id }, tagId, on)
         }, onAdd = { editor.addTag(open.map { t -> t.id }, it) }, onDismiss = onDone)
+        "assign" -> if (first == null) onDone() else {
+            val session by (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).repository.session.collectAsStateWithLifecycle()
+            val userId = session?.userId
+            AssigneeSheet(first, snapshot, userId, editor, onDismiss = {
+                onDone()
+                selection.clear()
+            })
+        }
         "delete" -> ConfirmDialog(
             pluralStringResource(R.plurals.selection_delete_question, selected.size, selected.size),
             null,

@@ -120,3 +120,15 @@ is said below each entry.
 19. **Language and appearance**: the language is Android's per-app setting
     (English or Dutch); light and dark follow the system, as in the web
     app, which has no setting for it.
+20. **Who can be assignee** (api.md 4.2 says: the agents `GET /api/access`
+    lists for the task's project or area). `/api/access` takes only an area
+    or a project, so it says nothing for a task in the Inbox. This client
+    works out the reach from the agents' grants (protocol.md 10.6: `all`
+    everywhere, `inbox` the tasks without a place, an area grant its area
+    and its projects, a project grant that project), as the web app does,
+    and keeps a current agent assignee in the list.
+21. **Activity filters**: the web app's chips (All, Added, Completed,
+    Changed, Deleted; who; period) map to `kinds`, `actor` and `since`;
+    Changed asks for `updated,reopened,moved`, and a period starts at local
+    midnight of its first day. "Completed" shows the completed items from
+    the replica instead of the log. Not in the spec.

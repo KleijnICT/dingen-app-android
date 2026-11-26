@@ -22,6 +22,8 @@ class DingenApplication : Application() {
 
     val calendars: app.dingen.android.data.Calendars by lazy { app.dingen.android.data.Calendars(this, repository) }
 
+    val agents: app.dingen.android.data.AgentsRepository by lazy { app.dingen.android.data.AgentsRepository(repository) }
+
     /** A task to open, from a reminder notification; the screen takes it and sets it back to null. */
     val taskToOpen = MutableStateFlow<String?>(null)
 

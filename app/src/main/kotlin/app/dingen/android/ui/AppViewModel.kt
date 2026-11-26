@@ -87,6 +87,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut() {
         (getApplication<Application>() as DingenApplication).calendars.clear()
+        (getApplication<Application>() as DingenApplication).agents.clear()
         viewModelScope.launch { repository.signOut() }
     }
 }

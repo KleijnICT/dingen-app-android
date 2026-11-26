@@ -226,6 +226,23 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
         emptySet()
     }
     val newScope = rememberCoroutineScope()
+    // The Logbook's activity (api.md 4.3).
+    var logKind by rememberSaveable { mutableStateOf("all") }
+    var logActor by rememberSaveable { mutableStateOf<String?>(null) }
+    var logPeriod by rememberSaveable { mutableStateOf("all") }
+    val activity = remember { ActivityState() }
+    val agentsRepo = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).agents
+    val members by agentsRepo.members.collectAsStateWithLifecycle()
+    val lastSynced by repository.lastSyncedAt.collectAsStateWithLifecycle()
+    val sessionNow by repository.session.collectAsStateWithLifecycle()
+    val me = sessionNow?.userId?.let { "user:$it" }
+    if (kind == ListKind.LOGBOOK) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { agentsRepo.refresh() }
+        // The first page again after a sync, so the newest lines show.
+        androidx.compose.runtime.LaunchedEffect(logKind, logActor, logPeriod, lastSynced) {
+            if (logKind != "completed") activity.load(repository, logKind, logActor, logPeriod, snapshot.today, more = false)
+        }
+    }
     val calendarById = calendarDays.calendars.associateBy { it.id }
     val shownIds = shown.mapTo(HashSet()) { it.id }
 
@@ -364,16 +381,40 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                 }
             }
             ListKind.LOGBOOK -> {
-                empty = shown.isEmpty() && lists.projects.logbook.isEmpty()
-                // Per day of completion, newest first; projects with their day.
-                val days = (shown.map { localDateOf(it.completedAt) ?: "" } + lists.projects.logbook.map { localDateOf(it.completedAt) ?: "" }).distinct()
-                    .sortedDescending()
-                for (day in days) {
-                    item(key = "done:$day", contentType = "heading") {
-                        SectionHeading(if (day.isEmpty()) stringResource(R.string.status_completed) else formatDayHeading(day, snapshot.today), strong = true)
+                // As in the web app: what you and your agents did; "Completed" shows the completed items.
+                item(key = "activity-filters") {
+                    ActivityFilterBar(
+                        logKind, { logKind = it }, logActor, { logActor = it }, logPeriod, { logPeriod = it },
+                        me = me, members = members,
+                    )
+                }
+                if (logKind != "completed") {
+                    activityLines(
+                        activity, snapshot, me, members,
+                        onOpen = { line ->
+                            when (line.entityType) {
+                                "task" -> if (account.tasksById[line.entityId]?.deleted == false) actions.openTask(line.entityId)
+                                "project" -> if (account.projectsById[line.entityId]?.deleted == false) actions.openProject(line.entityId)
+                                "area" -> if (account.areasById[line.entityId]?.deleted == false) actions.openArea(line.entityId)
+                                "heading" -> account.headingsById[line.entityId]?.projectId?.let(actions.openProject)
+                            }
+                        },
+                        onMore = { newScope.launch { activity.load(repository, logKind, logActor, logPeriod, snapshot.today, more = true) } },
+                        onRetry = { newScope.launch { activity.load(repository, logKind, logActor, logPeriod, snapshot.today, more = false) } },
+                        filtered = logKind != "all" || logActor != null || logPeriod != "all",
+                    )
+                } else {
+                    empty = shown.isEmpty() && lists.projects.logbook.isEmpty()
+                    // Per day of completion, newest first; projects with their day.
+                    val days = (shown.map { localDateOf(it.completedAt) ?: "" } + lists.projects.logbook.map { localDateOf(it.completedAt) ?: "" }).distinct()
+                        .sortedDescending()
+                    for (day in days) {
+                        item(key = "done:$day", contentType = "heading") {
+                            SectionHeading(if (day.isEmpty()) stringResource(R.string.status_completed) else formatDayHeading(day, snapshot.today), strong = true)
+                        }
+                        projects(lists.projects.logbook.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, showArea = true, actions, keyPrefix = "done:$day")
+                        tasks(shown.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, RowOptions(showDate = false), actions, null, haptics, null, keyPrefix = "done:$day")
                     }
-                    projects(lists.projects.logbook.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, showArea = true, actions, keyPrefix = "done:$day")
-                    tasks(shown.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, RowOptions(showDate = false), actions, null, haptics, null, keyPrefix = "done:$day")
                 }
             }
         }

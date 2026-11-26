@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dingen.android.R
 import app.dingen.android.data.Snapshot
 import app.dingen.android.ui.theme.DingenTheme
@@ -180,7 +181,7 @@ private fun Field(
 }
 
 /** Which sheet of the task page is open. */
-private enum class TaskSheet { WHEN, DEADLINE, DURATION, REMINDER, REPEAT, MOVE, TAGS }
+private enum class TaskSheet { WHEN, DEADLINE, DURATION, REMINDER, REPEAT, MOVE, TAGS, ASSIGNEE }
 
 /**
  * A task as a page that edits in place: title, notes, when, reminder,
@@ -207,6 +208,10 @@ fun TaskDetail(
     var showAdd by rememberSaveable(task.id) { mutableStateOf(false) }
     var addingItem by rememberSaveable(task.id) { mutableStateOf(false) }
     val ids = listOf(task.id)
+    val dingenApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication
+    val agents by dingenApp.agents.agents.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { dingenApp.agents.refresh() }
+    val hasAgents = agents.isNotEmpty()
 
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -315,12 +320,8 @@ fun TaskDetail(
         val tags = task.tagIds.mapNotNull { snapshot.account.tagsById[it]?.takeIf { tag -> !tag.deleted }?.title }
         if (tags.isNotEmpty()) Field(Icons.Outlined.Sell, stringResource(R.string.field_tags), tags.joinToString(", ") { "#$it" }, { sheet = TaskSheet.TAGS })
         task.assigneeId?.let { assignee ->
-            val name = when {
-                userId != null && assignee == "user:$userId" -> stringResource(R.string.assignee_me)
-                assignee.startsWith("agent:") -> stringResource(R.string.assignee_agent)
-                else -> stringResource(R.string.assignee_someone)
-            }
-            Field(Icons.Outlined.PersonOutline, stringResource(R.string.field_assignee), name, {})
+            Field(Icons.Outlined.PersonOutline, stringResource(R.string.field_assignee), assigneeName(assignee, userId), { sheet = TaskSheet.ASSIGNEE },
+                onClear = { editor.setAssignee(task.id, null) })
         }
 
         // The fields without a value, behind one quiet "Add".
@@ -331,6 +332,8 @@ fun TaskDetail(
             if (template == null && !done) add(Triple(R.string.field_repeat, Icons.Outlined.Repeat, TaskSheet.REPEAT))
             if (task.projectId == null && task.areaId == null) add(Triple(R.string.field_place, Icons.Outlined.Folder, TaskSheet.MOVE))
             if (tags.isEmpty()) add(Triple(R.string.field_tags, Icons.Outlined.Sell, TaskSheet.TAGS))
+            // Assigning is offered when there are agents (the web app's `useful`).
+            if (task.assigneeId == null && hasAgents) add(Triple(R.string.field_assignee, Icons.Outlined.PersonOutline, TaskSheet.ASSIGNEE))
         }
         val hasChecklist = checklist != null && checklist.total > 0
         if (missing.isNotEmpty() || !hasChecklist) {
@@ -373,6 +376,7 @@ fun TaskDetail(
             onDismiss = { sheet = null },
         )
         TaskSheet.MOVE -> MoveSheet(snapshot, task.projectId, task.headingId, task.areaId, onPick = { editor.move(ids, it) }, onDismiss = { sheet = null })
+        TaskSheet.ASSIGNEE -> AssigneeSheet(task, snapshot, userId, editor, onDismiss = { sheet = null })
         TaskSheet.TAGS -> TagsSheet(snapshot, ids, onToggle = { tagId, on -> editor.toggleTag(ids, tagId, on) }, onAdd = { editor.addTag(ids, it) }, onDismiss = { sheet = null })
         null -> Unit
     }

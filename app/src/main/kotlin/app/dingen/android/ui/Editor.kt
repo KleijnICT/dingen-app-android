@@ -56,6 +56,8 @@ class Editor(private val repository: Repository) {
 
     fun setNotes(id: String, notes: String) = changeTask(id, jsonObjectOf("notes" to JsonPrimitive(notes)))
 
+    fun setAssignee(id: String, memberId: String?) = changeTask(id, jsonObjectOf("assigneeId" to jsonString(memberId)))
+
     fun setDeadline(id: String, date: String?) = changeTask(id, jsonObjectOf("deadline" to jsonString(date)))
 
     fun setDuration(ids: List<String>, minutes: Int?) = edit { c ->
