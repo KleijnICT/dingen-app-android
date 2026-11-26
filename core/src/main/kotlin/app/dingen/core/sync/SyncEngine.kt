@@ -143,6 +143,21 @@ class SyncEngine(
         return Account(areas, projects, headings, tasks, checklist, tags)
     }
 
+    /**
+     * The wall time (milliseconds since the epoch) of the last change of
+     * [field] per entity of [entityType], from the per-field timestamps
+     * (protocol.md §3). "New in Today" needs it for `when`.
+     */
+    fun fieldWallTimes(entityType: String, field: String): Map<String, Long> =
+        store.transaction { records() }
+            .filter { it.record.entityType == entityType }
+            .mapNotNull { stored ->
+                val ts = stored.record.fieldTs[field].asStringOrNull() ?: return@mapNotNull null
+                val wall = app.dingen.core.Hlc.parse(ts)?.wall ?: return@mapNotNull null
+                stored.record.id to wall
+            }
+            .toMap()
+
     fun cursor(): Cursor = store.transaction { loadCursor() }
 
     fun spaces(): List<Space> = store.transaction { loadSpaces() }

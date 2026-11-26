@@ -144,8 +144,32 @@ fun TagsPage(snapshot: Snapshot, editor: Editor) {
     val counts = app.dingen.core.TagTree.openTaskCounts(account.tasks)
     var renaming by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
+    var moving by remember { mutableStateOf<String?>(null) }
+    var draft by remember { mutableStateOf("") }
+    val takenText = stringResource(R.string.tag_name_taken)
+    val context = androidx.compose.ui.platform.LocalContext.current
     LazyColumn(Modifier.fillMaxSize()) {
         item { PageTitle(stringResource(R.string.tags_title)) }
+        item {
+            androidx.compose.material3.OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                label = { Text(stringResource(R.string.tag_new)) },
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
+                    when (app.dingen.core.TagTree.nameIssue(account.tags, null, draft) { null }) {
+                        null -> {
+                            editor.newTag(draft)
+                            draft = ""
+                        }
+                        "taken" -> android.widget.Toast.makeText(context, takenText, android.widget.Toast.LENGTH_SHORT).show()
+                        else -> Unit
+                    }
+                }),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.rowX, vertical = Space.s2).testTag("tag-new"),
+            )
+        }
         if (tags.isEmpty()) item { EmptyState(stringResource(R.string.tags_empty_title), stringResource(R.string.tags_empty_hint)) }
         items(tags.size, key = { tags[it].id }) { index ->
             val tag = tags[index]
@@ -162,6 +186,7 @@ fun TagsPage(snapshot: Snapshot, editor: Editor) {
                 Spacer(Modifier.width(Space.rowGap))
                 Text(tag.title, style = Type.md, color = colors.fg, modifier = Modifier.weight(1f))
                 counts[tag.id]?.let { Text(it.toString(), style = Type.sm, color = colors.muted) }
+                IconButton(onClick = { moving = tag.id }) { Icon(Icons.Outlined.DriveFileMove, contentDescription = stringResource(R.string.tag_move_under), tint = colors.muted) }
                 IconButton(onClick = { renaming = tag.id }) { Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.rename), tint = colors.muted) }
                 IconButton(onClick = { deleting = tag.id }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.delete), tint = colors.muted) }
             }
@@ -169,8 +194,7 @@ fun TagsPage(snapshot: Snapshot, editor: Editor) {
     }
     renaming?.let { id ->
         val tag = account.tagsById[id] ?: return@let
-        val taken = stringResource(R.string.tag_name_taken)
-        val context = androidx.compose.ui.platform.LocalContext.current
+        val taken = takenText
         TextDialog(stringResource(R.string.rename), tag.title, stringResource(R.string.tag_title), onSave = {
             // The space of a tag is not known here, so a name counts as taken
             // when any other tag has it (tag-tree.json: unknown space = every space).
@@ -182,8 +206,26 @@ fun TagsPage(snapshot: Snapshot, editor: Editor) {
         }, onDismiss = { renaming = null })
     }
     deleting?.let { id ->
-        ConfirmDialog(stringResource(R.string.tag_delete_question), stringResource(R.string.tag_delete_hint), stringResource(R.string.delete), onConfirm = {
+        val hasChildren = account.tags.any { !it.deleted && it.parentId == id }
+        ConfirmDialog(stringResource(R.string.tag_delete_question), stringResource(if (hasChildren) R.string.tag_delete_parent_hint else R.string.tag_delete_hint), stringResource(R.string.delete), onConfirm = {
             editor.deleteTag(id)
         }, onDismiss = { deleting = null })
+    }
+    moving?.let { id ->
+        val tag = account.tagsById[id] ?: return@let
+        // Not under itself or its own tags (tag-tree.json validParents).
+        val parents = app.dingen.core.TagTree.validParents(account.tags, id) { null }
+        Sheet(stringResource(R.string.tag_move_under), onDismiss = { moving = null }) {
+            SheetRow(stringResource(R.string.tag_top_level), {
+                moving = null
+                editor.change(EntityTypes.TAG, id, "parentId" to kotlinx.serialization.json.JsonNull)
+            }, selected = tag.parentId == null)
+            for (node in parents) {
+                SheetRow(node.tag.title, {
+                    moving = null
+                    editor.change(EntityTypes.TAG, id, "parentId" to kotlinx.serialization.json.JsonPrimitive(node.tag.id))
+                }, selected = tag.parentId == node.tag.id, indent = node.depth)
+            }
+        }
     }
 }

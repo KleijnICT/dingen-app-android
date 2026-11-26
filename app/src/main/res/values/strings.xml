@@ -360,4 +360,45 @@
         <item quantity="one">%1$d year ago</item>
         <item quantity="other">%1$d years ago</item>
     </plurals>
+
+    <!-- Account -->
+    <string name="password_set">Set a password</string>
+    <string name="password_change">Change password</string>
+    <string name="password_current">Current password</string>
+    <string name="password_new">New password (at least 8 characters)</string>
+    <string name="password_save">Save password</string>
+    <string name="password_saved">Password saved.</string>
+    <string name="password_wrong">The current password is not correct.</string>
+    <string name="password_too_short">The new password needs at least 8 characters.</string>
+    <string name="two_step_settings_title">Two-step verification</string>
+    <string name="two_step_settings_intro">Besides your password, ask for a code from an authenticator app when you sign in. Agents keep working with their tokens.</string>
+    <string name="two_step_turn_on">Turn on</string>
+    <string name="two_step_turn_off">Turn off</string>
+    <string name="two_step_add_key">Add Dingen to your authenticator app with the button below, or type in the key:</string>
+    <string name="two_step_open_app">Open in authenticator app</string>
+    <string name="two_step_no_app">No authenticator app on this device opens the link. Type in the key instead.</string>
+    <string name="two_step_key">Key</string>
+    <string name="two_step_confirm_code">Code from the app</string>
+    <string name="two_step_confirm">Confirm</string>
+    <string name="two_step_codes_intro">Two-step verification is on. Keep these recovery codes somewhere safe: each one works once, for when you do not have your phone. You see them only now.</string>
+    <string name="two_step_copy">Copy codes</string>
+    <string name="two_step_copied">Copied</string>
+    <string name="two_step_turn_off_prompt">Enter your password, or a code from the app, to turn two-step verification off.</string>
+    <string name="two_step_password_or_code">Password or code</string>
+    <string name="two_step_wrong">That password or code is not correct.</string>
+    <string name="two_step_already_on">Two-step verification is already on.</string>
+    <string name="tag_new">New tag…</string>
+    <string name="tag_move_under">Move under…</string>
+    <string name="tag_top_level">Top level</string>
+    <string name="tag_delete_parent_hint">It comes off its tasks; the tasks stay. The tags directly under it move to the top level.</string>
+    <string name="today_new_ok">OK</string>
+    <string name="today_new_dot">New in Today</string>
+    <plurals name="two_step_status">
+        <item quantity="one">On. %1$d recovery code left.</item>
+        <item quantity="other">On. %1$d recovery codes left.</item>
+    </plurals>
+    <plurals name="today_new">
+        <item quantity="one">%1$d new task in Today</item>
+        <item quantity="other">%1$d new tasks in Today</item>
+    </plurals>
 </resources>

@@ -39,9 +39,12 @@ data class Snapshot(
     val account: Account,
     val lists: Views.Lists,
     val containers: Views.Containers,
+    /** Per task, the local date its `when` was last set (for "New in Today"). */
+    val whenSetOn: Map<String, String> = emptyMap(),
 ) {
     companion object {
-        fun of(account: Account, today: String) = Snapshot(today, account, Views.lists(account, today), Views.containers(account))
+        fun of(account: Account, today: String, whenSetOn: Map<String, String> = emptyMap()) =
+            Snapshot(today, account, Views.lists(account, today), Views.containers(account), whenSetOn)
         val EMPTY = of(Account(), LocalDate.now().toString())
     }
 }
@@ -171,8 +174,14 @@ class Repository(private val context: Context) {
 
     private fun publish(syncEngine: SyncEngine) {
         synchronized(writeLock) {
-            _snapshot.value = Snapshot.of(syncEngine.account(), LocalDate.now().toString())
+            _snapshot.value = Snapshot.of(syncEngine.account(), LocalDate.now().toString(), whenSetOn(syncEngine))
         }
+    }
+
+    private fun whenSetOn(syncEngine: SyncEngine): Map<String, String> {
+        val zone = java.time.ZoneId.systemDefault()
+        return syncEngine.fieldWallTimes(app.dingen.core.EntityTypes.TASK, "when")
+            .mapValues { java.time.Instant.ofEpochMilli(it.value).atZone(zone).toLocalDate().toString() }
     }
 
     // --- Local edits (protocol.md 8.3) --------------------------------------
@@ -202,7 +211,7 @@ class Repository(private val context: Context) {
             val writes = build(context)
             if (writes.isEmpty()) return emptyList()
             syncEngine.apply(writes)
-            _snapshot.value = Snapshot.of(syncEngine.account(), context.today)
+            _snapshot.value = Snapshot.of(syncEngine.account(), context.today, whenSetOn(syncEngine))
             writes
         }
         scheduleSync()
@@ -221,7 +230,7 @@ class Repository(private val context: Context) {
     fun refreshToday() {
         val today = LocalDate.now().toString()
         val current = _snapshot.value
-        if (current.today != today) _snapshot.value = Snapshot.of(current.account, today)
+        if (current.today != today) _snapshot.value = Snapshot.of(current.account, today, current.whenSetOn)
     }
 
     /** Runs a sync round: push the queue, pull what is new. Safe to call often. */

@@ -111,3 +111,12 @@ is said below each entry.
     with "Mark reviewed", which then opens the next due item (`selectAfter`)
     or goes back to the list (web `ReviewPage.tsx`, narrow layout). "Every
     week" is written as `reviewEvery: null`, as the web app does.
+18. **Two-step set-up on a phone**: the web app shows a QR code of the
+    `otpauth://` address; on a phone the scanner would be on the same
+    screen, so this client offers the address as a link that an
+    authenticator app opens, and the key to type in. Turning it off sends
+    six digits as `code` and anything else as `password`, as the web app
+    does (so a recovery code is tried as a password).
+19. **Language and appearance**: the language is Android's per-app setting
+    (English or Dutch); light and dark follow the system, as in the web
+    app, which has no setting for it.

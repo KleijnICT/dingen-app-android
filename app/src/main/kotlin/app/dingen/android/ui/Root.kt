@@ -119,10 +119,13 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
 
     // Sync when the app comes to the foreground; the lists follow the day.
     val calendars = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).calendars
+    val scope2 = rememberCoroutineScope()
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         repository.refreshToday()
         repository.sync()
         calendars.start()
+        // "New in Today" was perhaps dismissed on another device.
+        scope2.launch { repository.refreshUser() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { calendars.stop() }
     // Signed in, or a new day: the events of the coming days again.

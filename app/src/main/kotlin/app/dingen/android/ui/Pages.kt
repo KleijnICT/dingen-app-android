@@ -68,7 +68,9 @@ import app.dingen.core.Project
 import app.dingen.core.Status
 import app.dingen.core.Task
 import app.dingen.core.When
+import app.dingen.core.string
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.coroutines.launch
 
 /** The six lists every account has. */
 enum class ListKind(val key: String, val title: Int, val icon: ImageVector, val emptyTitle: Int, val emptyHint: Int) {
@@ -214,6 +216,16 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
         if (calendarDays.from.isNotEmpty() && calendarDays.from != snapshot.today) calendars.refresh()
     }
     val events = eventsForArea(calendarDays, areaId) { id -> account.areasById[id]?.deleted == false }
+    // "New in Today": tasks that came into Today by themselves since the day it was last dismissed.
+    val repository = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).repository
+    val user by repository.user.collectAsStateWithLifecycle()
+    val newIds = if (kind == ListKind.TODAY && user != null) {
+        app.dingen.core.TodayRules.newInToday(lists.tasks.today, { snapshot.whenSetOn[it] }, snapshot.today, user?.string("todaySeenOn"))
+            .mapTo(HashSet()) { it.id }
+    } else {
+        emptySet()
+    }
+    val newScope = rememberCoroutineScope()
     val calendarById = calendarDays.calendars.associateBy { it.id }
     val shownIds = shown.mapTo(HashSet()) { it.id }
 
@@ -244,6 +256,27 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                 byProject = if (kind == ListKind.TODAY) prefs.todayByProject else null,
                 onByProject = { prefs.chooseTodayByProject(it) },
             )
+        }
+        if (newIds.isNotEmpty()) {
+            item(key = "new-in-today") {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Space.rowX, vertical = Space.s1),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(
+                        androidx.compose.ui.res.pluralStringResource(R.plurals.today_new, newIds.size, newIds.size),
+                        style = Type.sm,
+                        color = DingenTheme.colors.fg,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        newScope.launch {
+                            repository.call("POST", "/api/auth/today-seen", app.dingen.core.jsonObjectOf("date" to JsonPrimitive(snapshot.today)))
+                            repository.refreshUser()
+                        }
+                    }, modifier = Modifier.testTag("today-new-ok")) { Text(stringResource(R.string.today_new_ok)) }
+                }
+            }
         }
         var empty = false
         when (kind) {
@@ -279,7 +312,7 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                     items(slotEvents.size, key = { "e:$slot:" + slotEvents[it].id }, contentType = { "event" }) { i ->
                         EventRow(slotEvents[i], snapshot.today, calendarById[slotEvents[i].calendarId])
                     }
-                    val options = RowOptions(showDaypart = false, hideDate = snapshot.today)
+                    val options = RowOptions(showDaypart = false, hideDate = snapshot.today, newIds = newIds)
                     if (!prefs.todayByProject) {
                         // Earlier dates are shown, today's own date is not.
                         tasks(group, snapshot, options, actions, drag, haptics, dropGroup)

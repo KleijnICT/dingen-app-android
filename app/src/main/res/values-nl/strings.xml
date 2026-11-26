@@ -360,4 +360,45 @@
         <item quantity="one">%1$d jaar geleden</item>
         <item quantity="other">%1$d jaar geleden</item>
     </plurals>
+
+    <!-- Account -->
+    <string name="password_set">Wachtwoord instellen</string>
+    <string name="password_change">Wachtwoord wijzigen</string>
+    <string name="password_current">Huidig wachtwoord</string>
+    <string name="password_new">Nieuw wachtwoord (minstens 8 tekens)</string>
+    <string name="password_save">Wachtwoord opslaan</string>
+    <string name="password_saved">Wachtwoord opgeslagen.</string>
+    <string name="password_wrong">Het huidige wachtwoord klopt niet.</string>
+    <string name="password_too_short">Het nieuwe wachtwoord moet minstens 8 tekens hebben.</string>
+    <string name="two_step_settings_title">Tweestapsverificatie</string>
+    <string name="two_step_settings_intro">Vraag bij het inloggen naast je wachtwoord om een code uit een authenticator-app. Agents blijven werken met hun tokens.</string>
+    <string name="two_step_turn_on">Aanzetten</string>
+    <string name="two_step_turn_off">Uitzetten</string>
+    <string name="two_step_add_key">Voeg Dingen toe aan je authenticator-app met de knop hieronder, of typ de sleutel over:</string>
+    <string name="two_step_open_app">Openen in authenticator-app</string>
+    <string name="two_step_no_app">Geen authenticator-app op dit apparaat opent de link. Typ de sleutel over.</string>
+    <string name="two_step_key">Sleutel</string>
+    <string name="two_step_confirm_code">Code uit de app</string>
+    <string name="two_step_confirm">Bevestigen</string>
+    <string name="two_step_codes_intro">Tweestapsverificatie staat aan. Bewaar deze herstelcodes op een veilige plek: elke code werkt één keer, voor als je je telefoon niet bij je hebt. Je ziet ze alleen nu.</string>
+    <string name="two_step_copy">Kopieer codes</string>
+    <string name="two_step_copied">Gekopieerd</string>
+    <string name="two_step_turn_off_prompt">Vul je wachtwoord of een code uit de app in om tweestapsverificatie uit te zetten.</string>
+    <string name="two_step_password_or_code">Wachtwoord of code</string>
+    <string name="two_step_wrong">Dat wachtwoord of die code klopt niet.</string>
+    <string name="two_step_already_on">Tweestapsverificatie staat al aan.</string>
+    <string name="tag_new">Nieuwe tag…</string>
+    <string name="tag_move_under">Verplaats onder…</string>
+    <string name="tag_top_level">Bovenste niveau</string>
+    <string name="tag_delete_parent_hint">De tag gaat van zijn taken af; de taken blijven. De tags direct eronder gaan naar het bovenste niveau.</string>
+    <string name="today_new_ok">OK</string>
+    <string name="today_new_dot">Nieuw in Vandaag</string>
+    <plurals name="two_step_status">
+        <item quantity="one">Aan. Nog %1$d herstelcode over.</item>
+        <item quantity="other">Aan. Nog %1$d herstelcodes over.</item>
+    </plurals>
+    <plurals name="today_new">
+        <item quantity="one">%1$d nieuwe taak in Vandaag</item>
+        <item quantity="other">%1$d nieuwe taken in Vandaag</item>
+    </plurals>
 </resources>

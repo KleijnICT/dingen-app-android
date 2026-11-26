@@ -201,6 +201,8 @@ data class RowOptions(
     val showDaypart: Boolean = true,
     /** A date the list already says (today in Today, the day in Upcoming): left out when the task has it. */
     val hideDate: String? = null,
+    /** Tasks that are new in Today get a dot. */
+    val newIds: Set<String> = emptySet(),
 )
 
 /**
@@ -266,15 +268,22 @@ fun TaskRow(
             CheckCircle(task.status, someday = task.whenValue == When.Someday, modifier = Modifier.padding(top = 1.dp))
         }
         Spacer(Modifier.width(if (onToggle != null) Space.rowGap - 12.dp else Space.rowGap))
-        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }) {
-            Text(
-                title,
-                style = Type.md,
-                color = if (done) colors.muted else colors.fg,
-                textDecoration = if (done) TextDecoration.LineThrough else null,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val isNew = task.id in options.newIds
+        val newText = stringResource(R.string.today_new_dot)
+        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (isNew) "$spoken, $newText" else spoken }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (isNew) {
+                    Box(Modifier.padding(end = Space.s1).size(8.dp).background(colors.accent, androidx.compose.foundation.shape.CircleShape))
+                }
+                Text(
+                    title,
+                    style = Type.md,
+                    color = if (done) colors.muted else colors.fg,
+                    textDecoration = if (done) TextDecoration.LineThrough else null,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val daypart = task.daypart?.takeIf { task.whenDate != null && options.showDaypart }
             val hasMeta = date != null || daypart != null || deadline != null ||
                 task.duration != null || task.templateId != null || task.reminder != null ||

@@ -182,6 +182,9 @@ class Editor(private val repository: Repository) {
 
     fun deleteTag(id: String) = edit { it.edits.deleteTag(id) }
 
+    /** A new tag at the top level (nothing when the name is empty or already a tag). */
+    fun newTag(typed: String) = edit { c -> listOfNotNull(c.edits.tagFor(typed)?.create) }
+
     /** Puts a project, area or heading at [index] of its sorted row. */
     fun placeItem(entityType: String, id: String, row: List<Pair<String, String>>, index: Int) =
         edit { it.edits.placeItem(entityType, id, row, index) }

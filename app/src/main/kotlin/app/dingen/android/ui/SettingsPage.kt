@@ -122,21 +122,6 @@ private fun GeneralSettings() {
 }
 
 @Composable
-private fun AccountSettings(repository: Repository, onSignOut: () -> Unit) {
-    val user by repository.user.collectAsStateWithLifecycle()
-    val session by repository.session.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        PageTitle(stringResource(R.string.settings_account))
-        val email = user?.string("email") ?: session?.email ?: ""
-        val server = session?.serverUrl?.removePrefix("https://")?.removePrefix("http://") ?: ""
-        Text(stringResource(R.string.account_signed_in_as, email, server), style = Type.md, color = DingenTheme.colors.fg, modifier = Modifier.padding(horizontal = Space.rowX))
-        TextButton(onClick = onSignOut, modifier = Modifier.padding(horizontal = Space.s2).testTag("account-sign-out")) {
-            Text(stringResource(R.string.sign_out))
-        }
-    }
-}
-
-@Composable
 private fun AboutSettings(repository: Repository) {
     var server by remember { mutableStateOf<app.dingen.core.sync.ServerHealth?>(null) }
     LaunchedEffect(Unit) { server = repository.health() }
