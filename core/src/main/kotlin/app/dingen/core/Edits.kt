@@ -29,7 +29,7 @@ class Edits(
     private fun update(type: String, id: String, vararg fields: Pair<String, JsonElement>): Write =
         Write.Update(type, id, jsonObjectOf(*fields))
 
-    private fun tagArray(tagIds: List<String>): JsonArray = JsonArray(tagIds.distinct().map { JsonPrimitive(it) })
+    private fun tagArray(tagIds: List<String>): JsonArray = JsonArray(tagIds.map { JsonPrimitive(it) })
 
     private val liveTasks: List<Task> get() = account.tasks.filter { !it.deleted && !it.isTemplate }
 
@@ -273,12 +273,12 @@ class Edits(
         val writes = mutableListOf<Write>()
         for (task in account.tasks) {
             if (!task.deleted && tagId in task.tagIds) {
-                writes += update(EntityTypes.TASK, task.id, "tagIds" to tagArray(task.tagIds - tagId))
+                writes += update(EntityTypes.TASK, task.id, "tagIds" to tagArray(task.tagIds.filter { it != tagId }))
             }
         }
         for (project in account.projects) {
             if (!project.deleted && tagId in project.tagIds) {
-                writes += update(EntityTypes.PROJECT, project.id, "tagIds" to tagArray(project.tagIds - tagId))
+                writes += update(EntityTypes.PROJECT, project.id, "tagIds" to tagArray(project.tagIds.filter { it != tagId }))
             }
         }
         for (child in account.tags) {

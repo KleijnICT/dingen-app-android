@@ -138,9 +138,10 @@ fun SelectionSheets(which: String?, selection: Selection, snapshot: Snapshot, ed
 fun TagsPage(snapshot: Snapshot, editor: Editor) {
     val colors = DingenTheme.colors
     val account = snapshot.account
-    val tags = OrderKeys.sorted(account.tags.filter { !it.deleted }, { it.order }, { it.id })
-    val counts = account.tasks.filter { !it.deleted && !it.isTemplate && it.status == Status.OPEN }
-        .flatMap { it.tagIds }.groupingBy { it }.eachCount()
+    // The shared rules of conformance/tag-tree.json.
+    val nodes = app.dingen.core.TagTree.tree(account.tags)
+    val tags = nodes.map { it.tag }
+    val counts = app.dingen.core.TagTree.openTaskCounts(account.tasks)
     var renaming by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf<String?>(null) }
     LazyColumn(Modifier.fillMaxSize()) {
@@ -148,7 +149,7 @@ fun TagsPage(snapshot: Snapshot, editor: Editor) {
         if (tags.isEmpty()) item { EmptyState(stringResource(R.string.tags_empty_title), stringResource(R.string.tags_empty_hint)) }
         items(tags.size, key = { tags[it].id }) { index ->
             val tag = tags[index]
-            val depth = generateSequence(tag.parentId) { account.tagsById[it]?.parentId }.take(5).count()
+            val depth = nodes[index].depth
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -168,8 +169,16 @@ fun TagsPage(snapshot: Snapshot, editor: Editor) {
     }
     renaming?.let { id ->
         val tag = account.tagsById[id] ?: return@let
+        val taken = stringResource(R.string.tag_name_taken)
+        val context = androidx.compose.ui.platform.LocalContext.current
         TextDialog(stringResource(R.string.rename), tag.title, stringResource(R.string.tag_title), onSave = {
-            if (it.isNotBlank()) editor.rename(EntityTypes.TAG, id, it)
+            // The space of a tag is not known here, so a name counts as taken
+            // when any other tag has it (tag-tree.json: unknown space = every space).
+            when (app.dingen.core.TagTree.nameIssue(account.tags, id, it) { null }) {
+                null -> editor.rename(EntityTypes.TAG, id, it)
+                "taken" -> android.widget.Toast.makeText(context, taken, android.widget.Toast.LENGTH_SHORT).show()
+                else -> Unit
+            }
         }, onDismiss = { renaming = null })
     }
     deleting?.let { id ->

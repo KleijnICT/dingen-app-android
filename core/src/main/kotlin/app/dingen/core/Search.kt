@@ -4,7 +4,8 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Search over the replica: areas, open projects and open tasks whose title
+ * Search over the replica: areas, open projects and open tasks (repeat templates included, as the
+ * conformance set has it) whose title
  * (or a task's notes) holds every word of the query, ignoring case and
  * accents. Areas and projects first, then tasks that match on the title,
  * then tasks that match only with their notes. Not in the spec; the rules
@@ -36,7 +37,8 @@ object Search {
             if (!project.deleted && project.status == Status.OPEN && has(project.title)) first += Hit.OfProject(project)
         }
         for (task in account.tasks) {
-            if (task.deleted || task.isTemplate || task.status != Status.OPEN) continue
+            // conformance/search.json counts a repeat template as an open task too.
+            if (task.deleted || task.status != Status.OPEN) continue
             when {
                 has(task.title) -> second += Hit.OfTask(task)
                 has(task.title + " " + task.notes) -> third += Hit.OfTask(task)

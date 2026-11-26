@@ -261,12 +261,8 @@ fun TimeDialog(initial: String, onPick: (String) -> Unit, onDismiss: () -> Unit)
 
 // --- When ---------------------------------------------------------------------------
 
-/** The Monday of next week; on a Monday the one a week later, on a Sunday tomorrow (the web app's rule). */
-fun nextWeek(today: String): String {
-    val weekday = Dates.weekday(today) // 0 is Sunday
-    val toMonday = ((8 - weekday) % 7).let { if (it == 0) 7 else it }
-    return Dates.addDays(today, toMonday.toLong())
-}
+/** "Next week": the shared rule of conformance/today.json. */
+fun nextWeek(today: String): String = app.dingen.core.TodayRules.nextWeek(today)
 
 fun whenDate(date: String): JsonObject = jsonObjectOf("kind" to JsonPrimitive("date"), "date" to JsonPrimitive(date))
 fun whenKind(kind: String): JsonObject = jsonObjectOf("kind" to JsonPrimitive(kind))

@@ -5,7 +5,7 @@ self-hosted GTD task manager. It works with any Dingen server through the
 sync protocol and keeps a local replica, so it works offline.
 
 Status: version 1.0.0-beta.2-dev, a first test build. Steps 1 to 5 below
-are done: the core passes the conformance test set, **version 1** (sync
+are done: the core passes the conformance test set, **version 2** (sync
 protocol 4), and the app signs in, syncs, reads and writes, searches and
 shows reminders. The app follows the version of the main app and becomes
 1.0.0-beta.2 when it reaches parity with the web app (see `PARITY.md` in
@@ -18,8 +18,10 @@ Kotlin with Jetpack Compose.
 
 ## Rules
 
-- The client talks to the server only through the sync protocol (version 4)
-  and signs in with a token. There is no separate REST API.
+- Data goes only through the sync protocol. Signing in, account, settings,
+  calendars, agents, activity, administration, export and import use the
+  endpoints documented in spec/ (protocol.md §10-11 and api.md), and no
+  others.
 - Behaviour is defined by the spec and the conformance test set in the main
   repository (`spec/protocol.md`, `spec/entities.md`,
   `spec/conformance/*.json`). Do not translate the TypeScript code by hand:
@@ -88,8 +90,8 @@ and back, so fields and entity types from a newer server survive.
 ## Conformance
 
 `spec/conformance/` is a copy of the test set in the main repository. This
-client passes **version 1** of it: every case of every suite in
-`manifest.json` (492 cases in 13 suites), run by
+client passes **version 2** of it: every case of every suite in
+`manifest.json` (616 cases in 17 suites), run by
 `core/src/test/kotlin/app/dingen/core/ConformanceTest.kt`.
 
 To take over a newer test set:

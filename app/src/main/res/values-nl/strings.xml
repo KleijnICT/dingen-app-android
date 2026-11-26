@@ -291,4 +291,5 @@
     <string name="today_view_grouped">Per project</string>
     <string name="area_fold">%1$s inklappen</string>
     <string name="area_unfold">%1$s uitklappen</string>
+    <string name="tag_name_taken">Er is al een tag met die naam.</string>
 </resources>

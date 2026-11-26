@@ -71,6 +71,19 @@ class Area(data: JsonObject) : Entity(data) {
     val order: String get() = data.string("order") ?: ""
     val icon: String? get() = data.string("icon")
     val color: String? get() = data.string("color")
+    val reviewedAt: String? get() = data.string("reviewedAt")
+    val reviewEvery: ReviewEvery? get() = ReviewEvery.of(data.obj("reviewEvery"))
+}
+
+/** How often an area or project comes up for review; null means every week. */
+data class ReviewEvery(val n: Int, val unit: String) {
+    companion object {
+        fun of(obj: JsonObject?): ReviewEvery? {
+            val n = obj?.get("n").asIntOrNull()?.takeIf { it >= 1 } ?: return null
+            val unit = obj?.string("unit")?.takeIf { it in setOf("day", "week", "month", "year") } ?: return null
+            return ReviewEvery(n, unit)
+        }
+    }
 }
 
 class Project(data: JsonObject) : Entity(data) {
@@ -84,6 +97,8 @@ class Project(data: JsonObject) : Entity(data) {
     val tagIds: List<String> get() = data.array("tagIds")?.mapNotNull { it.asStringOrNull() } ?: emptyList()
     val order: String get() = data.string("order") ?: ""
     val completedAt: String? get() = data.string("completedAt")
+    val reviewedAt: String? get() = data.string("reviewedAt")
+    val reviewEvery: ReviewEvery? get() = ReviewEvery.of(data.obj("reviewEvery"))
 }
 
 class Heading(data: JsonObject) : Entity(data) {

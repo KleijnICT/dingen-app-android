@@ -291,4 +291,5 @@
     <string name="today_view_grouped">By project</string>
     <string name="area_fold">Fold %1$s</string>
     <string name="area_unfold">Unfold %1$s</string>
+    <string name="tag_name_taken">There is already a tag with that name.</string>
 </resources>

@@ -18,6 +18,23 @@ so the spec can settle it and both clients can follow.
    in the old place. `conformance/actions.json` has no case for it. Left as
    it is here until the spec decides.
 
+## Settled by conformance version 2
+
+Entries 2 (the daypart grouping), 6 ("Next week"), 7 (duration input), 10
+(search) and the tag part of 8 are now pinned by `today.json`,
+`duration.json`, `search.json` and `tag-tree.json`; this client runs those
+suites and uses the same code in its screens. What remains open of them
+is said below each entry.
+
+- **Search and repeat templates.** `search.json` counts a repeat template
+  (a task with a `repeat` rule) as an open task, so a template can be a
+  search hit, while no list shows templates. This client follows the set;
+  is that intended?
+- **Tag names and spaces.** `nameIssue` needs the space of each tag. The
+  Android replica keeps a space per record but the screens do not read it
+  yet, so a rename here counts a name as taken when any tag has it (the
+  set's rule for an unknown space).
+
 ## Behaviour this client had to choose
 
 2. **Today's layout** [11]. Today shows the projects planned for today,

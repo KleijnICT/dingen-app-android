@@ -43,6 +43,10 @@ class ConformanceTest {
     @Test fun protocol() = runSuite("protocol")
     @Test fun entities() = runSuite("entities")
     @Test fun actions() = runSuite("actions")
+    @Test fun review() = runSuite("review")
+    @Test fun today() = runSuite("today")
+    @Test fun tagTree() = runSuite("tag-tree")
+    @Test fun search() = runSuite("search")
 
     private fun runSuite(name: String) {
         val entry = manifest.array("suites")!!.map { it as JsonObject }.first { it.string("suite") == name }
@@ -67,7 +71,7 @@ class ConformanceTest {
     }
 
     companion object {
-        const val SUPPORTED_VERSION = 1
+        const val SUPPORTED_VERSION = 2
 
         /** Returns null when the case passes, else what went wrong. */
         private typealias Runner = (op: String, input: JsonObject, expected: JsonElement?) -> String?
@@ -282,6 +286,7 @@ class ConformanceTest {
                     "format" -> check(JsonPrimitive(Durations.format(input["minutes"].asIntOrNull()!!, input.string("hourUnit")!!)), expected)
                     "total" -> check(JsonPrimitive(Durations.total(input.array("durations")!!.map { it.asIntOrNull() })), expected)
                     "fits" -> check(JsonPrimitive(Durations.fits(input["duration"].asIntOrNull(), input["max"].asIntOrNull())), expected)
+                    "parse" -> check(Durations.parse(input.string("input")!!)?.let { JsonPrimitive(it) } ?: JsonNull, expected)
                     else -> "unknown op $op"
                 }
             },
@@ -338,6 +343,114 @@ class ConformanceTest {
                 }
             },
             "actions" to { op, input, expected -> runAction(input, expected) },
+            "review" to { op, input, expected ->
+                // The cases use instants at 12:00 UTC; any zone from UTC-11 to UTC+11 gives the same dates.
+                val zone = java.time.ZoneOffset.UTC
+                val today = input.string("today") ?: ""
+                fun isProject(obj: JsonObject) = obj.containsKey("status")
+                when (op) {
+                    "nextReviewOn" -> {
+                        val item = input.obj("item")!!
+                        check(JsonPrimitive(if (isProject(item)) Review.nextReviewOn(Project(item), today, zone) else Review.nextReviewOn(Area(item), today, zone)), expected)
+                    }
+                    "isDue" -> {
+                        val item = input.obj("item")!!
+                        check(JsonPrimitive(if (isProject(item)) Review.isDue(Project(item), today, zone) else Review.isDue(Area(item), today, zone)), expected)
+                    }
+                    "queue" -> {
+                        val a = account(input)
+                        check(
+                            JsonArray(
+                                Review.queue(a.areas, a.projects, today, zone).map {
+                                    jsonObjectOf("kind" to JsonPrimitive(it.kind.key), "id" to JsonPrimitive(it.id), "nextReviewOn" to JsonPrimitive(it.nextReviewOn))
+                                },
+                            ),
+                            expected,
+                        )
+                    }
+                    "selectAfter" -> check(str(Review.selectAfter(input.array("queue")!!.map { it.asStringOrNull()!! }, input.string("id")!!)), expected)
+                    "age" -> check(
+                        Review.age(input.string("reviewedAt"), today, zone)?.let { jsonObjectOf("n" to JsonPrimitive(it.n), "unit" to JsonPrimitive(it.unit)) } ?: JsonNull,
+                        expected,
+                    )
+                    "openCount" -> {
+                        val entry = input.obj("entry")!!
+                        val kind = if (entry.string("kind") == "project") Review.Kind.PROJECT else Review.Kind.AREA
+                        check(JsonPrimitive(Review.openCount(kind, entry.string("id")!!, account(input).tasks)), expected)
+                    }
+                    else -> "unknown op $op"
+                }
+            },
+            "today" to { op, input, expected ->
+                fun events() = input.array("events")!!.mapNotNull { CalendarEvent.of(it as JsonObject) }
+                fun groups(map: Map<String, List<String>>) = JsonObject(map.mapValues { strings(it.value) })
+                when (op) {
+                    "nextWeek" -> check(JsonPrimitive(TodayRules.nextWeek(input.string("today")!!)), expected)
+                    "tasksByDaypart" -> {
+                        val tasks = input.array("tasks")!!.map { it as JsonObject }
+                        check(groups(TodayRules.tasksByDaypart(tasks) { it.string("daypart") }.mapValues { (_, l) -> l.map { it.string("id")!! } }), expected)
+                    }
+                    "eventSpan" -> check(JsonPrimitive(TodayRules.eventSpan(CalendarEvent.of(input.obj("event")!!)!!, input.string("date")!!)), expected)
+                    "eventsOnDay" -> check(strings(TodayRules.eventsOnDay(events(), input.string("date")!!).map { it.id }), expected)
+                    "eventsByDaypart" -> check(groups(TodayRules.eventsByDaypart(events(), input.string("date")!!).mapValues { (_, l) -> l.map { it.id } }), expected)
+                    "newInToday" -> {
+                        val setOn = input.obj("setOn") ?: JsonObject(emptyMap())
+                        check(
+                            ids(TodayRules.newInToday(account(input).tasks, { setOn.string(it) }, input.string("today")!!, input.string("seen"))),
+                            expected,
+                        )
+                    }
+                    else -> "unknown op $op"
+                }
+            },
+            "tag-tree" to { op, input, expected ->
+                val a = account(input)
+                val spaces = input.obj("spaces")
+                val spaceOf: (String) -> String? = { spaces?.string(it) }
+                fun nodes(list: List<TagTree.Node>) = JsonArray(list.map { jsonObjectOf("id" to JsonPrimitive(it.tag.id), "depth" to JsonPrimitive(it.depth)) })
+                when (op) {
+                    "tree" -> check(nodes(TagTree.tree(a.tags)), expected)
+                    "validParents" -> check(nodes(TagTree.validParents(a.tags, input.string("tagId")!!, spaceOf)), expected)
+                    "nameIssue" -> check(str(TagTree.nameIssue(a.tags, input.string("tagId"), input.string("typed")!!, spaceOf)), expected)
+                    "openTaskCounts" -> check(JsonObject(TagTree.openTaskCounts(a.tasks).mapValues { JsonPrimitive(it.value) }), expected)
+                    "deleteTag" -> check(writesJson(Edits(a, "2026-01-01", "2026-01-01T00:00:00.000Z").deleteTag(input.string("tagId")!!)), expected)
+                    else -> "unknown op $op"
+                }
+            },
+            "search" to { op, input, expected ->
+                val a = account(input)
+                val limit = input["limit"].asIntOrNull() ?: 30
+                check(
+                    JsonArray(
+                        Search.search(a, input.string("query")!!, limit).map {
+                            when (it) {
+                                is Search.Hit.OfArea -> jsonObjectOf("kind" to JsonPrimitive("area"), "id" to JsonPrimitive(it.area.id))
+                                is Search.Hit.OfProject -> jsonObjectOf("kind" to JsonPrimitive("project"), "id" to JsonPrimitive(it.project.id))
+                                is Search.Hit.OfTask -> jsonObjectOf("kind" to JsonPrimitive("task"), "id" to JsonPrimitive(it.task.id))
+                            }
+                        },
+                    ),
+                    expected,
+                )
+            },
+        )
+
+        private fun writesJson(writes: List<Write>): JsonArray = JsonArray(
+            writes.map { write ->
+                when (write) {
+                    is Write.Create -> jsonObjectOf(
+                        "write" to JsonPrimitive("create"),
+                        "entityType" to JsonPrimitive(write.entityType),
+                        "entity" to write.entity,
+                    )
+                    is Write.Update -> jsonObjectOf(
+                        "write" to JsonPrimitive("change"),
+                        "entityType" to JsonPrimitive(write.entityType),
+                        "entityId" to JsonPrimitive(write.entityId),
+                        "fields" to write.fields,
+                    )
+                }
+            },
         )
 
         private fun runAction(input: JsonObject, expected: JsonElement?): String? {
@@ -373,21 +486,7 @@ class ConformanceTest {
                 "deleteArea" -> actions.deleteArea(action.string("areaId")!!)
                 else -> return "unknown action ${action.string("kind")}"
             }
-            val actual = writes.map { write ->
-                when (write) {
-                    is Write.Create -> jsonObjectOf(
-                        "write" to JsonPrimitive("create"),
-                        "entityType" to JsonPrimitive(write.entityType),
-                        "entity" to write.entity,
-                    )
-                    is Write.Update -> jsonObjectOf(
-                        "write" to JsonPrimitive("change"),
-                        "entityType" to JsonPrimitive(write.entityType),
-                        "entityId" to JsonPrimitive(write.entityId),
-                        "fields" to write.fields,
-                    )
-                }
-            }
+            val actual = writesJson(writes).map { it as JsonObject }
             // An entity must be created before anything refers to it.
             val seen = HashSet<String>()
             for (write in actual) {
