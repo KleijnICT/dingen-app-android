@@ -23,11 +23,6 @@ tasks.test {
     // The conformance test set is vendored in spec/conformance.
     systemProperty("dingen.conformance.dir", rootProject.file("spec/conformance").absolutePath)
     inputs.dir(rootProject.file("spec/conformance"))
-    // Opt-in integration test against a local Dingen server.
-    listOf("DINGEN_TEST_SERVER", "DINGEN_TEST_EMAIL", "DINGEN_TEST_PASSWORD").forEach { name ->
-        System.getenv(name)?.let { environment(name, it) }
-        inputs.property(name, System.getenv(name) ?: "")
-    }
     testLogging {
         events("failed")
         showStandardStreams = false

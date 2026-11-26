@@ -4,7 +4,9 @@ A native Android client for [Dingen](https://github.com/KleijnICT/dingen-app), a
 self-hosted GTD task manager. It works with any Dingen server through the
 sync protocol and keeps a local replica, so it works offline.
 
-Status: early development, nothing to install yet.
+Status: early development, nothing to install yet. Steps 1 and 2 below are
+done: the core passes the conformance test set, **version 1** (sync
+protocol 4). There is no user interface yet.
 
 ## Technology
 
@@ -41,13 +43,62 @@ quick capture from other apps, location reminders.
 
 ## Steps
 
-1. Skeleton: project, CI, an empty app that starts
-2. Core: storage, sync and logic; the conformance test set passes
+1. Skeleton: project, CI, an empty app that starts (done)
+2. Core: storage, sync and logic; the conformance test set passes (done)
 3. Reading: sign-in, all lists, areas and projects
 4. Writing: create, edit, complete and reorder tasks
 5. Finishing: search, local reminders, light and dark, first test build
 
-Step 2 waits for the spec and test set in the main repository.
+## Layout
+
+| Module     | What it is                                                                                                                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core`     | Pure Kotlin for the JVM, no Android: timestamps, order keys, dates, repeat rules, views, actions, entity validation, the HTTP client and the sync engine. The conformance test set runs here.           |
+| `storage`  | The local replica in SQLite through SQLDelight, also pure JVM: records with their per-field timestamps, the queue of unsent changes, the cursor and the client id. Tested with the SQLite JDBC driver. |
+| `app`      | The Android app (Jetpack Compose).                                                                                                                                                                    |
+
+Entity data is kept as open JSON objects from the server to the database
+and back, so fields and entity types from a newer server survive.
+
+## Conformance
+
+`spec/conformance/` is a copy of the test set in the main repository. This
+client passes **version 1** of it: every case of every suite in
+`manifest.json` (492 cases in 13 suites), run by
+`core/src/test/kotlin/app/dingen/core/ConformanceTest.kt`.
+
+To take over a newer test set:
+
+```sh
+scripts/update-conformance.sh ../dingen-app   # copies spec/conformance
+./gradlew :core:test                          # must pass in full
+```
+
+Then update the version here and `SUPPORTED_VERSION` in the test.
+
+## Building
+
+You need JDK 21 (`mise install` reads `mise.toml`) and the Android SDK with
+platform 37.2; point `local.properties` (`sdk.dir=...`) or `ANDROID_HOME` at
+it.
+
+```sh
+./gradlew test               # unit tests of every module, with the conformance set
+./gradlew :app:assembleDebug # a debug APK in app/build/outputs/apk/debug
+```
+
+### Integration test against a server
+
+`storage` has a test that signs in on a real Dingen server and syncs two
+replicas through it. It is skipped unless these are set, and it writes
+data, so only use a server made for testing:
+
+```sh
+DINGEN_TEST_SERVER=http://127.0.0.1:8181 \
+DINGEN_TEST_EMAIL=test@example.com \
+DINGEN_TEST_PASSWORD='...' \
+./gradlew :storage:test
+```
 
 ## License
 

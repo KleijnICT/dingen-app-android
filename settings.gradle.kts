@@ -17,5 +17,5 @@ dependencyResolutionManagement {
 rootProject.name = "dingen-app-android"
 
 include(":core")
-//include(":storage")
+include(":storage")
 include(":app")

@@ -1,0 +1,61 @@
+-- The local replica of one user on one server (protocol.md 8.1).
+
+-- A record: the field values and, per field, the timestamp of the change
+-- that last set it. Both are JSON objects kept whole, so fields this client
+-- does not know survive. A null spaceId counts as the personal space.
+CREATE TABLE record (
+  entityType TEXT NOT NULL,
+  id TEXT NOT NULL,
+  spaceId TEXT,
+  data TEXT NOT NULL,
+  fieldTs TEXT NOT NULL,
+  PRIMARY KEY (entityType, id)
+);
+
+-- The queue of unsent changes, in the order they were made.
+CREATE TABLE outbox (
+  position INTEGER PRIMARY KEY AUTOINCREMENT,
+  changeId TEXT NOT NULL UNIQUE,
+  entityType TEXT NOT NULL,
+  entityId TEXT NOT NULL,
+  change TEXT NOT NULL
+);
+
+-- Small values: the client id, the cursor, the spaces.
+CREATE TABLE meta (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+selectRecords:
+SELECT entityType, id, spaceId, data, fieldTs FROM record;
+
+selectRecord:
+SELECT entityType, id, spaceId, data, fieldTs FROM record WHERE entityType = ? AND id = ?;
+
+upsertRecord:
+INSERT OR REPLACE INTO record (entityType, id, spaceId, data, fieldTs) VALUES (?, ?, ?, ?, ?);
+
+deleteRecord:
+DELETE FROM record WHERE entityType = ? AND id = ?;
+
+selectQueue:
+SELECT change FROM outbox ORDER BY position LIMIT ?;
+
+countQueue:
+SELECT count(*) FROM outbox;
+
+insertQueued:
+INSERT INTO outbox (changeId, entityType, entityId, change) VALUES (?, ?, ?, ?);
+
+deleteQueued:
+DELETE FROM outbox WHERE changeId = ?;
+
+selectMeta:
+SELECT value FROM meta WHERE key = ?;
+
+upsertMeta:
+INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?);
+
+deleteMeta:
+DELETE FROM meta WHERE key = ?;
