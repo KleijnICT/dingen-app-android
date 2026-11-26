@@ -1,0 +1,91 @@
+package app.dingen.android.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.dingen.android.DingenApplication
+import app.dingen.android.data.SignInError
+import app.dingen.android.data.SignInResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** The sign-in form: which step it is on and what went wrong. */
+data class SignInState(
+    val step: Step = Step.PASSWORD,
+    val busy: Boolean = false,
+    val error: SignInError? = null,
+) {
+    enum class Step { PASSWORD, CODE }
+}
+
+class AppViewModel(application: Application) : AndroidViewModel(application) {
+    val repository = (application as DingenApplication).repository
+
+    private val _signIn = MutableStateFlow(SignInState())
+    val signIn: StateFlow<SignInState> = _signIn.asStateFlow()
+
+    /** Shown once after signing in with a recovery code. */
+    private val _recoveryCodesLeft = MutableStateFlow<Int?>(null)
+    val recoveryCodesLeft: StateFlow<Int?> = _recoveryCodesLeft.asStateFlow()
+
+    private val _refreshing = MutableStateFlow(false)
+
+    /** True while a sync the user asked for by pulling down is running. */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    fun submitPassword(server: String, email: String, password: String) {
+        if (_signIn.value.busy) return
+        _signIn.value = _signIn.value.copy(busy = true, error = null)
+        viewModelScope.launch { handle(repository.signIn(server, email, password)) }
+    }
+
+    fun submitCode(code: String) {
+        if (_signIn.value.busy) return
+        _signIn.value = _signIn.value.copy(busy = true, error = null)
+        viewModelScope.launch { handle(repository.submitCode(code)) }
+    }
+
+    private fun handle(result: SignInResult) {
+        _signIn.value = when (result) {
+            is SignInResult.SignedIn -> {
+                _recoveryCodesLeft.value = result.recoveryCodesLeft
+                SignInState()
+            }
+            SignInResult.NeedsCode -> SignInState(step = SignInState.Step.CODE)
+            is SignInResult.Failed -> when (result.error) {
+                // A wrong code can be tried again; an unreachable server too.
+                SignInError.INVALID_CODE -> _signIn.value.copy(busy = false, error = result.error)
+                SignInError.UNREACHABLE -> _signIn.value.copy(busy = false, error = result.error)
+                // Everything else starts again with the password.
+                else -> SignInState(error = result.error)
+            }
+        }
+    }
+
+    fun backToPassword() {
+        repository.cancelCode()
+        _signIn.value = SignInState()
+    }
+
+    fun recoveryNoticeShown() {
+        _recoveryCodesLeft.value = null
+    }
+
+    fun refresh() {
+        if (_refreshing.value) return
+        _refreshing.value = true
+        viewModelScope.launch {
+            try {
+                repository.syncNow()
+            } finally {
+                _refreshing.value = false
+            }
+        }
+    }
+
+    fun signOut() {
+        viewModelScope.launch { repository.signOut() }
+    }
+}

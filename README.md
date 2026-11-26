@@ -4,9 +4,10 @@ A native Android client for [Dingen](https://github.com/KleijnICT/dingen-app), a
 self-hosted GTD task manager. It works with any Dingen server through the
 sync protocol and keeps a local replica, so it works offline.
 
-Status: early development, nothing to install yet. Steps 1 and 2 below are
+Status: early development, nothing to install yet. Steps 1 to 3 below are
 done: the core passes the conformance test set, **version 1** (sync
-protocol 4). There is no user interface yet.
+protocol 4), and the app signs in, syncs and shows every list read-only.
+Creating and editing tasks is the next step.
 
 ## Technology
 
@@ -45,9 +46,16 @@ quick capture from other apps, location reminders.
 
 1. Skeleton: project, CI, an empty app that starts (done)
 2. Core: storage, sync and logic; the conformance test set passes (done)
-3. Reading: sign-in, all lists, areas and projects
+3. Reading: sign-in, all lists, areas and projects (done)
 4. Writing: create, edit, complete and reorder tasks
 5. Finishing: search, local reminders, light and dark, first test build
+
+What step 3 covers: server address and sign-in with two-step verification
+(authenticator code or recovery code); the session token encrypted with a
+key in the Android Keystore; Inbox, Today, Upcoming, Anytime, Someday and
+Logbook; areas, projects and headings; a read-only task page; sync at
+start, when the app comes to the foreground and on pull-to-refresh; offline
+use from the replica; light and dark.
 
 ## Layout
 
@@ -55,7 +63,7 @@ quick capture from other apps, location reminders.
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `core`     | Pure Kotlin for the JVM, no Android: timestamps, order keys, dates, repeat rules, views, actions, entity validation, the HTTP client and the sync engine. The conformance test set runs here.           |
 | `storage`  | The local replica in SQLite through SQLDelight, also pure JVM: records with their per-field timestamps, the queue of unsent changes, the cursor and the client id. Tested with the SQLite JDBC driver. |
-| `app`      | The Android app (Jetpack Compose).                                                                                                                                                                    |
+| `app`      | The Android app (Jetpack Compose, Material 3) with the colours, spacing and type scale of `DESIGN.md` in the main repository. One replica per user per server.                                        |
 
 Entity data is kept as open JSON objects from the server to the database
 and back, so fields and entity types from a newer server survive.

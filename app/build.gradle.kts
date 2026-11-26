@@ -42,11 +42,18 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core"))
+    implementation(project(":storage"))
+    implementation(libs.sqldelight.android.driver)
+    implementation(libs.kotlinx.coroutines.android)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.compose.material.icons)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.core.ktx)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)

@@ -1,0 +1,293 @@
+package app.dingen.android.data
+
+import android.content.Context
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+import app.dingen.android.BuildConfig
+import app.dingen.core.Account
+import app.dingen.core.Views
+import app.dingen.core.string
+import app.dingen.core.sync.ApiError
+import app.dingen.core.sync.ApiResult
+import app.dingen.core.sync.DingenApi
+import app.dingen.core.sync.LoginResult
+import app.dingen.core.sync.SyncEngine
+import app.dingen.core.sync.SyncOutcome
+import app.dingen.core.sync.UrlConnectionTransport
+import app.dingen.storage.SqlReplicaStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+import java.time.LocalDate
+
+/** The replica as the screens read it: the lists and containers for one day. */
+data class Snapshot(
+    val today: String,
+    val account: Account,
+    val lists: Views.Lists,
+    val containers: Views.Containers,
+) {
+    companion object {
+        fun of(account: Account, today: String) = Snapshot(today, account, Views.lists(account, today), Views.containers(account))
+        val EMPTY = of(Account(), LocalDate.now().toString())
+    }
+}
+
+/** What the user should know about sync. */
+sealed interface SyncStatus {
+    data object Idle : SyncStatus
+    data object Syncing : SyncStatus
+
+    /** The server cannot be reached; the app shows the saved replica. */
+    data object Offline : SyncStatus
+
+    /** The session ended: sign in again. Replica and queue are kept. */
+    data object SignedOut : SyncStatus
+
+    /** The server needs a newer protocol: update the app. */
+    data object Outdated : SyncStatus
+    data class Problem(val detail: String) : SyncStatus
+}
+
+/** What went wrong when signing in. */
+enum class SignInError {
+    UNREACHABLE, NOT_DINGEN, SERVER_TOO_OLD, INVALID_INPUT, INVALID_CREDENTIALS, ACCOUNT_BLOCKED,
+    TOO_MANY_ATTEMPTS, INVALID_CODE, CHALLENGE_EXPIRED, UNEXPECTED,
+}
+
+sealed interface SignInResult {
+    data class SignedIn(val recoveryCodesLeft: Int?) : SignInResult
+    data object NeedsCode : SignInResult
+    data class Failed(val error: SignInError) : SignInResult
+}
+
+/**
+ * The session, the replica of the signed-in user and sync. One replica per
+ * user per server: its database file is named after both, so another
+ * account never sees or pushes this one's data (protocol.md 8.9).
+ */
+class Repository(private val context: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val sessions = SessionStore(context)
+    private val mutex = Mutex()
+
+    private var api: DingenApi? = null
+    private var engine: SyncEngine? = null
+    private var driver: AndroidSqliteDriver? = null
+
+    /** A sign-in that waits for its second step. */
+    private var pending: PendingSignIn? = null
+
+    private class PendingSignIn(val serverUrl: String, val api: DingenApi, val challenge: String)
+
+    private val _loaded = MutableStateFlow(false)
+    private val _session = MutableStateFlow<Session?>(null)
+    private val _snapshot = MutableStateFlow(Snapshot.EMPTY)
+    private val _status = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
+    private val _lastSyncedAt = MutableStateFlow<Long?>(null)
+
+    /** False until the stored session and replica have been read. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+    val session: StateFlow<Session?> = _session.asStateFlow()
+    val snapshot: StateFlow<Snapshot> = _snapshot.asStateFlow()
+    val status: StateFlow<SyncStatus> = _status.asStateFlow()
+    val lastSyncedAt: StateFlow<Long?> = _lastSyncedAt.asStateFlow()
+
+    val lastServerUrl: String? get() = sessions.lastServerUrl
+    val lastEmail: String? get() = sessions.lastEmail
+
+    init {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                mutex.withLock {
+                    sessions.load()?.let { (session, token) -> open(session, token) }
+                }
+            }
+            _loaded.value = true
+            sync()
+        }
+    }
+
+    /** Opens the replica of [session] and shows what it holds, before any network. */
+    private fun open(session: Session, token: String?) {
+        close()
+        val name = replicaName(session)
+        val sqlDriver = AndroidSqliteDriver(SqlReplicaStore.Schema, context, name)
+        val client = DingenApi(UrlConnectionTransport(session.serverUrl), token)
+        val syncEngine = SyncEngine(SqlReplicaStore(sqlDriver), client, BuildConfig.VERSION_NAME)
+        driver = sqlDriver
+        api = client
+        engine = syncEngine
+        _session.value = session
+        _lastSyncedAt.value = syncEngine.lastSyncedAt()
+        _status.value = when {
+            syncEngine.isOutdated() -> SyncStatus.Outdated
+            token == null -> SyncStatus.SignedOut
+            else -> SyncStatus.Idle
+        }
+        publish(syncEngine)
+    }
+
+    private fun close() {
+        driver?.close()
+        driver = null
+        api = null
+        engine = null
+    }
+
+    private fun publish(syncEngine: SyncEngine) {
+        _snapshot.value = Snapshot.of(syncEngine.account(), LocalDate.now().toString())
+    }
+
+    /** Recomputes the lists when the day has changed, for example after midnight. */
+    fun refreshToday() {
+        val today = LocalDate.now().toString()
+        val current = _snapshot.value
+        if (current.today != today) _snapshot.value = Snapshot.of(current.account, today)
+    }
+
+    /** Runs a sync round: push the queue, pull what is new. Safe to call often. */
+    fun sync() {
+        scope.launch { syncNow() }
+    }
+
+    suspend fun syncNow() = withContext(Dispatchers.IO) {
+        val syncEngine = engine ?: return@withContext
+        if (api?.sessionToken == null || _status.value == SyncStatus.SignedOut) {
+            _status.value = SyncStatus.SignedOut
+            return@withContext
+        }
+        _status.value = SyncStatus.Syncing
+        val outcome = syncEngine.sync()
+        // The engine may have been closed by a sign-out in the meantime.
+        if (engine !== syncEngine) return@withContext
+        publish(syncEngine)
+        _lastSyncedAt.value = syncEngine.lastSyncedAt()
+        _status.value = when (outcome) {
+            SyncOutcome.Synced -> SyncStatus.Idle
+            // The running round runs once more and reports itself.
+            SyncOutcome.AlreadyRunning -> SyncStatus.Syncing
+            SyncOutcome.SignedOut -> {
+                sessions.clearToken()
+                api?.sessionToken = null
+                SyncStatus.SignedOut
+            }
+            is SyncOutcome.ClientOutdated -> SyncStatus.Outdated
+            is SyncOutcome.Offline -> SyncStatus.Offline
+            is SyncOutcome.Refused -> SyncStatus.Problem("${outcome.status} ${outcome.code ?: ""}".trim())
+            is SyncOutcome.Failed -> SyncStatus.Problem(outcome.detail)
+        }
+    }
+
+    /** The first step of signing in: checks that the address is a Dingen server, then the password. */
+    suspend fun signIn(serverUrl: String, email: String, password: String): SignInResult = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(serverUrl)
+        val client = try {
+            DingenApi(UrlConnectionTransport(url))
+        } catch (_: Exception) {
+            return@withContext SignInResult.Failed(SignInError.UNREACHABLE)
+        }
+        when (val health = runCatching { client.health() }.getOrNull()) {
+            is ApiResult.Ok -> {
+                if (health.value.app != "Dingen") return@withContext SignInResult.Failed(SignInError.NOT_DINGEN)
+                val protocol = health.value.syncProtocol ?: return@withContext SignInResult.Failed(SignInError.NOT_DINGEN)
+                if (protocol < app.dingen.core.Protocol.VERSION) return@withContext SignInResult.Failed(SignInError.SERVER_TOO_OLD)
+            }
+            is ApiResult.Failed -> return@withContext SignInResult.Failed(
+                if (health.error is ApiError.Network) SignInError.UNREACHABLE else SignInError.NOT_DINGEN,
+            )
+            null -> return@withContext SignInResult.Failed(SignInError.UNREACHABLE)
+        }
+        sessions.lastServerUrl = url
+        sessions.lastEmail = email.trim()
+        when (val result = client.login(email.trim(), password)) {
+            is ApiResult.Ok -> when (val login = result.value) {
+                is LoginResult.SignedIn -> finishSignIn(url, client, login)
+                is LoginResult.TwoStep -> {
+                    pending = PendingSignIn(url, client, login.challenge)
+                    SignInResult.NeedsCode
+                }
+            }
+            is ApiResult.Failed -> SignInResult.Failed(signInError(result.error))
+        }
+    }
+
+    /** The second step: a code from the authenticator app, or a recovery code. */
+    suspend fun submitCode(code: String): SignInResult = withContext(Dispatchers.IO) {
+        val step = pending ?: return@withContext SignInResult.Failed(SignInError.CHALLENGE_EXPIRED)
+        when (val result = step.api.loginTwoStep(step.challenge, code.trim())) {
+            is ApiResult.Ok -> {
+                pending = null
+                finishSignIn(step.serverUrl, step.api, result.value)
+            }
+            is ApiResult.Failed -> {
+                val error = signInError(result.error)
+                // A wrong code may be tried again on the same challenge; the others end it.
+                if (error != SignInError.INVALID_CODE && error != SignInError.UNREACHABLE) pending = null
+                SignInResult.Failed(error)
+            }
+        }
+    }
+
+    fun cancelCode() {
+        pending = null
+    }
+
+    private suspend fun finishSignIn(url: String, client: DingenApi, login: LoginResult.SignedIn): SignInResult {
+        val userId = login.user.string("id") ?: return SignInResult.Failed(SignInError.UNEXPECTED)
+        val session = Session(url, userId, login.user.string("email") ?: "")
+        mutex.withLock {
+            sessions.save(session, login.token)
+            open(session, login.token)
+        }
+        sync()
+        return SignInResult.SignedIn(login.recoveryCodesLeft)
+    }
+
+    private fun signInError(error: ApiError): SignInError = when (error) {
+        is ApiError.Network -> SignInError.UNREACHABLE
+        is ApiError.Malformed -> SignInError.UNEXPECTED
+        is ApiError.Http -> when (error.code) {
+            "invalid_body" -> SignInError.INVALID_INPUT
+            "invalid_credentials" -> SignInError.INVALID_CREDENTIALS
+            "account_blocked" -> SignInError.ACCOUNT_BLOCKED
+            "too_many_attempts" -> SignInError.TOO_MANY_ATTEMPTS
+            "invalid_code" -> SignInError.INVALID_CODE
+            "challenge_expired" -> SignInError.CHALLENGE_EXPIRED
+            else -> SignInError.UNEXPECTED
+        }
+    }
+
+    /**
+     * Signs out: ends the session on the server and forgets it here. The
+     * replica is removed too, unless it still holds changes that were never
+     * sent; those wait for the same user to sign in again.
+     */
+    suspend fun signOut() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val session = _session.value
+            val unsent = engine?.queueSize() ?: 0
+            runCatching { api?.logout() }
+            close()
+            sessions.clear()
+            if (session != null && unsent == 0) context.deleteDatabase(replicaName(session))
+            _session.value = null
+            _snapshot.value = Snapshot.EMPTY
+            _status.value = SyncStatus.Idle
+            _lastSyncedAt.value = null
+        }
+    }
+
+
+    private fun replicaName(session: Session): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest("${session.serverUrl}\n${session.userId}".toByteArray())
+        return "replica-" + digest.take(12).joinToString("") { "%02x".format(it) } + ".db"
+    }
+}

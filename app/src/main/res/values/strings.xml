@@ -1,4 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dingen</string>
+
+    <!-- Lists -->
+    <string name="list_inbox">Inbox</string>
+    <string name="list_today">Today</string>
+    <string name="list_upcoming">Upcoming</string>
+    <string name="list_anytime">Anytime</string>
+    <string name="list_someday">Someday</string>
+    <string name="list_logbook">Logbook</string>
+
+    <string name="empty_inbox_title">Your Inbox is empty</string>
+    <string name="empty_inbox_hint">What you capture without a place lands here first.</string>
+    <string name="empty_today_title">Nothing for today</string>
+    <string name="empty_today_hint">Tasks with today\'s date or a deadline that has come show up here.</string>
+    <string name="empty_upcoming_title">Nothing planned</string>
+    <string name="empty_upcoming_hint">Tasks with a later date show up here, day by day.</string>
+    <string name="empty_anytime_title">Nothing available right now</string>
+    <string name="empty_anytime_hint">Tasks you can start whenever you like show up here.</string>
+    <string name="empty_someday_title">Nothing for someday</string>
+    <string name="empty_someday_hint">Ideas you are not ready to commit to are parked here.</string>
+    <string name="empty_logbook_title">Nothing completed yet</string>
+    <string name="empty_logbook_hint">What you complete is kept here.</string>
+    <string name="empty_project_title">No tasks yet</string>
+    <string name="empty_project_hint">The tasks of this project show up here.</string>
+    <string name="empty_area_title">Nothing here yet</string>
+    <string name="empty_area_hint">The projects and tasks of this area show up here.</string>
+    <string name="not_found_title">No longer here</string>
+    <string name="not_found_hint">This item was deleted or moved out of sight.</string>
+
+    <!-- Navigation -->
+    <string name="open_menu">Open menu</string>
+    <string name="back">Back</string>
+    <string name="section_projects">Projects</string>
+    <string name="section_areas">Areas</string>
+    <string name="untitled">Untitled</string>
+    <string name="show_completed">Show %1$d completed</string>
+    <string name="hide_completed">Hide completed</string>
+    <string name="project_progress">%1$d of %2$d done</string>
+
+    <!-- Dates -->
+    <string name="date_today">Today</string>
+    <string name="date_tomorrow">Tomorrow</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="daypart_morning">Morning</string>
+    <string name="daypart_afternoon">Afternoon</string>
+    <string name="daypart_evening">Evening</string>
+
+    <!-- Task -->
+    <string name="task">Task</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_canceled">Canceled</string>
+    <string name="status_completed_on">Completed %1$s</string>
+    <string name="status_canceled_on">Canceled %1$s</string>
+    <string name="field_when">When</string>
+    <string name="field_deadline">Deadline</string>
+    <string name="field_duration">Duration</string>
+    <string name="field_reminder">Reminder</string>
+    <string name="field_repeat">Repeats</string>
+    <string name="field_tags">Tags</string>
+    <string name="field_place">In</string>
+    <string name="field_assignee">Assigned to</string>
+    <string name="field_notes">Notes</string>
+    <string name="field_checklist">Checklist</string>
+    <string name="checklist_progress">%1$d/%2$d</string>
+    <string name="reminder_same_day">On the day at %1$s</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%1$d day before at %2$s</item>
+        <item quantity="other">%1$d days before at %2$s</item>
+    </plurals>
+    <plurals name="repeat_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="repeat_months">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="repeat_years">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <string name="repeat_after_completion">%1$s, after completion</string>
+    <string name="repeat_until">%1$s, until %2$s</string>
+    <string name="assignee_me">Me</string>
+    <string name="assignee_agent">An agent</string>
+    <string name="assignee_someone">Someone else</string>
+    <string name="meta_deadline">Deadline %1$s</string>
+    <string name="meta_repeats">Repeats</string>
+    <string name="meta_reminder">Reminder</string>
+    <string name="meta_checklist">Checklist %1$d of %2$d</string>
+    <string name="state_done">Done</string>
+    <string name="state_open">Open</string>
+    <string name="state_canceled">Canceled</string>
+
+    <!-- Sign-in -->
+    <string name="sign_in_title">Sign in</string>
+    <string name="sign_in_intro">Connect to your own Dingen server.</string>
+    <string name="sign_in_server">Server address</string>
+    <string name="sign_in_server_hint">https://dingen.example.com</string>
+    <string name="sign_in_email">Email</string>
+    <string name="sign_in_password">Password</string>
+    <string name="sign_in_button">Sign in</string>
+    <string name="sign_in_not_encrypted">This address is not encrypted (http). Your password and tasks can be read on the network.</string>
+    <string name="sign_in_again">Your session has ended. Sign in again to sync; what is on this device is kept.</string>
+    <string name="two_step_title">Two-step verification</string>
+    <string name="two_step_intro">Enter the 6-digit code from your authenticator app, or a recovery code.</string>
+    <string name="two_step_code">Code</string>
+    <string name="two_step_button">Verify</string>
+    <string name="two_step_back">Back to sign in</string>
+    <string name="recovery_codes_left">Signed in with a recovery code. %1$d left.</string>
+
+    <string name="error_unreachable">The server could not be reached. Check the address and your connection.</string>
+    <string name="error_not_dingen">There is no Dingen server at this address.</string>
+    <string name="error_server_too_old">This server is too old for this app. Update the server first.</string>
+    <string name="error_invalid_input">Enter a valid email address and a password of at least 8 characters.</string>
+    <string name="error_invalid_credentials">The email or password is not right.</string>
+    <string name="error_account_blocked">This account is blocked. Ask the administrator of the server.</string>
+    <string name="error_too_many_attempts">Too many attempts. Try again in 15 minutes.</string>
+    <string name="error_invalid_code">That code is not right. Try again.</string>
+    <string name="error_challenge_expired">That took too long. Sign in again with your password.</string>
+    <string name="error_unexpected">Something went wrong. Try again.</string>
+
+    <!-- Sync and account -->
+    <string name="sync_now">Sync now</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_never">Not synced yet</string>
+    <string name="sync_just_now">Synced just now</string>
+    <string name="sync_at">Synced %1$s</string>
+    <string name="sync_offline">Offline. Showing what is on this device.</string>
+    <string name="sync_signed_out">Your session has ended. Sign in again to sync.</string>
+    <string name="sync_outdated">This app is out of date and can no longer sync with this server. Update the app.</string>
+    <string name="sync_problem">Sync did not work (%1$s).</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_title">Sign out?</string>
+    <string name="sign_out_text">Your tasks stay on the server. They are removed from this device.</string>
+    <string name="cancel">Cancel</string>
 </resources>
