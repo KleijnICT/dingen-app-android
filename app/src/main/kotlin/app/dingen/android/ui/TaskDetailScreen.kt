@@ -35,7 +35,6 @@ import app.dingen.android.data.Snapshot
 import app.dingen.android.ui.theme.DingenTheme
 import app.dingen.android.ui.theme.Space
 import app.dingen.android.ui.theme.Type
-import app.dingen.core.Durations
 import app.dingen.core.Status
 import app.dingen.core.Task
 import app.dingen.core.When
@@ -113,7 +112,7 @@ fun TaskDetail(task: Task, snapshot: Snapshot, userId: String?) {
                 valueColor = if (!done && it <= today) colors.red else colors.fg,
             )
         }
-        task.duration?.let { Field(Icons.Outlined.Timer, stringResource(R.string.field_duration), Durations.format(it)) }
+        task.duration?.let { Field(Icons.Outlined.Timer, stringResource(R.string.field_duration), formatDuration(it)) }
         task.reminder?.takeIf { task.whenDate != null }?.let {
             Field(Icons.Outlined.NotificationsNone, stringResource(R.string.field_reminder), formatReminder(it))
         }

@@ -47,7 +47,6 @@ import app.dingen.android.data.Snapshot
 import app.dingen.android.ui.theme.DingenTheme
 import app.dingen.android.ui.theme.Space
 import app.dingen.android.ui.theme.Type
-import app.dingen.core.Durations
 import app.dingen.core.Project
 import app.dingen.core.Status
 import app.dingen.core.Task
@@ -202,7 +201,7 @@ fun TaskRow(task: Task, snapshot: Snapshot, options: RowOptions, onClick: () -> 
         date?.let { add(formatDate(it, today)) }
         task.daypart?.takeIf { task.whenDate != null }?.let { add(daypartName(it)) }
         deadline?.let { add(stringResource(R.string.meta_deadline, formatDate(it, today))) }
-        task.duration?.let { add(Durations.format(it)) }
+        task.duration?.let { add(formatDuration(it)) }
         if (task.templateId != null) add(stringResource(R.string.meta_repeats))
         if (checklist != null && checklist.total > 0) add(stringResource(R.string.meta_checklist, checklist.done, checklist.total))
         addAll(tags)
@@ -253,7 +252,7 @@ fun TaskRow(task: Task, snapshot: Snapshot, options: RowOptions, onClick: () -> 
                             MetaText(formatDate(deadline, today), tint)
                         }
                     }
-                    task.duration?.let { MetaText(Durations.format(it)) }
+                    task.duration?.let { MetaText(formatDuration(it)) }
                     if (task.templateId != null) MetaIcon(Icons.Outlined.Repeat, colors.muted)
                     if (task.reminder != null && task.whenDate != null) MetaIcon(Icons.Outlined.NotificationsNone, colors.muted)
                     if (checklist != null && checklist.total > 0) {

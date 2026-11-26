@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dutch, in the wording of apps/web/src/i18n/nl.ts in the main repository. -->
+<resources>
+    <!-- The letter for hours in a duration: 1h30, or 1u30 in Dutch. -->
+    <string name="duration_hour_unit" translatable="true">u</string>
+    <string name="app_version">Dingen %1$s</string>
+
+    <!-- Lists -->
+    <string name="list_inbox">Inbox</string>
+    <string name="list_today">Vandaag</string>
+    <string name="list_upcoming">Binnenkort</string>
+    <string name="list_anytime">Op elk moment</string>
+    <string name="list_someday">Ooit</string>
+    <string name="list_logbook">Logboek</string>
+
+    <string name="empty_inbox_title">Je Inbox is leeg</string>
+    <string name="empty_inbox_hint">Wat je vastlegt zonder plek, komt eerst hier.</string>
+    <string name="empty_today_title">Niets gepland voor vandaag</string>
+    <string name="empty_today_hint">Plan een taak voor vandaag, of kies er een uit Op elk moment.</string>
+    <string name="empty_upcoming_title">Niets gepland</string>
+    <string name="empty_upcoming_hint">Taken met een latere datum verschijnen hier, dag voor dag.</string>
+    <string name="empty_anytime_title">Niets beschikbaar op dit moment</string>
+    <string name="empty_anytime_hint">Taken waar je op elk moment aan kunt beginnen, verschijnen hier.</string>
+    <string name="empty_someday_title">Niets voor ooit</string>
+    <string name="empty_someday_hint">Zet hier ideeën neer waar je je nog niet aan wilt binden.</string>
+    <string name="empty_logbook_title">Nog niets afgerond</string>
+    <string name="empty_logbook_hint">Wat je afrondt, wordt hier bewaard.</string>
+    <string name="empty_project_title">Nog geen taken</string>
+    <string name="empty_project_hint">Voeg de eerste stap naar deze uitkomst toe.</string>
+    <string name="empty_area_title">Nog niets in dit gebied</string>
+    <string name="empty_area_hint">Projecten en taken die je hier toevoegt, blijven bij elkaar.</string>
+    <string name="not_found_title">Niet meer hier</string>
+    <string name="not_found_hint">Dit is verwijderd of uit zicht verplaatst.</string>
+
+    <!-- Navigation -->
+    <string name="open_menu">Zijbalk openen</string>
+    <string name="back">Terug</string>
+    <string name="section_projects">Projecten</string>
+    <string name="section_areas">Gebieden</string>
+    <string name="untitled">Zonder titel</string>
+    <string name="show_completed">%1$d afgerond tonen</string>
+    <string name="hide_completed">Afgerond verbergen</string>
+    <string name="project_progress">%1$d van %2$d klaar</string>
+
+    <!-- Dates -->
+    <string name="date_today">Vandaag</string>
+    <string name="date_tomorrow">Morgen</string>
+    <string name="date_yesterday">Gisteren</string>
+    <string name="daypart_morning">Ochtend</string>
+    <string name="daypart_afternoon">Middag</string>
+    <string name="daypart_evening">Avond</string>
+
+    <!-- Task -->
+    <string name="task">Taak</string>
+    <string name="status_completed">Afgerond</string>
+    <string name="status_canceled">Geannuleerd</string>
+    <string name="status_completed_on">Afgerond %1$s</string>
+    <string name="status_canceled_on">Geannuleerd %1$s</string>
+    <string name="field_when">Wanneer</string>
+    <string name="field_deadline">Deadline</string>
+    <string name="field_duration">Duur</string>
+    <string name="field_reminder">Herinnering</string>
+    <string name="field_repeat">Herhaal</string>
+    <string name="field_tags">Tags</string>
+    <string name="field_place">In</string>
+    <string name="field_assignee">Toegewezen aan</string>
+    <string name="field_notes">Notities</string>
+    <string name="field_checklist">Checklist</string>
+    <string name="checklist_progress">%1$d/%2$d</string>
+    <string name="reminder_same_day">Op de dag om %1$s</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%1$d dag ervoor om %2$s</item>
+        <item quantity="other">%1$d dagen ervoor om %2$s</item>
+    </plurals>
+    <plurals name="repeat_days">
+        <item quantity="one">Elke dag</item>
+        <item quantity="other">Elke %1$d dagen</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Elke week</item>
+        <item quantity="other">Elke %1$d weken</item>
+    </plurals>
+    <plurals name="repeat_months">
+        <item quantity="one">Elke maand</item>
+        <item quantity="other">Elke %1$d maanden</item>
+    </plurals>
+    <plurals name="repeat_years">
+        <item quantity="one">Elk jaar</item>
+        <item quantity="other">Elke %1$d jaar</item>
+    </plurals>
+    <string name="repeat_after_completion">%1$s, na afronden</string>
+    <string name="repeat_until">%1$s, tot en met %2$s</string>
+    <string name="assignee_me">Ik</string>
+    <string name="assignee_agent">Een agent</string>
+    <string name="assignee_someone">Iemand anders</string>
+    <string name="meta_deadline">Deadline %1$s</string>
+    <string name="meta_repeats">Herhalend</string>
+    <string name="meta_reminder">Herinnering</string>
+    <string name="meta_checklist">Checklist %1$d van %2$d</string>
+    <string name="state_done">Klaar</string>
+    <string name="state_open">Open</string>
+    <string name="state_canceled">Geannuleerd</string>
+
+    <!-- Sign-in -->
+    <string name="sign_in_title">Inloggen</string>
+    <string name="sign_in_intro">Log in om verder te gaan.</string>
+    <string name="sign_in_self_hosted">Zelf gehost</string>
+    <string name="sign_in_hosted">doe.dingen.app gebruiken</string>
+    <string name="sign_in_server">Serveradres</string>
+    <string name="sign_in_server_hint">https://dingen.voorbeeld.nl</string>
+    <string name="sign_in_email">E-mailadres</string>
+    <string name="sign_in_password">Wachtwoord</string>
+    <string name="sign_in_button">Inloggen</string>
+    <string name="sign_in_not_encrypted">Dit adres is niet versleuteld (http). Je wachtwoord en taken zijn op het netwerk te lezen.</string>
+    <string name="sign_in_again">Je sessie is afgelopen. Log opnieuw in om te synchroniseren; wat op dit apparaat staat, blijft bewaard.</string>
+    <string name="two_step_title">Verificatie in twee stappen</string>
+    <string name="two_step_intro">Vul de code van 6 cijfers uit je authenticator-app in, of een herstelcode.</string>
+    <string name="two_step_code">Code</string>
+    <string name="two_step_button">Controleren</string>
+    <string name="two_step_back">Terug naar inloggen</string>
+    <string name="recovery_codes_left">Ingelogd met een herstelcode. Nog %1$d over.</string>
+
+    <string name="error_unreachable">De server is niet bereikbaar. Controleer het adres en je verbinding.</string>
+    <string name="error_not_dingen">Op dit adres staat geen Dingen-server.</string>
+    <string name="error_server_too_old">Deze server is te oud voor deze app. Werk eerst de server bij.</string>
+    <string name="error_invalid_input">Controleer het e-mailadres en gebruik een wachtwoord van minstens 8 tekens.</string>
+    <string name="error_invalid_credentials">E-mailadres of wachtwoord klopt niet.</string>
+    <string name="error_account_blocked">Dit account is geblokkeerd. Vraag de beheerder van deze server.</string>
+    <string name="error_too_many_attempts">Te veel pogingen. Probeer het over een kwartier opnieuw.</string>
+    <string name="error_invalid_code">Die code klopt niet. Probeer de nieuwste uit de app.</string>
+    <string name="error_challenge_expired">Inloggen duurde te lang. Log opnieuw in.</string>
+    <string name="error_unexpected">Er ging iets mis. Probeer het opnieuw.</string>
+
+    <!-- Sync and account -->
+    <string name="sync_now">Nu synchroniseren</string>
+    <string name="sync_syncing">Synchroniseren…</string>
+    <string name="sync_never">Nog niet gesynchroniseerd</string>
+    <string name="sync_just_now">Zojuist gesynchroniseerd</string>
+    <string name="sync_at">Gesynchroniseerd %1$s</string>
+    <string name="sync_offline">Offline, wijzigingen staan in de wacht</string>
+    <string name="sync_signed_out">Je sessie is afgelopen. Log opnieuw in om te synchroniseren.</string>
+    <string name="sync_outdated">Deze app is verouderd en kan niet meer met deze server synchroniseren. Werk de app bij.</string>
+    <string name="sync_problem">Synchroniseren lukte niet (%1$s).</string>
+    <string name="action_sign_in">Inloggen</string>
+    <string name="sign_out">Uitloggen</string>
+    <string name="sign_out_title">Uitloggen?</string>
+    <string name="sign_out_text">Je taken blijven op de server. Ze worden van dit apparaat verwijderd.</string>
+    <string name="cancel">Annuleren</string>
+</resources>

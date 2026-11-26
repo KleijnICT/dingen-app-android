@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dingen</string>
+    <!-- The letter for hours in a duration: 1h30, or 1u30 in Dutch. -->
+    <string name="duration_hour_unit" translatable="true">h</string>
     <string name="app_version">Dingen %1$s</string>
 
     <!-- Lists -->

@@ -92,3 +92,7 @@ fun formatRepeat(rule: RepeatRule, today: String): String {
     if (until != null) text = stringResource(R.string.repeat_until, text, formatDate(until, today))
     return text
 }
+
+/** A duration in the hour unit of the language: `1h30` in English, `1u30` in Dutch. */
+@Composable
+fun formatDuration(minutes: Int): String = app.dingen.core.Durations.format(minutes, stringResource(R.string.duration_hour_unit))
