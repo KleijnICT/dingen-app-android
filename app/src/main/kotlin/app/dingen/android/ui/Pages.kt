@@ -98,6 +98,7 @@ class PageActions(
     val openTask: (String) -> Unit,
     val openProject: (String) -> Unit,
     val openArea: (String) -> Unit,
+    val openRoute: (String) -> Unit,
     val editor: Editor,
     val selection: Selection,
     val goBack: () -> Unit,

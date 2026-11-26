@@ -292,4 +292,21 @@
     <string name="area_fold">%1$s inklappen</string>
     <string name="area_unfold">%1$s uitklappen</string>
     <string name="tag_name_taken">Er is al een tag met die naam.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_general">Algemeen</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_agents">Agents</string>
+    <string name="settings_calendars">Agenda\'s</string>
+    <string name="settings_data">Gegevens</string>
+    <string name="settings_admin">Beheer</string>
+    <string name="settings_about">Over</string>
+    <string name="settings_not_yet">Dit deel van Instellingen zit nog niet in de app.</string>
+    <string name="settings_language">Taal</string>
+    <string name="settings_version">Versie</string>
+    <string name="settings_server_version">Serverversie</string>
+    <string name="settings_build">Serverbuild</string>
+    <string name="settings_source">Broncode</string>
+    <string name="account_signed_in_as">Ingelogd als %1$s bij %2$s.</string>
 </resources>

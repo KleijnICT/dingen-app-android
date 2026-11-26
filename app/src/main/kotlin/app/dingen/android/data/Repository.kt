@@ -101,6 +101,10 @@ class Repository(private val context: Context) {
     private val _snapshot = MutableStateFlow(Snapshot.EMPTY)
     private val _status = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
     private val _lastSyncedAt = MutableStateFlow<Long?>(null)
+    private val _user = MutableStateFlow<kotlinx.serialization.json.JsonObject?>(null)
+
+    /** The signed-in account as `GET /api/auth/me` gives it (api.md 3.1); null until it is known. */
+    val user: StateFlow<kotlinx.serialization.json.JsonObject?> = _user.asStateFlow()
 
     /** False until the stored session and replica have been read. */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
@@ -134,6 +138,7 @@ class Repository(private val context: Context) {
             }
             _loaded.value = true
             sync()
+            refreshUser()
         }
     }
 
@@ -307,6 +312,34 @@ class Repository(private val context: Context) {
         pending = null
     }
 
+    /** Asks the server who is signed in; keeps the last answer when it cannot be reached. */
+    suspend fun refreshUser() = withContext(Dispatchers.IO) {
+        val client = api ?: return@withContext
+        if (client.sessionToken == null) return@withContext
+        (client.me() as? ApiResult.Ok)?.let { _user.value = it.value }
+    }
+
+    /**
+     * Calls an endpoint of api.md with the session. Null when there is no
+     * session; otherwise the server's answer or why it failed.
+     */
+    suspend fun call(method: String, path: String, body: kotlinx.serialization.json.JsonObject? = null): ApiResult<kotlinx.serialization.json.JsonObject>? =
+        withContext(Dispatchers.IO) {
+            val client = api ?: return@withContext null
+            val result = client.request(method, path, body)
+            if (result is ApiResult.Failed && (result.error as? ApiError.Http)?.status == 401) {
+                sessions.clearToken()
+                client.sessionToken = null
+                _status.value = SyncStatus.SignedOut
+            }
+            result
+        }
+
+    /** The server's version and build (api.md 3.7). */
+    suspend fun health(): app.dingen.core.sync.ServerHealth? = withContext(Dispatchers.IO) {
+        (api?.health() as? ApiResult.Ok)?.value
+    }
+
     private suspend fun finishSignIn(url: String, client: DingenApi, login: LoginResult.SignedIn): SignInResult {
         val userId = login.user.string("id") ?: return SignInResult.Failed(SignInError.UNEXPECTED)
         val session = Session(url, userId, login.user.string("email") ?: "")
@@ -314,6 +347,7 @@ class Repository(private val context: Context) {
             sessions.save(session, login.token)
             open(session, login.token)
         }
+        _user.value = login.user
         sync()
         return SignInResult.SignedIn(login.recoveryCodesLeft)
     }
@@ -347,6 +381,7 @@ class Repository(private val context: Context) {
             if (session != null && unsent == 0) context.deleteDatabase(replicaName(session))
             _session.value = null
             _snapshot.value = Snapshot.EMPTY
+            _user.value = null
             _status.value = SyncStatus.Idle
             _lastSyncedAt.value = null
         }

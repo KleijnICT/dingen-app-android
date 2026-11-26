@@ -47,7 +47,7 @@ fun notificationsAllowed(context: android.content.Context): Boolean =
  * the server.
  */
 @Composable
-fun RemindersPage() {
+fun RemindersPage(embedded: Boolean = false) {
     val context = LocalContext.current
     val app = context.applicationContext as DingenApplication
     val scheduler = app.reminders
@@ -59,8 +59,8 @@ fun RemindersPage() {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     val colors = DingenTheme.colors
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        PageTitle(stringResource(R.string.reminders_title))
+    Column(if (embedded) Modifier else Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        if (embedded) SectionHeading(stringResource(R.string.reminders_title)) else PageTitle(stringResource(R.string.reminders_title))
         SwitchRow(stringResource(R.string.reminders_device), stringResource(R.string.reminders_help), enabled, onChange = {
             enabled = it
             scheduler.enabled = it

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
@@ -97,6 +98,8 @@ private object Route {
     const val TAGS = "tags:"
     const val SEARCH = "search:"
     const val REMINDERS = "reminders:"
+    const val SETTINGS = "settings:"
+    fun settings(section: String) = "settings:$section"
 
     val START = list(ListKind.TODAY)
 }
@@ -231,6 +234,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             openTask = { open(Route.task(it)) },
             openProject = { open(Route.project(it)) },
             openArea = { open(Route.area(it)) },
+            openRoute = { open(it) },
             editor = editor,
             selection = selection,
             goBack = ::goBack,
@@ -330,7 +334,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
                     onRefresh = viewModel::refresh,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    Page(current, snapshot, session, actions)
+                    Page(current, snapshot, session, actions, repository, onSignOut = { confirmSignOut = true })
                 }
             }
         }
@@ -397,7 +401,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
 }
 
 @Composable
-private fun Page(route: String, snapshot: Snapshot, session: Session, actions: PageActions) {
+private fun Page(route: String, snapshot: Snapshot, session: Session, actions: PageActions, repository: app.dingen.android.data.Repository, onSignOut: () -> Unit) {
     val kind = route.substringBefore(':')
     val id = route.substringAfter(':')
     val account = snapshot.account
@@ -425,6 +429,14 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
         "tags" -> TagsPage(snapshot, actions.editor)
         "search" -> SearchPage(snapshot, actions)
         "reminders" -> RemindersPage()
+        "settings" -> {
+            val section = SettingsSection.of(id)
+            if (section == null) {
+                SettingsPage(repository, onOpen = { actions.openRoute(Route.settings(it.key)) })
+            } else {
+                SettingsSectionPage(section, repository, snapshot, actions.editor, onSignOut)
+            }
+        }
         else -> NotFound()
     }
 }
@@ -587,17 +599,11 @@ private fun Sidebar(
                 modifier = Modifier.testTag("nav-search"),
             ) { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             NavRow(
-                label = stringResource(R.string.tags_title),
-                selected = current == Route.TAGS,
-                onClick = { onOpen(Route.TAGS) },
-                modifier = Modifier.testTag("nav-tags"),
-            ) { Icon(Icons.Outlined.Sell, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
-            NavRow(
-                label = stringResource(R.string.reminders_title),
-                selected = current == Route.REMINDERS,
-                onClick = { onOpen(Route.REMINDERS) },
-                modifier = Modifier.testTag("nav-reminders"),
-            ) { Icon(Icons.Outlined.NotificationsNone, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
+                label = stringResource(R.string.settings_title),
+                selected = current.startsWith(Route.SETTINGS),
+                onClick = { onOpen(Route.SETTINGS) },
+                modifier = Modifier.testTag("nav-settings"),
+            ) { Icon(Icons.Outlined.Settings, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             NavRow(
                 label = stringResource(R.string.new_list),
                 selected = false,

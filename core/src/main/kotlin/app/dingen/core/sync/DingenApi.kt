@@ -33,7 +33,7 @@ sealed interface ApiResult<out T> {
 }
 
 /** The answer of `GET /api/health` (protocol.md 11.1). */
-data class ServerHealth(val app: String?, val version: String?, val syncProtocol: Int?)
+data class ServerHealth(val app: String?, val version: String?, val syncProtocol: Int?, val build: String? = null)
 
 sealed interface LoginResult {
     /** Signed in: [token] is the value of the session cookie. */
@@ -67,7 +67,7 @@ class DingenApi(
             return ApiResult.Failed(ApiError.Network(e))
         }
         val json = parseJsonOrNull(response.body) as? JsonObject
-        if (response.status != 200) {
+        if (response.status !in 200..299) {
             return ApiResult.Failed(ApiError.Http(response.status, json?.string("error"), json))
         }
         if (json == null) return ApiResult.Failed(ApiError.Malformed("the answer is not a JSON object"))
@@ -80,7 +80,7 @@ class DingenApi(
     }
 
     fun health(): ApiResult<ServerHealth> = call("GET", "/api/health").then { (json, _) ->
-        ApiResult.Ok(ServerHealth(json.string("app"), json.string("version"), json["syncProtocol"].asIntOrNull()))
+        ApiResult.Ok(ServerHealth(json.string("app"), json.string("version"), json["syncProtocol"].asIntOrNull(), json.string("build")))
     }
 
     /** The first step of signing in (protocol.md 10.2). On success the session token is kept in [sessionToken]. */
@@ -109,6 +109,13 @@ class DingenApi(
         sessionToken = token
         return ApiResult.Ok(LoginResult.SignedIn(user, token, json["recoveryCodesLeft"].asIntOrNull()))
     }
+
+    /**
+     * Any endpoint of api.md that answers a JSON object, with the session.
+     * A 2xx answer is the object; anything else an [ApiError].
+     */
+    fun request(method: String, path: String, body: JsonObject? = null): ApiResult<JsonObject> =
+        call(method, path, body).then { (json, _) -> ApiResult.Ok(json) }
 
     /** Who is signed in (protocol.md 10.5): the `user` object. */
     fun me(): ApiResult<JsonObject> = call("GET", "/api/auth/me").then { (json, _) ->

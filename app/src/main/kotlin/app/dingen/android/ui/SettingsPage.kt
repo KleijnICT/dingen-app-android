@@ -1,0 +1,152 @@
+package app.dingen.android.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.ImportExport
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.dingen.android.BuildConfig
+import app.dingen.android.R
+import app.dingen.android.data.Repository
+import app.dingen.android.data.Snapshot
+import app.dingen.android.ui.theme.DingenTheme
+import app.dingen.android.ui.theme.Space
+import app.dingen.android.ui.theme.Type
+import app.dingen.core.boolean
+import app.dingen.core.string
+
+/** The sections of Settings, in the order of the web app's tabs. */
+enum class SettingsSection(val key: String, val title: Int, val icon: ImageVector, val adminOnly: Boolean = false) {
+    GENERAL("general", R.string.settings_general, Icons.Outlined.Settings),
+    ACCOUNT("account", R.string.settings_account, Icons.Outlined.PersonOutline),
+    AGENTS("agents", R.string.settings_agents, Icons.Outlined.SmartToy),
+    TAGS("tags", R.string.tags_title, Icons.Outlined.Sell),
+    CALENDARS("calendars", R.string.settings_calendars, Icons.Outlined.CalendarMonth),
+    DATA("data", R.string.settings_data, Icons.Outlined.ImportExport),
+    ADMIN("admin", R.string.settings_admin, Icons.Outlined.VerifiedUser, adminOnly = true),
+    ABOUT("about", R.string.settings_about, Icons.Outlined.Info),
+    ;
+
+    companion object {
+        fun of(key: String): SettingsSection? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** Settings: one row per section; Administration only for administrators. */
+@Composable
+fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit) {
+    val user by repository.user.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { repository.refreshUser() }
+    val isAdmin = user?.boolean("isAdmin") == true
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageTitle(stringResource(R.string.settings_title))
+        for (section in SettingsSection.entries) {
+            if (section.adminOnly && !isAdmin) continue
+            SheetRow(
+                stringResource(section.title),
+                { onOpen(section) },
+                icon = section.icon,
+                modifier = Modifier.testTag("settings-" + section.key),
+            )
+        }
+    }
+}
+
+/** One section of Settings. */
+@Composable
+fun SettingsSectionPage(section: SettingsSection, repository: Repository, snapshot: Snapshot, editor: Editor, onSignOut: () -> Unit) {
+    when (section) {
+        SettingsSection.GENERAL -> GeneralSettings()
+        SettingsSection.ACCOUNT -> AccountSettings(repository, onSignOut)
+        SettingsSection.TAGS -> TagsPage(snapshot, editor)
+        SettingsSection.ABOUT -> AboutSettings(repository)
+        else -> Column(Modifier.fillMaxSize()) {
+            PageTitle(stringResource(section.title))
+            Text(stringResource(R.string.settings_not_yet), style = Type.md, color = DingenTheme.colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
+        }
+    }
+}
+
+/** Language (Android's own per-app setting) and reminders on this device. */
+@Composable
+private fun GeneralSettings() {
+    val context = LocalContext.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageTitle(stringResource(R.string.settings_general))
+        SheetRow(
+            stringResource(R.string.settings_language),
+            {
+                val intent = if (Build.VERSION.SDK_INT >= 33) {
+                    Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                } else {
+                    Intent(Settings.ACTION_LOCALE_SETTINGS)
+                }
+                runCatching { context.startActivity(intent) }
+            },
+            detail = currentLocale().getDisplayLanguage(currentLocale()).replaceFirstChar { it.uppercase() },
+            icon = Icons.AutoMirrored.Outlined.ArrowForward,
+            modifier = Modifier.testTag("settings-language"),
+        )
+        RemindersPage(embedded = true)
+    }
+}
+
+@Composable
+private fun AccountSettings(repository: Repository, onSignOut: () -> Unit) {
+    val user by repository.user.collectAsStateWithLifecycle()
+    val session by repository.session.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageTitle(stringResource(R.string.settings_account))
+        val email = user?.string("email") ?: session?.email ?: ""
+        val server = session?.serverUrl?.removePrefix("https://")?.removePrefix("http://") ?: ""
+        Text(stringResource(R.string.account_signed_in_as, email, server), style = Type.md, color = DingenTheme.colors.fg, modifier = Modifier.padding(horizontal = Space.rowX))
+        TextButton(onClick = onSignOut, modifier = Modifier.padding(horizontal = Space.s2).testTag("account-sign-out")) {
+            Text(stringResource(R.string.sign_out))
+        }
+    }
+}
+
+@Composable
+private fun AboutSettings(repository: Repository) {
+    var server by remember { mutableStateOf<app.dingen.core.sync.ServerHealth?>(null) }
+    LaunchedEffect(Unit) { server = repository.health() }
+    val uriHandler = LocalUriHandler.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageTitle(stringResource(R.string.settings_about))
+        SheetRow(stringResource(R.string.settings_version), {}, detail = BuildConfig.VERSION_NAME)
+        SheetRow(stringResource(R.string.settings_server_version), {}, detail = server?.version ?: "–")
+        SheetRow(stringResource(R.string.settings_build), {}, detail = server?.build ?: "–")
+        SheetRow(stringResource(R.string.settings_source), { runCatching { uriHandler.openUri(SOURCE) } }, detail = "github.com/KleijnICT")
+    }
+}
+
+private const val SOURCE = "https://github.com/KleijnICT/dingen-app-android"
