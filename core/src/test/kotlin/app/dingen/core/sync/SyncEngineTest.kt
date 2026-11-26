@@ -422,4 +422,25 @@ class SyncEngineTest {
         assertEquals("""{"challenge":"abc","code":"000000"}""", transport.requests[1].body)
         assertEquals("/api/auth/login/two-step", transport.requests[1].path)
     }
+
+    @Test
+    fun editsGoIntoTheReplicaAndTheQueueTogether() {
+        val engine = engine()
+        val edits = app.dingen.core.Edits(engine.account(), "2026-11-26", "2026-11-26T10:00:00.000Z")
+        val project = edits.newProject("Plan", null)
+        val task = edits.newListTask("Step", projectId = project.id, areaId = null)
+        engine.apply(listOf(project, task))
+        val account = engine.account()
+        assertEquals(listOf("Step"), account.tasks.map { it.title })
+        assertEquals(project.id, account.tasks.single().projectId)
+        assertEquals(2, engine.queueSize())
+        // What the server receives must pass its own check of the records.
+        for (stored in store.transaction { records() }) {
+            assertTrue(app.dingen.core.Entities.isValid(stored.record.entityType, stored.record.data, strict = true))
+        }
+        val actions = app.dingen.core.Actions(account, "2026-11-26", "2026-11-26T10:05:00.000Z")
+        engine.apply(actions.toggleTask(task.id))
+        assertEquals(app.dingen.core.Status.COMPLETED, engine.account().tasks.single().status)
+        assertEquals(3, engine.queueSize())
+    }
 }

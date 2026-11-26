@@ -1,0 +1,180 @@
+package app.dingen.android.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.dingen.android.R
+import app.dingen.android.data.Snapshot
+import app.dingen.android.ui.theme.DingenTheme
+import app.dingen.android.ui.theme.Space
+import app.dingen.android.ui.theme.Type
+import app.dingen.core.EntityTypes
+import app.dingen.core.OrderKeys
+import app.dingen.core.Status
+
+/**
+ * The top bar while tasks are selected: Cancel, how many, and what can be
+ * done with them (the web app's phone toolbar: Done, When, Move, Tags,
+ * Delete). Assigning needs the members of a space and comes with Phase B.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SelectionBar(selection: Selection, onSheet: (String) -> Unit, onComplete: () -> Unit) {
+    val colors = DingenTheme.colors
+    TopAppBar(
+        title = {
+            Text(
+                pluralStringResource(R.plurals.selection_count, selection.ids.size, selection.ids.size),
+                style = Type.lg,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = selection::clear, modifier = Modifier.testTag("selection-cancel")) {
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.cancel))
+            }
+        },
+        actions = {
+            IconButton(onClick = onComplete, modifier = Modifier.testTag("selection-done")) {
+                Icon(Icons.Outlined.CheckCircleOutline, contentDescription = stringResource(R.string.selection_complete))
+            }
+            IconButton(onClick = { onSheet("when") }, modifier = Modifier.testTag("selection-when")) {
+                Icon(Icons.Outlined.CalendarMonth, contentDescription = stringResource(R.string.field_when))
+            }
+            IconButton(onClick = { onSheet("move") }, modifier = Modifier.testTag("selection-move")) {
+                Icon(Icons.Outlined.DriveFileMove, contentDescription = stringResource(R.string.move_title))
+            }
+            IconButton(onClick = { onSheet("tags") }, modifier = Modifier.testTag("selection-tags")) {
+                Icon(Icons.Outlined.Sell, contentDescription = stringResource(R.string.field_tags))
+            }
+            IconButton(onClick = { onSheet("delete") }, modifier = Modifier.testTag("selection-delete")) {
+                Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.selection_delete))
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.tint,
+            titleContentColor = colors.fg,
+            navigationIconContentColor = colors.fg,
+            actionIconContentColor = colors.fg,
+        ),
+    )
+}
+
+/** The sheets of the selection bar. When, Move and Tags act on the open tasks among the selection. */
+@Composable
+fun SelectionSheets(which: String?, selection: Selection, snapshot: Snapshot, editor: Editor, onDone: () -> Unit) {
+    if (which == null) return
+    val account = snapshot.account
+    val selected = selection.ids.mapNotNull { account.tasksById[it] }
+    val open = selected.filter { it.status == Status.OPEN }
+    val first = open.firstOrNull()
+    when (which) {
+        "when" -> if (first == null) onDone() else WhenSheet(first.whenValue, first.daypart, snapshot.today, forProject = false, onPick = { whenValue, daypart, close ->
+            // With several, a date keeps each task's own daypart; a daypart is set for all.
+            editor.setWhen(open.map { it.id }, whenValue, daypart, keepOwnDaypart = open.size > 1 && !close)
+            if (close) {
+                onDone()
+                selection.clear()
+            }
+        }, onDismiss = onDone)
+        "move" -> if (first == null) onDone() else MoveSheet(snapshot, first.projectId, first.headingId, first.areaId, onPick = {
+            editor.move(open.map { t -> t.id }, it)
+            selection.clear()
+        }, onDismiss = onDone)
+        "tags" -> if (first == null) onDone() else TagsSheet(snapshot, open.map { it.id }, onToggle = { tagId, on ->
+            editor.toggleTag(open.map { it.id }, tagId, on)
+        }, onAdd = { editor.addTag(open.map { t -> t.id }, it) }, onDismiss = onDone)
+        "delete" -> ConfirmDialog(
+            pluralStringResource(R.plurals.selection_delete_question, selected.size, selected.size),
+            null,
+            pluralStringResource(R.plurals.selection_delete_confirm, selected.size, selected.size),
+            onConfirm = {
+                editor.deleteTasks(selected.map { it.id })
+                selection.clear()
+            },
+            onDismiss = onDone,
+        )
+        else -> onDone()
+    }
+}
+
+/** Tags: rename and delete, with the number of open tasks that carry each. */
+@Composable
+fun TagsPage(snapshot: Snapshot, editor: Editor) {
+    val colors = DingenTheme.colors
+    val account = snapshot.account
+    val tags = OrderKeys.sorted(account.tags.filter { !it.deleted }, { it.order }, { it.id })
+    val counts = account.tasks.filter { !it.deleted && !it.isTemplate && it.status == Status.OPEN }
+        .flatMap { it.tagIds }.groupingBy { it }.eachCount()
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var deleting by remember { mutableStateOf<String?>(null) }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { PageTitle(stringResource(R.string.tags_title)) }
+        if (tags.isEmpty()) item { EmptyState(stringResource(R.string.tags_empty_title), stringResource(R.string.tags_empty_hint)) }
+        items(tags.size, key = { tags[it].id }) { index ->
+            val tag = tags[index]
+            val depth = generateSequence(tag.parentId) { account.tagsById[it]?.parentId }.take(5).count()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { renaming = tag.id }
+                    .heightIn(min = 48.dp)
+                    .padding(start = Space.rowX + (depth * 20).dp, end = Space.s1),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.Sell, contentDescription = null, tint = colors.muted, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(Space.rowGap))
+                Text(tag.title, style = Type.md, color = colors.fg, modifier = Modifier.weight(1f))
+                counts[tag.id]?.let { Text(it.toString(), style = Type.sm, color = colors.muted) }
+                IconButton(onClick = { renaming = tag.id }) { Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.rename), tint = colors.muted) }
+                IconButton(onClick = { deleting = tag.id }) { Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.delete), tint = colors.muted) }
+            }
+        }
+    }
+    renaming?.let { id ->
+        val tag = account.tagsById[id] ?: return@let
+        TextDialog(stringResource(R.string.rename), tag.title, stringResource(R.string.tag_title), onSave = {
+            if (it.isNotBlank()) editor.rename(EntityTypes.TAG, id, it)
+        }, onDismiss = { renaming = null })
+    }
+    deleting?.let { id ->
+        ConfirmDialog(stringResource(R.string.tag_delete_question), stringResource(R.string.tag_delete_hint), stringResource(R.string.delete), onConfirm = {
+            editor.deleteTag(id)
+        }, onDismiss = { deleting = null })
+    }
+}

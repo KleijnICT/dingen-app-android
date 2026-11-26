@@ -148,4 +148,123 @@
     <string name="sign_out_title">Sign out?</string>
     <string name="sign_out_text">Your tasks stay on the server. They are removed from this device.</string>
     <string name="cancel">Cancel</string>
+
+    <!-- Writing -->
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="done">Done</string>
+    <string name="delete">Delete</string>
+    <string name="rename">Rename</string>
+    <string name="clear">Clear</string>
+    <string name="more">More</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="state_selected">Selected</string>
+    <string name="new_task">New task</string>
+    <string name="new_task_in">New task in %1$s</string>
+    <string name="open_last">Open</string>
+    <string name="new_list">New List</string>
+    <string name="new_project">New project</string>
+    <string name="new_project_hint">A goal with an end, made of tasks.</string>
+    <string name="new_area">New area</string>
+    <string name="new_area_hint">A part of life with no end, like work or home.</string>
+    <string name="task_title_placeholder">New task</string>
+    <string name="task_mark_done">Mark as done</string>
+    <string name="task_mark_open">Mark as open</string>
+    <string name="task_duplicate">Duplicate</string>
+    <string name="task_convert">Convert to project</string>
+    <string name="task_delete_question">Delete this task?</string>
+    <string name="when_next_week">Next week</string>
+    <string name="when_pick_date">Pick a date</string>
+    <string name="daypart_label">Daypart</string>
+    <string name="daypart_none">None</string>
+    <string name="deadline_clear">Clear deadline</string>
+    <string name="duration_custom">Other duration, in minutes</string>
+    <string name="duration_clear">Clear duration</string>
+    <string name="reminder_days_label">Day of the reminder</string>
+    <string name="reminder_on_the_day">On the day</string>
+    <string name="reminder_pick_time">Time of the reminder</string>
+    <string name="reminder_clear">Clear reminder</string>
+    <string name="repeat_every">Every</string>
+    <string name="repeat_on_schedule">On schedule</string>
+    <string name="repeat_after_completion_choice">After completion</string>
+    <string name="repeat_start">From</string>
+    <string name="repeat_until_label">Until</string>
+    <string name="repeat_no_end">no end</string>
+    <string name="repeat_clear_until">No end date</string>
+    <string name="repeat_deadline_days">Deadline, days after</string>
+    <string name="repeat_stop">Stop repeating</string>
+    <string name="move_title">Move</string>
+    <string name="move_none">No project or area</string>
+    <string name="checklist_add">New item</string>
+    <string name="checklist_item">Checklist item</string>
+    <string name="checklist_remove">Remove item</string>
+    <string name="checklist_mark_done">Check item</string>
+    <string name="checklist_mark_open">Reopen item</string>
+    <string name="tags_title">Tags</string>
+    <string name="tags_add">Add a tag…</string>
+    <string name="tags_none">No tags yet. Type a name to add one.</string>
+    <string name="tags_empty_title">No tags yet</string>
+    <string name="tags_empty_hint">Add a tag on a task; it shows up here.</string>
+    <string name="tag_title">Name</string>
+    <string name="tag_delete_question">Delete this tag?</string>
+    <string name="tag_delete_hint">The tag goes off its tasks; the tasks stay.</string>
+    <string name="project_untitled">New project</string>
+    <string name="project_notes_placeholder">Desired outcome, notes</string>
+    <string name="project_complete">Complete project</string>
+    <string name="project_reopen">Reopen project</string>
+    <string name="project_delete">Delete project</string>
+    <string name="project_delete_question">Delete this project with its tasks?</string>
+    <string name="project_move">Move to area</string>
+    <string name="project_no_area">No area</string>
+    <string name="heading_new">New heading</string>
+    <string name="heading_title">Heading title</string>
+    <string name="heading_untitled">New heading</string>
+    <string name="heading_delete">Delete heading</string>
+    <string name="heading_delete_question">Delete this heading?</string>
+    <string name="heading_delete_hint">Its tasks stay in the project.</string>
+    <string name="area_title">Area title</string>
+    <string name="area_appearance">Icon and colour</string>
+    <string name="area_default">Default</string>
+    <string name="area_delete">Delete area</string>
+    <string name="area_delete_question">Delete this area with all projects and tasks in it?</string>
+    <string name="selection_complete">Complete</string>
+    <string name="selection_delete">Delete selected tasks</string>
+    <plurals name="reminder_days">
+        <item quantity="one">%1$d day before</item>
+        <item quantity="other">%1$d days before</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <plurals name="selection_delete_question">
+        <item quantity="one">Delete this task?</item>
+        <item quantity="other">Delete these %1$d tasks?</item>
+    </plurals>
+    <plurals name="selection_delete_confirm">
+        <item quantity="one">Delete</item>
+        <item quantity="other">Delete %1$d</item>
+    </plurals>
+    <plurals name="tasks_added">
+        <item quantity="one">%1$d task added</item>
+        <item quantity="other">%1$d tasks added</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="unit_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="unit_months">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="unit_years">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
 </resources>

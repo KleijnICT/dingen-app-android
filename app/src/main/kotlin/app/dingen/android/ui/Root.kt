@@ -23,7 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Sell
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -85,6 +90,7 @@ private object Route {
     fun area(id: String) = "area:$id"
     fun project(id: String) = "project:$id"
     fun task(id: String) = "task:$id"
+    const val TAGS = "tags:"
 
     val START = list(ListKind.TODAY)
 }
@@ -169,8 +175,31 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         }
     }
 
-    val actions = remember(stack) {
-        PageActions(openTask = { open(Route.task(it)) }, openProject = { open(Route.project(it)) })
+    val editor = remember(repository) { Editor(repository) }
+    val selection = remember { Selection() }
+    var selectionSheet by remember { mutableStateOf<String?>(null) }
+    var capturing by rememberSaveable { mutableStateOf(false) }
+    var addingList by remember { mutableStateOf(false) }
+    // A selection belongs to one page.
+    LaunchedEffect(current) { selection.clear() }
+    LaunchedEffect(snapshot) {
+        selection.keepOnly(snapshot.account.tasks.filter { !it.deleted }.mapTo(HashSet()) { it.id })
+    }
+    BackHandler(enabled = selection.active) { selection.clear() }
+
+    fun goBack() {
+        if (stack.size > 1) stack.removeAt(stack.lastIndex) else stack[0] = Route.START
+    }
+
+    val actions = remember(stack, editor) {
+        PageActions(
+            openTask = { open(Route.task(it)) },
+            openProject = { open(Route.project(it)) },
+            openArea = { open(Route.area(it)) },
+            editor = editor,
+            selection = selection,
+            goBack = ::goBack,
+        )
     }
 
     ModalNavigationDrawer(
@@ -192,6 +221,10 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
                     onOpen = ::goTo,
                     onSync = { repository.sync() },
                     onSignOut = { confirmSignOut = true },
+                    onNewList = {
+                        scope.launch { drawer.close() }
+                        addingList = true
+                    },
                 )
             }
         },
@@ -201,25 +234,45 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        if (stack.size > 1) {
-                            IconButton(onClick = { stack.removeAt(stack.lastIndex) }, modifier = Modifier.testTag("back")) {
-                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+                if (selection.active) {
+                    SelectionBar(selection, onSheet = { selectionSheet = it }, onComplete = {
+                        editor.toggleTasks(selection.ids.filter { id -> snapshot.account.tasksById[id]?.status == app.dingen.core.Status.OPEN })
+                        selection.clear()
+                    })
+                } else {
+                    TopAppBar(
+                        title = {},
+                        navigationIcon = {
+                            if (stack.size > 1) {
+                                IconButton(onClick = { stack.removeAt(stack.lastIndex) }, modifier = Modifier.testTag("back")) {
+                                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+                                }
+                            } else {
+                                IconButton(onClick = { scope.launch { drawer.open() } }, modifier = Modifier.testTag("menu")) {
+                                    Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.open_menu))
+                                }
                             }
-                        } else {
-                            IconButton(onClick = { scope.launch { drawer.open() } }, modifier = Modifier.testTag("menu")) {
-                                Icon(Icons.Outlined.Menu, contentDescription = stringResource(R.string.open_menu))
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = DingenTheme.colors.bg,
-                        scrolledContainerColor = DingenTheme.colors.bg,
-                        navigationIconContentColor = DingenTheme.colors.muted,
-                    ),
-                )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = DingenTheme.colors.bg,
+                            scrolledContainerColor = DingenTheme.colors.bg,
+                            navigationIconContentColor = DingenTheme.colors.muted,
+                        ),
+                    )
+                }
+            },
+            floatingActionButton = {
+                val kind = current.substringBefore(':')
+                if (!selection.active && kind in setOf("list", "area", "project")) {
+                    FloatingActionButton(
+                        onClick = { capturing = true },
+                        containerColor = DingenTheme.colors.accentFill,
+                        contentColor = DingenTheme.colors.onAccent,
+                        modifier = Modifier.testTag("new-task"),
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.new_task))
+                    }
+                }
             },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
@@ -234,6 +287,48 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             }
         }
     }
+
+    if (capturing) {
+        val kind = current.substringBefore(':')
+        val id = current.substringAfter(':')
+        val account = snapshot.account
+        val place = when (kind) {
+            "project" -> account.projectsById[id]?.title?.ifBlank { null } ?: stringResource(R.string.untitled)
+            "area" -> account.areasById[id]?.title?.ifBlank { null } ?: stringResource(R.string.untitled)
+            else -> stringResource(R.string.list_inbox)
+        }
+        var last by remember { mutableStateOf<String?>(null) }
+        QuickCaptureSheet(
+            placeName = place,
+            onAdd = { title ->
+                last = when (kind) {
+                    "project" -> editor.newListTask(title, projectId = id, areaId = null)
+                    "area" -> editor.newListTask(title, projectId = null, areaId = id)
+                    else -> editor.newInboxTask(title)
+                }
+            },
+            onOpenLast = {
+                capturing = false
+                last?.let { open(Route.task(it)) }
+            },
+            onDismiss = { capturing = false },
+        )
+    }
+    if (addingList) {
+        Sheet(stringResource(R.string.new_list), onDismiss = { addingList = false }) {
+            SheetRow(stringResource(R.string.new_project), {
+                addingList = false
+                editor.newProject("", null)?.let { goTo(Route.project(it)) }
+            }, icon = Icons.Outlined.CreateNewFolder, detail = null, modifier = Modifier.testTag("new-project"))
+            Text(stringResource(R.string.new_project_hint), style = Type.sm, color = DingenTheme.colors.muted, modifier = Modifier.padding(start = Space.s5 + 32.dp, end = Space.s5, bottom = Space.s2))
+            SheetRow(stringResource(R.string.new_area), {
+                addingList = false
+                editor.newArea("")?.let { goTo(Route.area(it)) }
+            }, icon = Icons.Outlined.Category, modifier = Modifier.testTag("new-area"))
+            Text(stringResource(R.string.new_area_hint), style = Type.sm, color = DingenTheme.colors.muted, modifier = Modifier.padding(start = Space.s5 + 32.dp, end = Space.s5, bottom = Space.s2))
+        }
+    }
+    SelectionSheets(selectionSheet, selection, snapshot, editor, onDone = { selectionSheet = null })
 
     if (confirmSignOut) {
         AlertDialog(
@@ -263,9 +358,21 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
         "task" -> account.tasksById[id]?.takeIf { !it.deleted }?.let { task ->
             // A page of its own that scrolls, so pull-to-refresh works here too.
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                TaskDetail(task, snapshot, session.userId)
+                TaskDetail(
+                    task,
+                    snapshot,
+                    session.userId,
+                    actions.editor,
+                    onOpenProject = {
+                        // The task became this project: show the project in its place.
+                        actions.goBack()
+                        actions.openProject(it)
+                    },
+                    onClose = actions.goBack,
+                )
             }
         } ?: NotFound()
+        "tags" -> TagsPage(snapshot, actions.editor)
         else -> NotFound()
     }
 }
@@ -348,6 +455,7 @@ private fun Sidebar(
     onOpen: (String) -> Unit,
     onSync: () -> Unit,
     onSignOut: () -> Unit,
+    onNewList: () -> Unit,
 ) {
     val colors = DingenTheme.colors
     val containers = snapshot.containers
@@ -400,6 +508,19 @@ private fun Sidebar(
                     ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.area[area.color] ?: colors.accent, size = 16.dp) }
                 }
             }
+            Spacer(Modifier.height(Space.s4))
+            NavRow(
+                label = stringResource(R.string.tags_title),
+                selected = current == Route.TAGS,
+                onClick = { onOpen(Route.TAGS) },
+                modifier = Modifier.testTag("nav-tags"),
+            ) { Icon(Icons.Outlined.Sell, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
+            NavRow(
+                label = stringResource(R.string.new_list),
+                selected = false,
+                onClick = onNewList,
+                modifier = Modifier.testTag("nav-new-list"),
+            ) { Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.height(Space.s4))
         }
         HorizontalDivider(color = colors.line)

@@ -29,6 +29,32 @@ object Dayparts {
 
 /** Estimated durations in minutes. */
 object Durations {
+    /** The largest duration a task may carry (entities.md). */
+    const val MAX = 1440
+
+    /** The choices of the duration picker, as in the web app. */
+    val CHOICES: List<Int> = listOf(5, 15, 30, 60, 120)
+
+    private val PLAIN = Regex("^(\\d+)(m|min)?$")
+    private val CLOCK = Regex("^(\\d+):(\\d{1,2})$")
+    private val HOURS = Regex("^(\\d+(?:\\.\\d+)?)[uh](?:(\\d{1,2})m?)?$")
+
+    /**
+     * A typed duration in minutes, or null when it is not one. Plain numbers
+     * are minutes; `1u30`, `1h30`, `2u`, `1:30`, `45m` and `1,5u` are read
+     * too. Not in the spec; the rules of the web app (SPEC-GAPS.md).
+     */
+    fun parse(input: String): Int? {
+        val text = input.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), "").replaceFirst(',', '.')
+        if (text.isEmpty()) return null
+        val minutes: Double = PLAIN.matchEntire(text)?.let { it.groupValues[1].toDouble() }
+            ?: CLOCK.matchEntire(text)?.let { it.groupValues[1].toDouble() * 60 + it.groupValues[2].toDouble() }
+            ?: HOURS.matchEntire(text)?.let { m -> m.groupValues[1].toDouble() * 60 + (m.groupValues[2].takeIf { it.isNotEmpty() }?.toDouble() ?: 0.0) }
+            ?: return null
+        val rounded = Math.round(minutes).toInt()
+        return if (rounded in 1..MAX) rounded else null
+    }
+
     /** The short form: `15m`, `1h`, `1h30`. [hourUnit] is the letter for hours (`h`, or `u` in Dutch). */
     fun format(minutes: Int, hourUnit: String = "h"): String {
         if (minutes < 60) return "${minutes}m"

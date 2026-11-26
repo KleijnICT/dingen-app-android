@@ -1,7 +1,10 @@
 package app.dingen.android.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -61,6 +66,8 @@ fun PageTitle(
     /** Quiet text after the title, such as Today's estimated time. */
     trailing: String? = null,
     trailingDescription: String? = null,
+    /** A menu button at the end of the title, for the page's actions. */
+    menu: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -73,7 +80,7 @@ fun PageTitle(
             icon()
             Spacer(Modifier.width(Space.rowGap))
         }
-        Text(title, style = Type.xl, color = DingenTheme.colors.fg, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(title, style = Type.xl, color = DingenTheme.colors.fg, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = if (menu != null) Modifier.weight(1f, fill = false) else Modifier)
         if (trailing != null) {
             Text(
                 " · $trailing",
@@ -82,6 +89,10 @@ fun PageTitle(
                 maxLines = 1,
                 modifier = if (trailingDescription != null) Modifier.semantics { contentDescription = trailingDescription } else Modifier,
             )
+        }
+        if (menu != null) {
+            Spacer(Modifier.weight(1f))
+            menu()
         }
     }
 }
@@ -194,9 +205,18 @@ data class RowOptions(
  * A task in a list: the circle, the title and one quiet line with its date,
  * daypart, deadline, duration, tags and checklist progress.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
-fun TaskRow(task: Task, snapshot: Snapshot, options: RowOptions, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun TaskRow(
+    task: Task,
+    snapshot: Snapshot,
+    options: RowOptions,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onToggle: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+) {
     val colors = DingenTheme.colors
     val done = task.status != Status.OPEN
     val today = snapshot.today
@@ -226,18 +246,25 @@ fun TaskRow(task: Task, snapshot: Snapshot, options: RowOptions, onClick: () -> 
         place?.let { add(it) }
     }.joinToString(", ")
 
+    val selectedText = stringResource(R.string.state_selected)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .background(if (selected) colors.tint else colors.bg)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = Space.rowX, vertical = Space.s2)
-            .clearAndSetSemantics { contentDescription = spoken },
+            .semantics { if (selected) stateDescription = selectedText }
+            .testTag("task-row"),
         verticalAlignment = Alignment.Top,
     ) {
-        CheckCircle(task.status, someday = task.whenValue == When.Someday, modifier = Modifier.padding(top = 1.dp))
-        Spacer(Modifier.width(Space.rowGap))
-        Column(Modifier.weight(1f)) {
+        if (onToggle != null) {
+            CheckButton(task, onToggle, modifier = Modifier.padding(top = 1.dp))
+        } else {
+            CheckCircle(task.status, someday = task.whenValue == When.Someday, modifier = Modifier.padding(top = 1.dp))
+        }
+        Spacer(Modifier.width(if (onToggle != null) Space.rowGap - 12.dp else Space.rowGap))
+        Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken }) {
             Text(
                 title,
                 style = Type.md,

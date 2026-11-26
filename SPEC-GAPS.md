@@ -27,3 +27,32 @@ so the spec can settle it and both clients can follow.
    its open tasks; the page title shows the total for the day. A daypart
    value this client does not know counts as none. Taken from the web app
    (`dayparts.ts`, `TodayBody.tsx`).
+
+3. **Creating entities** [9]. A task made from a list goes to the Inbox,
+   after the last open task there; made on a project or area page it is
+   Anytime, after the last open task without a heading in that place. A new
+   project goes after the last open project of its area (or of no area), a
+   new area after the last area, a new heading at the end of its project, a
+   new checklist item at the end of its checklist, a new tag after the last
+   tag (deleted ones counted). Fields not given take the defaults of
+   `entities.md`. The web app also gives a new task the tag of an active tag
+   filter; this client has no tag filter yet. From the web app
+   (`taskActions.ts`, `Sidebar.tsx`, `ProjectPage.tsx`, `tags.ts`).
+4. **Moving several tasks at once** [10]. Each task that gets an `order`
+   lands after the one before it, so the moved tasks keep their order
+   among themselves (`batchFields`). A drag in Today changes `todayOrder`;
+   a drag anywhere else changes `order`. A drag into another daypart of
+   Today also gives the task today's date and that daypart; a drag onto
+   another heading of a project moves it under that heading.
+5. **When several tasks get a When** with only a date chosen, each keeps
+   its own daypart; choosing a daypart sets it for all (web `Toolbar.tsx`).
+6. **"Next week"** [15]: the Monday of next week; on a Monday the one a
+   week later, on a Sunday tomorrow.
+7. **Duration input** [16]: plain numbers are minutes; `45m`, `1h30`,
+   `1u30`, `2u`, `1:30` and `1,5u` are read; 1 to 1440 minutes.
+8. **Deleting a heading** keeps its tasks in the project without a
+   heading. **Deleting a tag** [13] takes it off every task and project and
+   moves its child tags to the top level.
+9. **Repeat rule as written**: every key of the rule object is sent
+   (`weekdays` empty when not weekly, `until` and `deadlineDays` null when
+   not set), because the server checks the rule as a closed object.

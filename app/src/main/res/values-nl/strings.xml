@@ -148,4 +148,123 @@
     <string name="sign_out_title">Uitloggen?</string>
     <string name="sign_out_text">Je taken blijven op de server. Ze worden van dit apparaat verwijderd.</string>
     <string name="cancel">Annuleren</string>
+
+    <!-- Writing -->
+    <string name="add">Toevoegen</string>
+    <string name="save">Opslaan</string>
+    <string name="ok">OK</string>
+    <string name="done">Klaar</string>
+    <string name="delete">Verwijderen</string>
+    <string name="rename">Naam wijzigen</string>
+    <string name="clear">Weghalen</string>
+    <string name="more">Meer</string>
+    <string name="move_up">Omhoog</string>
+    <string name="move_down">Omlaag</string>
+    <string name="state_selected">Geselecteerd</string>
+    <string name="new_task">Nieuwe taak</string>
+    <string name="new_task_in">Nieuwe taak in %1$s</string>
+    <string name="open_last">Openen</string>
+    <string name="new_list">Nieuwe lijst</string>
+    <string name="new_project">Nieuw project</string>
+    <string name="new_project_hint">Een doel met een einde, opgebouwd uit taken.</string>
+    <string name="new_area">Nieuw gebied</string>
+    <string name="new_area_hint">Een deel van je leven zonder einde, zoals werk of thuis.</string>
+    <string name="task_title_placeholder">Nieuwe taak</string>
+    <string name="task_mark_done">Markeer als klaar</string>
+    <string name="task_mark_open">Markeer als open</string>
+    <string name="task_duplicate">Dupliceren</string>
+    <string name="task_convert">Omzetten naar project</string>
+    <string name="task_delete_question">Deze taak verwijderen?</string>
+    <string name="when_next_week">Volgende week</string>
+    <string name="when_pick_date">Kies een datum</string>
+    <string name="daypart_label">Dagdeel</string>
+    <string name="daypart_none">Geen</string>
+    <string name="deadline_clear">Deadline weghalen</string>
+    <string name="duration_custom">Andere duur, in minuten</string>
+    <string name="duration_clear">Duur weghalen</string>
+    <string name="reminder_days_label">Dag van de herinnering</string>
+    <string name="reminder_on_the_day">Op de dag</string>
+    <string name="reminder_pick_time">Tijd van de herinnering</string>
+    <string name="reminder_clear">Herinnering weghalen</string>
+    <string name="repeat_every">Elke</string>
+    <string name="repeat_on_schedule">Op schema</string>
+    <string name="repeat_after_completion_choice">Na afronden</string>
+    <string name="repeat_start">Vanaf</string>
+    <string name="repeat_until_label">Tot en met</string>
+    <string name="repeat_no_end">geen einde</string>
+    <string name="repeat_clear_until">Geen einddatum</string>
+    <string name="repeat_deadline_days">Deadline, dagen erna</string>
+    <string name="repeat_stop">Stop herhaling</string>
+    <string name="move_title">Verplaatsen</string>
+    <string name="move_none">Geen project of gebied</string>
+    <string name="checklist_add">Nieuw item</string>
+    <string name="checklist_item">Checklistitem</string>
+    <string name="checklist_remove">Item verwijderen</string>
+    <string name="checklist_mark_done">Item afvinken</string>
+    <string name="checklist_mark_open">Item heropenen</string>
+    <string name="tags_title">Tags</string>
+    <string name="tags_add">Tag toevoegen…</string>
+    <string name="tags_none">Nog geen tags. Typ een naam om er een toe te voegen.</string>
+    <string name="tags_empty_title">Nog geen tags</string>
+    <string name="tags_empty_hint">Geef een taak een tag; die verschijnt dan hier.</string>
+    <string name="tag_title">Naam</string>
+    <string name="tag_delete_question">Deze tag verwijderen?</string>
+    <string name="tag_delete_hint">De tag gaat van zijn taken af; de taken blijven.</string>
+    <string name="project_untitled">Nieuw project</string>
+    <string name="project_notes_placeholder">Gewenste uitkomst, notities</string>
+    <string name="project_complete">Project afronden</string>
+    <string name="project_reopen">Project heropenen</string>
+    <string name="project_delete">Project verwijderen</string>
+    <string name="project_delete_question">Dit project met zijn taken verwijderen?</string>
+    <string name="project_move">Naar gebied verplaatsen</string>
+    <string name="project_no_area">Geen gebied</string>
+    <string name="heading_new">Nieuwe kop</string>
+    <string name="heading_title">Koptitel</string>
+    <string name="heading_untitled">Nieuwe kop</string>
+    <string name="heading_delete">Kop verwijderen</string>
+    <string name="heading_delete_question">Deze kop verwijderen?</string>
+    <string name="heading_delete_hint">De taken blijven in het project.</string>
+    <string name="area_title">Gebiedstitel</string>
+    <string name="area_appearance">Icoon en kleur</string>
+    <string name="area_default">Standaard</string>
+    <string name="area_delete">Gebied verwijderen</string>
+    <string name="area_delete_question">Dit gebied met alle projecten en taken erin verwijderen?</string>
+    <string name="selection_complete">Afronden</string>
+    <string name="selection_delete">Geselecteerde taken verwijderen</string>
+    <plurals name="reminder_days">
+        <item quantity="one">%1$d dag ervoor</item>
+        <item quantity="other">%1$d dagen ervoor</item>
+    </plurals>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d geselecteerd</item>
+        <item quantity="other">%1$d geselecteerd</item>
+    </plurals>
+    <plurals name="selection_delete_question">
+        <item quantity="one">Deze taak verwijderen?</item>
+        <item quantity="other">Deze %1$d taken verwijderen?</item>
+    </plurals>
+    <plurals name="selection_delete_confirm">
+        <item quantity="one">Verwijderen</item>
+        <item quantity="other">%1$d verwijderen</item>
+    </plurals>
+    <plurals name="tasks_added">
+        <item quantity="one">%1$d taak toegevoegd</item>
+        <item quantity="other">%1$d taken toegevoegd</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">dag</item>
+        <item quantity="other">dagen</item>
+    </plurals>
+    <plurals name="unit_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weken</item>
+    </plurals>
+    <plurals name="unit_months">
+        <item quantity="one">maand</item>
+        <item quantity="other">maanden</item>
+    </plurals>
+    <plurals name="unit_years">
+        <item quantity="one">jaar</item>
+        <item quantity="other">jaar</item>
+    </plurals>
 </resources>

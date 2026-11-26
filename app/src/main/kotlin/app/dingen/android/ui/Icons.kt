@@ -107,3 +107,58 @@ fun areaIcon(id: String?): ImageVector? = when (id) {
     "flag" -> Icons.Outlined.Flag
     else -> null
 }
+
+/** The icon ids a user can give an area, in the order of the web app's picker. */
+val AREA_ICON_IDS: List<String> = listOf(
+    "home",
+    "briefcase",
+    "building",
+    "heart",
+    "heart-pulse",
+    "dumbbell",
+    "wrench",
+    "hammer",
+    "server",
+    "cpu",
+    "bot",
+    "code",
+    "laptop",
+    "wallet",
+    "piggy-bank",
+    "bitcoin",
+    "landmark",
+    "receipt",
+    "book-open",
+    "graduation-cap",
+    "pen-line",
+    "palette",
+    "camera",
+    "music",
+    "gamepad",
+    "plane",
+    "car",
+    "bike",
+    "trees",
+    "sprout",
+    "sun",
+    "dog",
+    "baby",
+    "users",
+    "shopping-cart",
+    "utensils",
+    "coffee",
+    "gift",
+    "calendar",
+    "clipboard-list",
+    "folder",
+    "archive",
+    "globe",
+    "zap",
+    "shield",
+    "lightbulb",
+    "star",
+    "flag",
+)
+
+/** The colour ids a user can give an area (gray shows as the muted colour); null is the default look. */
+val AREA_COLOR_IDS: List<String> = listOf("gray", "red", "orange", "yellow", "green", "mint", "blue", "indigo", "purple", "pink")

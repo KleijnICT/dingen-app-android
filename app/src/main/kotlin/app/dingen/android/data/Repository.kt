@@ -4,6 +4,9 @@ import android.content.Context
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.dingen.android.BuildConfig
 import app.dingen.core.Account
+import app.dingen.core.Actions
+import app.dingen.core.Edits
+import app.dingen.core.Write
 import app.dingen.core.Views
 import app.dingen.core.string
 import app.dingen.core.sync.ApiError
@@ -16,7 +19,9 @@ import app.dingen.core.sync.UrlConnectionTransport
 import app.dingen.storage.SqlReplicaStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +30,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.MessageDigest
+import java.time.Instant
 import java.time.LocalDate
 
 /** The replica as the screens read it: the lists and containers for one day. */
@@ -159,7 +165,51 @@ class Repository(private val context: Context) {
     }
 
     private fun publish(syncEngine: SyncEngine) {
-        _snapshot.value = Snapshot.of(syncEngine.account(), LocalDate.now().toString())
+        synchronized(writeLock) {
+            _snapshot.value = Snapshot.of(syncEngine.account(), LocalDate.now().toString())
+        }
+    }
+
+    // --- Local edits (protocol.md 8.3) --------------------------------------
+
+    /** Serialises edits: each one is computed from the replica as the edit before it left it. */
+    private val writeLock = Any()
+    private var pendingSync: Job? = null
+
+    /** What an edit is computed from: the replica now, the user's date and the moment. */
+    class EditContext(val account: Account, val today: String, val now: String) {
+        val actions: Actions by lazy { Actions(account, today, now) }
+        val edits: Edits by lazy { Edits(account, today, now) }
+    }
+
+    /**
+     * Makes a local edit: [build] gives the writes from the replica as it is,
+     * they go into the replica and the queue in one transaction, the lists
+     * show them at once, and a sync round follows 300 ms after the last edit
+     * (protocol.md 8.3). Returns the writes, so the caller can open what was
+     * created. Fast enough for the main thread: one small transaction.
+     */
+    fun edit(build: (EditContext) -> List<Write>): List<Write> {
+        val syncEngine = engine ?: return emptyList()
+        val writes = synchronized(writeLock) {
+            val current = _snapshot.value
+            val context = EditContext(current.account, LocalDate.now().toString(), Instant.now().toString())
+            val writes = build(context)
+            if (writes.isEmpty()) return emptyList()
+            syncEngine.apply(writes)
+            _snapshot.value = Snapshot.of(syncEngine.account(), context.today)
+            writes
+        }
+        scheduleSync()
+        return writes
+    }
+
+    private fun scheduleSync() {
+        pendingSync?.cancel()
+        pendingSync = scope.launch {
+            delay(SYNC_DELAY_MS)
+            syncNow()
+        }
     }
 
     /** Recomputes the lists when the day has changed, for example after midnight. */
@@ -302,6 +352,11 @@ class Repository(private val context: Context) {
         }
     }
 
+
+    companion object {
+        /** The wait after a local edit before it is pushed; a burst of edits goes in one push. */
+        const val SYNC_DELAY_MS = 300L
+    }
 
     private fun replicaName(session: Session): String {
         val digest = MessageDigest.getInstance("SHA-256").digest("${session.serverUrl}\n${session.userId}".toByteArray())
