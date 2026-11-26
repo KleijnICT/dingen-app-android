@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.dingen.android.R
 import app.dingen.android.data.Snapshot
@@ -91,7 +94,13 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     val color = kind.color(DingenTheme.colors)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = BottomRoom) {
         item(key = "title") {
-            PageTitle(stringResource(kind.title), icon = { Icon(kind.icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp)) })
+            val total = if (kind == ListKind.TODAY) TodayGroups.openMinutes(lists.tasks.today) else 0
+            PageTitle(
+                stringResource(kind.title),
+                icon = { Icon(kind.icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp)) },
+                trailing = if (total > 0) formatDuration(total) else null,
+                trailingDescription = if (total > 0) stringResource(R.string.today_total, formatDuration(total)) else null,
+            )
         }
         var empty = false
         when (kind) {
@@ -102,10 +111,22 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
             ListKind.TODAY -> {
                 empty = lists.tasks.today.isEmpty() && lists.projects.today.isEmpty()
                 projects(lists.projects.today, snapshot, showArea = true, actions)
-                // Earlier dates are shown, today's own date is not.
-                items(lists.tasks.today.size, key = { "t:" + lists.tasks.today[it].id }, contentType = { "task" }) { index ->
-                    val task = lists.tasks.today[index]
-                    TaskRow(task, snapshot, RowOptions(showDate = task.whenDate != snapshot.today), onClick = { actions.openTask(task.id) })
+                // First the tasks without a daypart, then Morning, Afternoon and
+                // Evening, each with the estimated time of its open tasks.
+                val groups = TodayGroups.of(lists.tasks.today)
+                for (slot in TodayGroups.SLOTS) {
+                    val group = groups.getValue(slot)
+                    if (group.isEmpty()) continue
+                    if (slot != TodayGroups.NONE) {
+                        item(key = "daypart:$slot", contentType = "heading") {
+                            DaypartHeading(slot, TodayGroups.openMinutes(group))
+                        }
+                    }
+                    // Earlier dates are shown, today's own date is not.
+                    items(group.size, key = { "t:" + group[it].id }, contentType = { "task" }) { index ->
+                        val task = group[index]
+                        TaskRow(task, snapshot, RowOptions(showDate = task.whenDate != snapshot.today, showDaypart = false), onClick = { actions.openTask(task.id) })
+                    }
                 }
             }
             ListKind.UPCOMING -> {
@@ -276,4 +297,28 @@ fun AreaMark(area: Area, color: Color, size: androidx.compose.ui.unit.Dp) {
             )
         }
     }
+}
+
+/** The title of a daypart group in Today, with the estimated time of its open tasks. */
+@Composable
+private fun DaypartHeading(daypart: String, minutes: Int) {
+    val colors = DingenTheme.colors
+    val total = if (minutes > 0) formatDuration(minutes) else null
+    val spoken = daypartName(daypart) + (total?.let { ", " + stringResource(R.string.today_daypart_total, it) } ?: "")
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = Space.rowX, end = Space.rowX, top = Space.s5, bottom = Space.s2)
+            .semantics(mergeDescendants = true) { heading(); contentDescription = spoken },
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(
+            daypartName(daypart),
+            style = Type.section,
+            color = if (daypart == app.dingen.core.Dayparts.EVENING) colors.evening else colors.fg,
+            modifier = Modifier.weight(1f),
+        )
+        if (total != null) Text(total, style = Type.sm, color = colors.muted)
+    }
+    Hairline()
 }

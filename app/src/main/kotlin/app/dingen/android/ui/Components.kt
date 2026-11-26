@@ -54,7 +54,14 @@ import app.dingen.core.When
 
 /** The page title, big, in the content (DESIGN.md: the big title stays in the content). */
 @Composable
-fun PageTitle(title: String, modifier: Modifier = Modifier, icon: (@Composable () -> Unit)? = null) {
+fun PageTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null,
+    /** Quiet text after the title, such as Today's estimated time. */
+    trailing: String? = null,
+    trailingDescription: String? = null,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -67,6 +74,15 @@ fun PageTitle(title: String, modifier: Modifier = Modifier, icon: (@Composable (
             Spacer(Modifier.width(Space.rowGap))
         }
         Text(title, style = Type.xl, color = DingenTheme.colors.fg, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (trailing != null) {
+            Text(
+                " · $trailing",
+                style = Type.lg,
+                color = DingenTheme.colors.muted,
+                maxLines = 1,
+                modifier = if (trailingDescription != null) Modifier.semantics { contentDescription = trailingDescription } else Modifier,
+            )
+        }
     }
 }
 
@@ -170,6 +186,8 @@ data class RowOptions(
     val showDate: Boolean = true,
     /** The project or area is left out on the page of that project or area. */
     val showPlace: Boolean = true,
+    /** The daypart is left out in Today, where the group already says it. */
+    val showDaypart: Boolean = true,
 )
 
 /**
@@ -228,7 +246,8 @@ fun TaskRow(task: Task, snapshot: Snapshot, options: RowOptions, onClick: () -> 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val hasMeta = date != null || (task.daypart != null && task.whenDate != null) || deadline != null ||
+            val daypart = task.daypart?.takeIf { task.whenDate != null && options.showDaypart }
+            val hasMeta = date != null || daypart != null || deadline != null ||
                 task.duration != null || task.templateId != null || task.reminder != null ||
                 (checklist != null && checklist.total > 0) || tags.isNotEmpty() || place != null
             if (hasMeta) {
@@ -239,8 +258,8 @@ fun TaskRow(task: Task, snapshot: Snapshot, options: RowOptions, onClick: () -> 
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (date != null) MetaText(formatDate(date, today))
-                    if (task.daypart != null && task.whenDate != null) {
-                        MetaText(daypartName(task.daypart!!), color = if (task.daypart == "evening") colors.evening else colors.muted)
+                    if (daypart != null) {
+                        MetaText(daypartName(daypart), color = if (daypart == "evening") colors.evening else colors.muted)
                     }
                     if (deadline != null) {
                         // The one red: a deadline that has come.

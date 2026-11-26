@@ -48,6 +48,8 @@
     <string name="date_yesterday">Yesterday</string>
     <string name="daypart_morning">Morning</string>
     <string name="daypart_afternoon">Afternoon</string>
+    <string name="today_total">Estimated time today: %1$s</string>
+    <string name="today_daypart_total">Estimated time: %1$s</string>
     <string name="daypart_evening">Evening</string>
 
     <!-- Task -->
