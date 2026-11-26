@@ -309,4 +309,55 @@
     <string name="settings_build">Serverbuild</string>
     <string name="settings_source">Broncode</string>
     <string name="account_signed_in_as">Ingelogd als %1$s bij %2$s.</string>
+
+    <!-- Review and calendars -->
+    <string name="calendar_all_day">hele dag</string>
+    <string name="calendar_untitled">(geen titel)</string>
+    <string name="calendar_intro">Toon afspraken uit je agenda\'s in Vandaag en Binnenkort. Dingen leest ze alleen; het schrijft nooit naar een agenda.</string>
+    <string name="calendar_none">Nog geen agenda\'s.</string>
+    <string name="calendar_name_placeholder">Naam, bijvoorbeeld Werk</string>
+    <string name="calendar_url_placeholder">Geheim iCal-adres (https:// of webcal://)</string>
+    <string name="calendar_add">Agenda toevoegen</string>
+    <string name="calendar_checking">Controleren…</string>
+    <string name="calendar_rename">Naam van de agenda</string>
+    <string name="calendar_area">Gebied</string>
+    <string name="calendar_area_none">Geen gebied</string>
+    <string name="calendar_area_hint">Met een gebiedfilter aan in Vandaag zijn afspraken uit agenda’s van een ander gebied verborgen.</string>
+    <string name="calendar_remove">Verwijderen</string>
+    <string name="calendar_remove_question">“%1$s” verwijderen? De afspraken verdwijnen uit Dingen; de agenda zelf blijft ongemoeid.</string>
+    <string name="calendar_help">De meeste agenda-apps hebben in de instellingen van een agenda een privé-iCal-link (ICS), zoals \"Geheim adres in iCal-indeling\" of \"Agenda publiceren\". De link blijft op de server; hier zie je alleen de host. Afspraken worden elke 15 minuten ververst.</string>
+    <string name="calendar_error_invalid_url">Dit is geen geldig https://- of webcal://-adres.</string>
+    <string name="calendar_error_unreachable">De agenda is niet bereikbaar. Controleer het adres.</string>
+    <string name="calendar_error_invalid">Het adres levert geen agenda (ICS) op.</string>
+    <string name="calendar_error_too_large">De agenda is te groot (meer dan 10 MB).</string>
+    <string name="calendar_error_body">Vul een naam en een adres in.</string>
+    <string name="review_title">Review</string>
+    <string name="review_queue">Aan de beurt</string>
+    <string name="review_empty">Niets te reviewen</string>
+    <string name="review_empty_hint">Projecten en gebieden komen hier terug als hun review aan de beurt is.</string>
+    <string name="review_mark">Gereviewd</string>
+    <string name="review_every_menu">Review elke …</string>
+    <string name="review_every">Review elke</string>
+    <string name="review_every_default">Terug naar elke week</string>
+    <string name="review_every_next">Volgende review: %1$s</string>
+    <string name="review_last">laatst %1$s</string>
+    <string name="review_last_today">laatst vandaag</string>
+    <string name="review_never">nog nooit</string>
+    <string name="review_open">%1$d open</string>
+    <plurals name="ago_days">
+        <item quantity="one">%1$d dag geleden</item>
+        <item quantity="other">%1$d dagen geleden</item>
+    </plurals>
+    <plurals name="ago_weeks">
+        <item quantity="one">%1$d week geleden</item>
+        <item quantity="other">%1$d weken geleden</item>
+    </plurals>
+    <plurals name="ago_months">
+        <item quantity="one">%1$d maand geleden</item>
+        <item quantity="other">%1$d maanden geleden</item>
+    </plurals>
+    <plurals name="ago_years">
+        <item quantity="one">%1$d jaar geleden</item>
+        <item quantity="other">%1$d jaar geleden</item>
+    </plurals>
 </resources>

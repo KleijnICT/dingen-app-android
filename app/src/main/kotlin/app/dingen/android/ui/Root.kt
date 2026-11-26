@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
@@ -99,6 +100,8 @@ private object Route {
     const val SEARCH = "search:"
     const val REMINDERS = "reminders:"
     const val SETTINGS = "settings:"
+    const val REVIEW = "review:"
+    fun review(id: String) = "review:$id"
     fun settings(section: String) = "settings:$section"
 
     val START = list(ListKind.TODAY)
@@ -115,10 +118,15 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
     var signingInAgain by rememberSaveable { mutableStateOf(false) }
 
     // Sync when the app comes to the foreground; the lists follow the day.
+    val calendars = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).calendars
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         repository.refreshToday()
         repository.sync()
+        calendars.start()
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { calendars.stop() }
+    // Signed in, or a new day: the events of the coming days again.
+    LaunchedEffect(session?.userId) { if (session != null) calendars.start() }
     LaunchedEffect(status) {
         if (status != SyncStatus.SignedOut) signingInAgain = false
     }
@@ -429,6 +437,28 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
         "tags" -> TagsPage(snapshot, actions.editor)
         "search" -> SearchPage(snapshot, actions)
         "reminders" -> RemindersPage()
+        "review" -> if (id.isEmpty()) {
+            ReviewPage(snapshot, onOpen = { actions.openRoute(Route.review(it)) })
+        } else {
+            val project = account.projectsById[id]?.takeIf { !it.deleted }
+            val area = account.areasById[id]?.takeIf { !it.deleted }
+            Column(Modifier.fillMaxSize()) {
+                if (project != null || area != null) {
+                    ReviewBar(snapshot, if (project != null) app.dingen.core.Review.Kind.PROJECT else app.dingen.core.Review.Kind.AREA, id, actions.editor) { next ->
+                        // The next item of the review in this one's place, or back to the list.
+                        actions.goBack()
+                        if (next != null) actions.openRoute(Route.review(next))
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    when {
+                        project != null -> ProjectPage(project, snapshot, actions)
+                        area != null -> AreaPage(area, snapshot, actions)
+                        else -> NotFound()
+                    }
+                }
+            }
+        }
         "settings" -> {
             val section = SettingsSection.of(id)
             if (section == null) {
@@ -549,6 +579,14 @@ private fun Sidebar(
                     modifier = Modifier.testTag("nav-" + kind.key),
                 ) { Icon(kind.icon, contentDescription = null, tint = kind.color(colors), modifier = Modifier.size(20.dp)) }
             }
+            val due = reviewQueue(snapshot).size
+            NavRow(
+                label = stringResource(R.string.review_title),
+                selected = current.startsWith(Route.REVIEW),
+                onClick = { onOpen(Route.REVIEW) },
+                count = due,
+                modifier = Modifier.testTag("nav-review"),
+            ) { Icon(Icons.Outlined.FactCheck, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             if (containers.looseProjects.isNotEmpty()) {
                 Spacer(Modifier.height(Space.s4))
                 for (project in containers.looseProjects) {

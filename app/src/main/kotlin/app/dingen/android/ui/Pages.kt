@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -206,6 +207,14 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     }
     val presentTags = base.filter { it.status == Status.OPEN }.flatMap { it.tagIds }.toSet()
     val shown = base.filter { keep(it, tagId, maxMinutes, areaId, account) }
+    // Appointments from the calendar feeds, in Today and Upcoming.
+    val calendars = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).calendars
+    val calendarDays by calendars.days.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(snapshot.today) {
+        if (calendarDays.from.isNotEmpty() && calendarDays.from != snapshot.today) calendars.refresh()
+    }
+    val events = eventsForArea(calendarDays, areaId) { id -> account.areasById[id]?.deleted == false }
+    val calendarById = calendarDays.calendars.associateBy { it.id }
     val shownIds = shown.mapTo(HashSet()) { it.id }
 
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = BottomRoom) {
@@ -250,11 +259,14 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                 // Evening, each with the estimated time of its open tasks. A drag
                 // into another daypart plans the task for today in that daypart.
                 val groups = TodayGroups.of(shown)
+                val eventGroups = app.dingen.core.TodayRules.eventsByDaypart(events, snapshot.today)
+                if (empty && events.any { it.startDate <= snapshot.today && snapshot.today <= it.endDate }) empty = false
                 val dragging = drag.draggingKey != null
                 for (slot in TodayGroups.SLOTS) {
                     val group = groups.getValue(slot)
+                    val slotEvents = eventGroups.getValue(slot)
                     // While dragging, an empty daypart shows its heading as a place to drop.
-                    if (group.isEmpty() && !(dragging && slot != TodayGroups.NONE)) continue
+                    if (group.isEmpty() && slotEvents.isEmpty() && !(dragging && slot != TodayGroups.NONE)) continue
                     val daypart = slot.takeIf { it != TodayGroups.NONE }
                     val dropGroup = DropGroup("today:$slot", group, Edits.OrderField.TODAY, today = true, daypart = daypart)
                     if (slot != TodayGroups.NONE) {
@@ -263,6 +275,9 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                             drag.register("daypart:$slot", dropGroup, -1)
                             DaypartHeading(slot, TodayGroups.openMinutes(group))
                         }
+                    }
+                    items(slotEvents.size, key = { "e:$slot:" + slotEvents[it].id }, contentType = { "event" }) { i ->
+                        EventRow(slotEvents[i], snapshot.today, calendarById[slotEvents[i].calendarId])
                     }
                     val options = RowOptions(showDaypart = false, hideDate = snapshot.today)
                     if (!prefs.todayByProject) {
@@ -282,10 +297,20 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
             }
             ListKind.UPCOMING -> {
                 val upcoming = lists.tasks.upcoming.filter { it.item.id in shownIds }
-                empty = upcoming.isEmpty() && lists.projects.upcoming.isEmpty()
-                val days = (upcoming.map { it.date } + lists.projects.upcoming.map { it.date }).distinct().sorted()
+                // Days with appointments from tomorrow on show too; today's are in Today.
+                val tomorrow = app.dingen.core.Dates.addDays(snapshot.today, 1)
+                val eventDays = if (calendarDays.to.isEmpty()) emptyList() else {
+                    generateSequence(tomorrow) { app.dingen.core.Dates.addDays(it, 1) }.takeWhile { it <= calendarDays.to }
+                        .filter { d -> events.any { it.startDate <= d && d <= it.endDate } }.toList()
+                }
+                empty = upcoming.isEmpty() && lists.projects.upcoming.isEmpty() && eventDays.isEmpty()
+                val days = (upcoming.map { it.date } + lists.projects.upcoming.map { it.date } + eventDays).distinct().sorted()
                 for (day in days) {
                     item(key = "day:$day", contentType = "heading") { SectionHeading(formatDayHeading(day, snapshot.today), strong = true) }
+                    val dayEvents = app.dingen.core.TodayRules.eventsOnDay(events, day)
+                    items(dayEvents.size, key = { "e:$day:" + dayEvents[it].id }, contentType = { "event" }) { i ->
+                        EventRow(dayEvents[i], day, calendarById[dayEvents[i].calendarId])
+                    }
                     projects(lists.projects.upcoming.filter { it.date == day }.map { it.item }, snapshot, showArea = true, actions, keyPrefix = day)
                     // A task shown on its deadline's day keeps its own date in the row.
                     val dayTasks = upcoming.filter { it.date == day }.map { it.item }
@@ -440,6 +465,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
                             MenuItem(stringResource(R.string.new_project), Icons.Outlined.CreateNewFolder, "new-project") {
                                 editor.newProject("", area.id)?.let(actions.openProject)
                             },
+                            MenuItem(stringResource(R.string.review_every_menu), Icons.Outlined.Replay, "review-every") { dialog = "review-every" },
                             MenuItem(stringResource(R.string.area_delete), Icons.Outlined.DeleteOutline, "delete", destructive = true) { dialog = "delete" },
                         ),
                     )
@@ -461,6 +487,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
         "appearance" -> AreaAppearanceSheet(area.icon, area.color, area.title, onPick = { icon, c ->
             editor.change(EntityTypes.AREA, area.id, "icon" to (icon?.let { JsonPrimitive(it) } ?: Null), "color" to (c?.let { JsonPrimitive(it) } ?: Null))
         }, onDismiss = { dialog = null })
+        "review-every" -> ReviewEverySheet(EntityTypes.AREA, area.id, area.reviewedAt, area.reviewEvery, snapshot.today, editor, onDismiss = { dialog = null })
         "delete" -> ConfirmDialog(stringResource(R.string.area_delete_question), null, stringResource(R.string.delete), onConfirm = {
             actions.goBack()
             editor.deleteArea(area.id)
@@ -537,6 +564,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
                         }
                         add(MenuItem(stringResource(R.string.project_move), Icons.Outlined.DriveFileMove, "move") { dialog = "move" })
                         add(MenuItem(stringResource(R.string.heading_new), Icons.Outlined.PlaylistAdd, "new-heading") { headingDialog = "new" })
+                        add(MenuItem(stringResource(R.string.review_every_menu), Icons.Outlined.Replay, "review-every") { dialog = "review-every" })
                         add(MenuItem(stringResource(R.string.project_delete), Icons.Outlined.DeleteOutline, "delete", destructive = true) { dialog = "delete" })
                     },
                     modifier = Modifier.padding(top = Space.s2, end = Space.s1),
@@ -598,6 +626,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
         "deadline" -> DateDialog(project.deadline, snapshot.today, onPick = {
             editor.change(EntityTypes.PROJECT, project.id, "deadline" to JsonPrimitive(it))
         }, onDismiss = { dialog = null })
+        "review-every" -> ReviewEverySheet(EntityTypes.PROJECT, project.id, project.reviewedAt, project.reviewEvery, snapshot.today, editor, onDismiss = { dialog = null })
         "move" -> ProjectAreaSheet(snapshot, project.areaId, onPick = { editor.moveProject(project.id, it) }, onDismiss = { dialog = null })
         "delete" -> ConfirmDialog(stringResource(R.string.project_delete_question), null, stringResource(R.string.delete), onConfirm = {
             actions.goBack()

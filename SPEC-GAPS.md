@@ -102,3 +102,12 @@ is said below each entry.
     has a dot or is localhost (web `linkify.ts`). On Android they are listed
     under the notes and open in the browser; the notes stay plain text to
     edit.
+16. **Calendar days in another time zone** [4]. Event days and clock times
+    come in the server's zone (api.md 2.2). This client shows them as they
+    come and asks for the range by the device's date; on a device in
+    another zone than the server an event can show on the neighbouring
+    day. The answer's `timezone` is kept but not used yet.
+17. **Review on a phone**: the list of due items; one opens on its own page
+    with "Mark reviewed", which then opens the next due item (`selectAfter`)
+    or goes back to the list (web `ReviewPage.tsx`, narrow layout). "Every
+    week" is written as `reviewEvery: null`, as the web app does.

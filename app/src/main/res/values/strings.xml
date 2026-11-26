@@ -309,4 +309,55 @@
     <string name="settings_build">Server build</string>
     <string name="settings_source">Source code</string>
     <string name="account_signed_in_as">Signed in as %1$s at %2$s.</string>
+
+    <!-- Review and calendars -->
+    <string name="calendar_all_day">all day</string>
+    <string name="calendar_untitled">(no title)</string>
+    <string name="calendar_intro">Show appointments from your calendars in Today and Upcoming. Dingen only reads them; it never writes to a calendar.</string>
+    <string name="calendar_none">No calendars yet.</string>
+    <string name="calendar_name_placeholder">Name, e.g. Work</string>
+    <string name="calendar_url_placeholder">Secret iCal address (https:// or webcal://)</string>
+    <string name="calendar_add">Add calendar</string>
+    <string name="calendar_checking">Checking…</string>
+    <string name="calendar_rename">Calendar name</string>
+    <string name="calendar_area">Area</string>
+    <string name="calendar_area_none">No area</string>
+    <string name="calendar_area_hint">With an area filter on in Today, appointments from calendars of another area are hidden.</string>
+    <string name="calendar_remove">Remove</string>
+    <string name="calendar_remove_question">Remove “%1$s”? Its events disappear from Dingen; the calendar itself is not touched.</string>
+    <string name="calendar_help">Most calendar apps have a private iCal (ICS) link in the calendar\'s settings, such as \"Secret address in iCal format\" or \"Publish calendar\". The link stays on the server; only its host is shown here. Appointments refresh every 15 minutes.</string>
+    <string name="calendar_error_invalid_url">That is not a valid https:// or webcal:// address.</string>
+    <string name="calendar_error_unreachable">The calendar could not be reached. Check the address.</string>
+    <string name="calendar_error_invalid">The address does not return a calendar (ICS).</string>
+    <string name="calendar_error_too_large">The calendar is too large (more than 10 MB).</string>
+    <string name="calendar_error_body">Fill in a name and an address.</string>
+    <string name="review_title">Review</string>
+    <string name="review_queue">Due for review</string>
+    <string name="review_empty">Nothing to review</string>
+    <string name="review_empty_hint">Projects and areas come back here when their review is due.</string>
+    <string name="review_mark">Mark reviewed</string>
+    <string name="review_every_menu">Review every…</string>
+    <string name="review_every">Review every</string>
+    <string name="review_every_default">Back to every week</string>
+    <string name="review_every_next">Next review: %1$s</string>
+    <string name="review_last">last reviewed %1$s</string>
+    <string name="review_last_today">last reviewed today</string>
+    <string name="review_never">never reviewed</string>
+    <string name="review_open">%1$d open</string>
+    <plurals name="ago_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="ago_weeks">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
+    <plurals name="ago_months">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <plurals name="ago_years">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
 </resources>

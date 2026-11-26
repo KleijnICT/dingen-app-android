@@ -88,6 +88,7 @@ fun SettingsSectionPage(section: SettingsSection, repository: Repository, snapsh
         SettingsSection.GENERAL -> GeneralSettings()
         SettingsSection.ACCOUNT -> AccountSettings(repository, onSignOut)
         SettingsSection.TAGS -> TagsPage(snapshot, editor)
+        SettingsSection.CALENDARS -> CalendarSettings(snapshot)
         SettingsSection.ABOUT -> AboutSettings(repository)
         else -> Column(Modifier.fillMaxSize()) {
             PageTitle(stringResource(section.title))
