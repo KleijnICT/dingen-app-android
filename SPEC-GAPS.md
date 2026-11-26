@@ -56,3 +56,13 @@ so the spec can settle it and both clients can follow.
 9. **Repeat rule as written**: every key of the rule object is sent
    (`weekdays` empty when not weekly, `until` and `deadlineDays` null when
    not set), because the server checks the rule as a closed object.
+10. **Search** [8]: areas, open projects and open tasks (not templates)
+    whose title, or for a task title and notes together, holds every word
+    of the query, ignoring case and accents (Unicode NFD without marks).
+    Areas and projects first, then tasks matching on the title, then tasks
+    matching only with their notes; at most 30 (web `search.ts`).
+11. **Reminders on the device** [23]: every open task (not a template)
+    whose reminder moment (`conformance/reminders.json`) is still to come
+    gets an exact alarm; the 200 soonest, because Android limits alarms per
+    app. A reminder of a task assigned to someone else is shown too, as the
+    server's push planner (`push/planner.ts`) does; the spec does not say.

@@ -4,10 +4,13 @@ A native Android client for [Dingen](https://github.com/KleijnICT/dingen-app), a
 self-hosted GTD task manager. It works with any Dingen server through the
 sync protocol and keeps a local replica, so it works offline.
 
-Status: early development, nothing to install yet. Steps 1 to 3 below are
-done: the core passes the conformance test set, **version 1** (sync
-protocol 4), and the app signs in, syncs and shows every list read-only.
-Creating and editing tasks is the next step.
+Status: version 1.0.0-beta.2-dev, a first test build. Steps 1 to 5 below
+are done: the core passes the conformance test set, **version 1** (sync
+protocol 4), and the app signs in, syncs, reads and writes, searches and
+shows reminders. The app follows the version of the main app and becomes
+1.0.0-beta.2 when it reaches parity with the web app (see `PARITY.md` in
+`dingen-app-linux`). Where the spec is silent, `SPEC-GAPS.md` says what
+this client does.
 
 ## Technology
 
@@ -47,8 +50,8 @@ quick capture from other apps, location reminders.
 1. Skeleton: project, CI, an empty app that starts (done)
 2. Core: storage, sync and logic; the conformance test set passes (done)
 3. Reading: sign-in, all lists, areas and projects (done)
-4. Writing: create, edit, complete and reorder tasks
-5. Finishing: search, local reminders, light and dark, first test build
+4. Writing: create, edit, complete and reorder tasks (done)
+5. Finishing: search, local reminders, light and dark, first test build (done)
 
 What step 3 covers: server address and sign-in with two-step verification
 (authenticator code or recovery code); the session token encrypted with a
@@ -56,6 +59,20 @@ key in the Android Keystore; Inbox, Today, Upcoming, Anytime, Someday and
 Logbook; areas, projects and headings; a read-only task page; sync at
 start, when the app comes to the foreground and on pull-to-refresh; offline
 use from the replica; light and dark.
+
+What steps 4 and 5 cover: sign-in at `https://doe.dingen.app` by
+default, with a "Self-hosted" button for another server; English and
+Dutch; Today in dayparts with estimated times; a new-task button with quick
+capture; completing and reopening; a task page that edits every field
+(title, notes, When with a date picker and daypart, deadline, duration,
+reminder, repeat, list, tags, checklist), duplicate, convert to project
+and delete; reordering by long press and drag, in Today across dayparts;
+selecting several tasks to complete, plan, move, tag or delete them;
+projects, areas, headings and tags created, renamed, completed and
+deleted, with an area's icon and colour; search; and reminders scheduled
+on the device as alarms, which show with the app closed and are planned
+again after every edit, sync and reboot. Every edit goes into the replica
+and the queue in one transaction and is pushed 300 ms after the last one.
 
 ## Layout
 
@@ -92,7 +109,7 @@ it.
 
 ```sh
 ./gradlew test               # unit tests of every module, with the conformance set
-./gradlew :app:assembleDebug # a debug APK in app/build/outputs/apk/debug
+./gradlew :app:assembleDebug # the debug APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
 ### Integration test against a server

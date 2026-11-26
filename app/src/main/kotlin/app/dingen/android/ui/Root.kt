@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.AlertDialog
@@ -91,6 +93,8 @@ private object Route {
     fun project(id: String) = "project:$id"
     fun task(id: String) = "task:$id"
     const val TAGS = "tags:"
+    const val SEARCH = "search:"
+    const val REMINDERS = "reminders:"
 
     val START = list(ListKind.TODAY)
 }
@@ -187,6 +191,29 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
     }
     BackHandler(enabled = selection.active) { selection.clear() }
 
+    // A reminder notification opens its task.
+    val dingenApp = androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication
+    val taskToOpen by dingenApp.taskToOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(taskToOpen) {
+        taskToOpen?.let {
+            dingenApp.taskToOpen.value = null
+            open(Route.task(it))
+        }
+    }
+    // Ask once for notifications when the first reminder is there to show.
+    val askNotifications = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) {}
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val hasReminder = snapshot.account.tasks.any { app.dingen.core.Reminders.moment(it) != null }
+    LaunchedEffect(hasReminder) {
+        val prefs = context.getSharedPreferences("reminders", android.content.Context.MODE_PRIVATE)
+        if (hasReminder && android.os.Build.VERSION.SDK_INT >= 33 && !notificationsAllowed(context) && !prefs.getBoolean("asked", false)) {
+            prefs.edit().putBoolean("asked", true).apply()
+            askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     fun goBack() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else stack[0] = Route.START
     }
@@ -253,10 +280,18 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
                                 }
                             }
                         },
+                        actions = {
+                            if (current != Route.SEARCH) {
+                                IconButton(onClick = { open(Route.SEARCH) }, modifier = Modifier.testTag("search")) {
+                                    Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.search))
+                                }
+                            }
+                        },
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = DingenTheme.colors.bg,
                             scrolledContainerColor = DingenTheme.colors.bg,
                             navigationIconContentColor = DingenTheme.colors.muted,
+                            actionIconContentColor = DingenTheme.colors.muted,
                         ),
                     )
                 }
@@ -373,6 +408,8 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
             }
         } ?: NotFound()
         "tags" -> TagsPage(snapshot, actions.editor)
+        "search" -> SearchPage(snapshot, actions)
+        "reminders" -> RemindersPage()
         else -> NotFound()
     }
 }
@@ -515,6 +552,12 @@ private fun Sidebar(
                 onClick = { onOpen(Route.TAGS) },
                 modifier = Modifier.testTag("nav-tags"),
             ) { Icon(Icons.Outlined.Sell, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
+            NavRow(
+                label = stringResource(R.string.reminders_title),
+                selected = current == Route.REMINDERS,
+                onClick = { onOpen(Route.REMINDERS) },
+                modifier = Modifier.testTag("nav-reminders"),
+            ) { Icon(Icons.Outlined.NotificationsNone, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             NavRow(
                 label = stringResource(R.string.new_list),
                 selected = false,

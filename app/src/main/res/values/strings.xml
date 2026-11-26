@@ -267,4 +267,23 @@
         <item quantity="one">year</item>
         <item quantity="other">years</item>
     </plurals>
+
+    <!-- Search -->
+    <string name="search">Search</string>
+    <string name="search_placeholder">Search tasks, projects and areas</string>
+    <string name="search_none">Nothing found</string>
+    <string name="search_none_hint">Try another word, or fewer words.</string>
+
+    <!-- Reminders -->
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_device">Reminders on this device</string>
+    <string name="reminders_help">Reminders are scheduled on this phone and show even when Dingen is closed.</string>
+    <string name="reminders_denied">Dingen may not show notifications. Allow them to get reminders.</string>
+    <string name="reminders_allow">Allow notifications</string>
+    <string name="reminders_inexact">Reminders may come a few minutes late. Allow exact alarms to get them on time.</string>
+    <string name="reminders_allow_exact">Allow exact alarms</string>
+    <string name="reminders_test">Send a test notification</string>
+    <string name="reminders_test_body">Reminders work on this device.</string>
+    <string name="reminders_text">Reminder</string>
+    <string name="reminders_channel">Reminders</string>
 </resources>

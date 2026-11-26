@@ -267,4 +267,23 @@
         <item quantity="one">jaar</item>
         <item quantity="other">jaar</item>
     </plurals>
+
+    <!-- Search -->
+    <string name="search">Zoeken</string>
+    <string name="search_placeholder">Zoek taken, projecten en gebieden</string>
+    <string name="search_none">Niets gevonden</string>
+    <string name="search_none_hint">Probeer een ander woord, of minder woorden.</string>
+
+    <!-- Reminders -->
+    <string name="reminders_title">Herinneringen</string>
+    <string name="reminders_device">Herinneringen op dit apparaat</string>
+    <string name="reminders_help">Herinneringen worden op deze telefoon gepland en verschijnen ook als Dingen dicht is.</string>
+    <string name="reminders_denied">Dingen mag geen meldingen tonen. Sta ze toe om herinneringen te krijgen.</string>
+    <string name="reminders_allow">Meldingen toestaan</string>
+    <string name="reminders_inexact">Herinneringen kunnen een paar minuten te laat komen. Sta exacte alarmen toe om ze op tijd te krijgen.</string>
+    <string name="reminders_allow_exact">Exacte alarmen toestaan</string>
+    <string name="reminders_test">Proefmelding sturen</string>
+    <string name="reminders_test_body">Herinneringen werken op dit apparaat.</string>
+    <string name="reminders_text">Herinnering</string>
+    <string name="reminders_channel">Herinneringen</string>
 </resources>

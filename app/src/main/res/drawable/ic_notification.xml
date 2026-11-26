@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Dingen mark for the status bar: white on transparent, 24dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="216"
+    android:viewportHeight="216">
+    <group android:translateX="-148" android:translateY="-148">
+        <path
+            android:pathData="M211,172h90a39,39 0,0 1,39 39v90a39,39 0,0 1,-39 39h-90a39,39 0,0 1,-39 -39v-90a39,39 0,0 1,39 -39z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="20" />
+        <path
+            android:pathData="M217,260l28,28 56,-67"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="21" />
+    </group>
+</vector>
