@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Dingen mark (a rounded square with a check), from the web app's maskable icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:pathData="M211,172h90a39,39 0,0 1,39 39v90a39,39 0,0 1,-39 39h-90a39,39 0,0 1,-39 -39v-90a39,39 0,0 1,39 -39z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="20" />
+    <path
+        android:pathData="M217,260l28,28 56,-67"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="21" />
+</vector>
