@@ -26,6 +26,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
@@ -181,11 +183,17 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
 
     val editor = remember(repository) { Editor(repository) }
     val selection = remember { Selection() }
+    val linger = remember { Lingering(scope) }
+    val pageFilter = remember { PageFilter() }
+    val prefs = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).prefs
     var selectionSheet by remember { mutableStateOf<String?>(null) }
     var capturing by rememberSaveable { mutableStateOf(false) }
     var addingList by remember { mutableStateOf(false) }
     // A selection belongs to one page.
-    LaunchedEffect(current) { selection.clear() }
+    LaunchedEffect(current) {
+        selection.clear()
+        pageFilter.tagId = null
+    }
     LaunchedEffect(snapshot) {
         selection.keepOnly(snapshot.account.tasks.filter { !it.deleted }.mapTo(HashSet()) { it.id })
     }
@@ -226,6 +234,9 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             editor = editor,
             selection = selection,
             goBack = ::goBack,
+            linger = linger,
+            filter = pageFilter,
+            prefs = prefs,
         )
     }
 
@@ -248,6 +259,8 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
                     onOpen = ::goTo,
                     onSync = { repository.sync() },
                     onSignOut = { confirmSignOut = true },
+                    collapsed = prefs.collapsedAreas,
+                    onFold = prefs::toggleArea,
                     onNewList = {
                         scope.launch { drawer.close() }
                         addingList = true
@@ -336,10 +349,12 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         QuickCaptureSheet(
             placeName = place,
             onAdd = { title ->
+                // A task made under a tag filter gets that tag, as in the web app.
+                val tags = listOfNotNull(pageFilter.tagId)
                 last = when (kind) {
-                    "project" -> editor.newListTask(title, projectId = id, areaId = null)
-                    "area" -> editor.newListTask(title, projectId = null, areaId = id)
-                    else -> editor.newInboxTask(title)
+                    "project" -> editor.newListTask(title, projectId = id, areaId = null, tagIds = tags)
+                    "area" -> editor.newListTask(title, projectId = null, areaId = id, tagIds = tags)
+                    else -> editor.newInboxTask(title, tags)
                 }
             },
             onOpenLast = {
@@ -458,6 +473,7 @@ private fun NavRow(
     modifier: Modifier = Modifier,
     count: Int? = null,
     indent: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
     icon: @Composable () -> Unit,
 ) {
     val colors = DingenTheme.colors
@@ -478,6 +494,7 @@ private fun NavRow(
         Spacer(Modifier.width(Space.rowGap))
         Text(label, style = Type.nav, color = colors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (count != null && count > 0) Text(count.toString(), style = Type.sm, color = colors.muted)
+        trailing?.invoke()
     }
 }
 
@@ -492,6 +509,8 @@ private fun Sidebar(
     onOpen: (String) -> Unit,
     onSync: () -> Unit,
     onSignOut: () -> Unit,
+    collapsed: Set<String>,
+    onFold: (String) -> Unit,
     onNewList: () -> Unit,
 ) {
     val colors = DingenTheme.colors
@@ -535,8 +554,23 @@ private fun Sidebar(
                     label = area.title.ifBlank { stringResource(R.string.untitled) },
                     selected = current == Route.area(area.id),
                     onClick = { onOpen(Route.area(area.id)) },
+                    trailing = {
+                        val folded = area.id in collapsed
+                        val projects = containers.projectsByArea[area.id] ?: emptyList()
+                        if (projects.isNotEmpty()) {
+                            val name = area.title.ifBlank { stringResource(R.string.untitled) }
+                            IconButton(onClick = { onFold(area.id) }, modifier = Modifier.size(32.dp).testTag("fold-" + area.id)) {
+                                Icon(
+                                    if (folded) Icons.Outlined.ExpandMore else Icons.Outlined.ExpandLess,
+                                    contentDescription = stringResource(if (folded) R.string.area_unfold else R.string.area_fold, name),
+                                    tint = colors.muted,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    },
                 ) { AreaMark(area, color, 20.dp) }
-                for (project in containers.projectsByArea[area.id] ?: emptyList()) {
+                if (area.id !in collapsed) for (project in containers.projectsByArea[area.id] ?: emptyList()) {
                     NavRow(
                         label = project.title.ifBlank { stringResource(R.string.untitled) },
                         selected = current == Route.project(project.id),
@@ -546,6 +580,12 @@ private fun Sidebar(
                 }
             }
             Spacer(Modifier.height(Space.s4))
+            NavRow(
+                label = stringResource(R.string.search),
+                selected = current == Route.SEARCH,
+                onClick = { onOpen(Route.SEARCH) },
+                modifier = Modifier.testTag("nav-search"),
+            ) { Icon(Icons.Outlined.Search, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             NavRow(
                 label = stringResource(R.string.tags_title),
                 selected = current == Route.TAGS,

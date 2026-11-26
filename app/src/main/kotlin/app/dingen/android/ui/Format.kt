@@ -20,7 +20,7 @@ import java.util.Locale
 fun formatDate(date: String, today: String): String {
     val parsed = Dates.parseOrNull(date) ?: return date
     val days = Dates.parseOrNull(today)?.let { Dates.daysBetween(today, date) }
-    val locale = Locale.getDefault()
+    val locale = currentLocale()
     return when {
         days == 0L -> stringResource(R.string.date_today)
         days == 1L -> stringResource(R.string.date_tomorrow)
@@ -35,7 +35,7 @@ fun formatDate(date: String, today: String): String {
 fun formatDayHeading(date: String, today: String): String {
     val parsed = Dates.parseOrNull(date) ?: return date
     if (Dates.parseOrNull(today) != null && Dates.daysBetween(today, date) == 1L) return stringResource(R.string.date_tomorrow)
-    val locale = Locale.getDefault()
+    val locale = currentLocale()
     return parsed.dayOfWeek.getDisplayName(TextStyle.FULL, locale) + " " + formatDayMonth(parsed, today, locale)
 }
 
@@ -77,7 +77,7 @@ fun formatRepeat(rule: RepeatRule, today: String): String {
         RepeatRule.Unit.MONTH -> pluralStringResource(R.plurals.repeat_months, rule.every, rule.every)
         RepeatRule.Unit.YEAR -> pluralStringResource(R.plurals.repeat_years, rule.every, rule.every)
     }
-    val locale = Locale.getDefault()
+    val locale = currentLocale()
     // Weekdays are 0 (Sunday) to 6 (Saturday); shown from Monday.
     val days = if (rule.unit == RepeatRule.Unit.WEEK && rule.weekdays.isNotEmpty()) {
         " (" + rule.weekdays.distinct().sortedBy { (it + 6) % 7 }.joinToString(", ") {
@@ -96,3 +96,7 @@ fun formatRepeat(rule: RepeatRule, today: String): String {
 /** A duration in the hour unit of the language: `1h30` in English, `1u30` in Dutch. */
 @Composable
 fun formatDuration(minutes: Int): String = app.dingen.core.Durations.format(minutes, stringResource(R.string.duration_hour_unit))
+
+/** The locale of the configuration, so text follows a change of language. */
+@Composable
+fun currentLocale(): Locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: Locale.ROOT

@@ -36,7 +36,6 @@
     <string name="open_menu">Zijbalk openen</string>
     <string name="back">Terug</string>
     <string name="section_projects">Projecten</string>
-    <string name="section_areas">Gebieden</string>
     <string name="untitled">Zonder titel</string>
     <string name="show_completed">%1$d afgerond tonen</string>
     <string name="hide_completed">Afgerond verbergen</string>
@@ -53,7 +52,6 @@
     <string name="daypart_evening">Avond</string>
 
     <!-- Task -->
-    <string name="task">Taak</string>
     <string name="status_completed">Afgerond</string>
     <string name="status_canceled">Geannuleerd</string>
     <string name="status_completed_on">Afgerond %1$s</string>
@@ -97,14 +95,12 @@
     <string name="assignee_someone">Iemand anders</string>
     <string name="meta_deadline">Deadline %1$s</string>
     <string name="meta_repeats">Herhalend</string>
-    <string name="meta_reminder">Herinnering</string>
     <string name="meta_checklist">Checklist %1$d van %2$d</string>
     <string name="state_done">Klaar</string>
     <string name="state_open">Open</string>
     <string name="state_canceled">Geannuleerd</string>
 
     <!-- Sign-in -->
-    <string name="sign_in_title">Inloggen</string>
     <string name="sign_in_intro">Log in om verder te gaan.</string>
     <string name="sign_in_self_hosted">Zelf gehost</string>
     <string name="sign_in_hosted">doe.dingen.app gebruiken</string>
@@ -286,4 +282,13 @@
     <string name="reminders_test_body">Herinneringen werken op dit apparaat.</string>
     <string name="reminders_text">Herinnering</string>
     <string name="reminders_channel">Herinneringen</string>
+
+    <!-- Filters and views -->
+    <string name="filter_all">Alle</string>
+    <string name="filter_off">Uit</string>
+    <string name="filter_area">Gebied</string>
+    <string name="today_view_manual">Mijn volgorde</string>
+    <string name="today_view_grouped">Per project</string>
+    <string name="area_fold">%1$s inklappen</string>
+    <string name="area_unfold">%1$s uitklappen</string>
 </resources>

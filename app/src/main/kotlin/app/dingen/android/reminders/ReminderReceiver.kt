@@ -89,6 +89,7 @@ class ReminderReceiver : BroadcastReceiver() {
 /** After a reboot, an app update or a clock change: plan the alarms again from the replica. */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action !in ACTIONS) return
         val app = context.applicationContext as DingenApplication
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
@@ -100,5 +101,15 @@ class RescheduleReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+
+    private companion object {
+        val ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
+        )
     }
 }

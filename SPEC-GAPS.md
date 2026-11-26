@@ -66,3 +66,22 @@ so the spec can settle it and both clients can follow.
     gets an exact alarm; the 200 soonest, because Android limits alarms per
     app. A reminder of a task assigned to someone else is shown too, as the
     server's push planner (`push/planner.ts`) does; the spec does not say.
+12. **Lists by container** [A2.9]: Anytime and Someday (and Today "By
+    project") group tasks by project or area in the order of the menu: the
+    tasks without a container first, then the projects without an area,
+    then each area followed by its projects. A task whose project is not in
+    the menu stays visible with the tasks without a container (the web app
+    leaves it out). The Logbook groups by the local day of completion,
+    newest first.
+13. **Filters** [A2.6–A2.8]: the tag filter offers the tags of the page's
+    open tasks; a task made under it gets the tag. The duration filter of
+    Today and Anytime and the area filter and view of Today are kept per
+    device. The area filter keeps the tasks whose own area, or whose
+    project's area, is the chosen one, and the projects in that area.
+14. **Just completed** tasks stay in their place for 1.2 s (web
+    `useLinger`).
+15. **Links in notes** [18]: http, https and bare `www.` addresses, without
+    trailing punctuation or an unbalanced closing bracket, with a host that
+    has a dot or is localhost (web `linkify.ts`). On Android they are listed
+    under the notes and open in the browser; the notes stay plain text to
+    edit.

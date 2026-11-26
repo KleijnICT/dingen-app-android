@@ -29,11 +29,12 @@ class Editor(private val repository: Repository) {
     // --- Tasks ---------------------------------------------------------------
 
     /** A new task in the Inbox; returns its id. */
-    fun newInboxTask(title: String): String? = createdId(edit { listOf(it.edits.newInboxTask(title)) }, EntityTypes.TASK)
+    fun newInboxTask(title: String, tagIds: List<String> = emptyList()): String? =
+        createdId(edit { listOf(it.edits.newInboxTask(title, tagIds)) }, EntityTypes.TASK)
 
     /** A new task in a project (optionally under a heading) or an area; returns its id. */
-    fun newListTask(title: String, projectId: String?, areaId: String?, headingId: String? = null): String? =
-        createdId(edit { listOf(it.edits.newListTask(title, projectId, areaId, headingId)) }, EntityTypes.TASK)
+    fun newListTask(title: String, projectId: String?, areaId: String?, headingId: String? = null, tagIds: List<String> = emptyList()): String? =
+        createdId(edit { listOf(it.edits.newListTask(title, projectId, areaId, headingId, tagIds)) }, EntityTypes.TASK)
 
     fun toggleTask(id: String) = edit { it.actions.toggleTask(id) }
 

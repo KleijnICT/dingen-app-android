@@ -222,3 +222,52 @@ private fun finish(state: DragState, onLongPress: () -> Unit, onDrop: (Drop) -> 
     val drop = state.end()
     if (longPressOnly) onLongPress() else drop?.let(onDrop)
 }
+
+/**
+ * Tasks that were just checked off stay in their place for a moment, so
+ * the action registers (the web app's 1.2 s linger).
+ */
+@Stable
+class Lingering(private val scope: CoroutineScope) {
+    var ids: Set<String> by mutableStateOf(emptySet())
+        private set
+
+    fun hold(id: String) {
+        ids = ids + id
+        scope.launch {
+            kotlinx.coroutines.delay(LINGER_MS)
+            ids = ids - id
+        }
+    }
+
+    companion object {
+        const val LINGER_MS = 1200L
+    }
+}
+
+/** What the current page filters on; a new task made there takes the tag. */
+@Stable
+class PageFilter {
+    var tagId: String? by mutableStateOf(null)
+}
+
+/**
+ * [tasks] with the lingering ones that just left it put back where they
+ * were, as they are now (completed). Remembers the last list per [key].
+ */
+@androidx.compose.runtime.Composable
+fun lingered(key: String, tasks: List<Task>, account: app.dingen.core.Account, lingering: Set<String>): List<Task> {
+    val previous = androidx.compose.runtime.remember(key) { arrayOf<List<Task>>(emptyList()) }
+    val present = tasks.mapTo(HashSet()) { it.id }
+    val result = tasks.toMutableList()
+    if (lingering.isNotEmpty()) {
+        previous[0].forEachIndexed { index, old ->
+            if (old.id in lingering && old.id !in present) {
+                val now = account.tasksById[old.id]
+                if (now != null && !now.deleted) result.add(index.coerceAtMost(result.size), now)
+            }
+        }
+    }
+    previous[0] = result
+    return result
+}

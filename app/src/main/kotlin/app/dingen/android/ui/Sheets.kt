@@ -449,9 +449,10 @@ fun RepeatSheet(rule: RepeatRule?, today: String, onSave: (JsonObject) -> Unit, 
         }
         if (unit == RepeatRule.Unit.WEEK.name) {
             // Monday first; 0 is Sunday.
+            val locale = currentLocale()
             FlowRow(Modifier.padding(horizontal = Space.s5), horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
                 for (day in listOf(1, 2, 3, 4, 5, 6, 0)) {
-                    val name = java.time.DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+                    val name = java.time.DayOfWeek.of(if (day == 0) 7 else day).getDisplayName(java.time.format.TextStyle.SHORT, locale)
                     FilterChip(selected = day in weekdays, onClick = {
                         weekdays = if (day in weekdays) weekdays - day else (weekdays + day).sorted()
                     }, label = { Text(name) })

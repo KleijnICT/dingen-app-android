@@ -35,6 +35,9 @@ object Durations {
     /** The choices of the duration picker, as in the web app. */
     val CHOICES: List<Int> = listOf(5, 15, 30, 60, 120)
 
+    /** The choices of the duration filter, as in the web app. */
+    val FILTERS: List<Int> = listOf(5, 15, 30, 60)
+
     private val PLAIN = Regex("^(\\d+)(m|min)?$")
     private val CLOCK = Regex("^(\\d+):(\\d{1,2})$")
     private val HOURS = Regex("^(\\d+(?:\\.\\d+)?)[uh](?:(\\d{1,2})m?)?$")

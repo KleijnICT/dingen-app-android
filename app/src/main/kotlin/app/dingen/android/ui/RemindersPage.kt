@@ -79,11 +79,13 @@ fun RemindersPage() {
                 context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName)))
             }, modifier = Modifier.padding(horizontal = Space.s2)) { Text(stringResource(R.string.reminders_allow_exact)) }
         }
+        val testTitle = stringResource(R.string.app_name)
+        val testBody = stringResource(R.string.reminders_test_body)
         TextButton(enabled = allowed, onClick = {
             val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(context.getString(R.string.app_name))
-                .setContentText(context.getString(R.string.reminders_test_body))
+                .setContentTitle(testTitle)
+                .setContentText(testBody)
                 .setAutoCancel(true)
                 .build()
             context.getSystemService(android.app.NotificationManager::class.java).notify(1, notification)

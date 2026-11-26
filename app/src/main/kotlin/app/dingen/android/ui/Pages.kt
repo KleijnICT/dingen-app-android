@@ -101,6 +101,9 @@ class PageActions(
     val editor: Editor,
     val selection: Selection,
     val goBack: () -> Unit,
+    val linger: Lingering,
+    val filter: PageFilter,
+    val prefs: app.dingen.android.data.DevicePrefs,
 )
 
 private val BottomRoom = PaddingValues(bottom = 112.dp)
@@ -131,7 +134,11 @@ private fun LazyListScope.tasks(
                 else actions.openTask(task.id)
             },
             selected = selection.contains(task.id),
-            onToggle = { actions.editor.toggleTask(task.id) },
+            onToggle = {
+                // A task that is checked off stays in place for a moment.
+                if (task.status == Status.OPEN) actions.linger.hold(task.id)
+                actions.editor.toggleTask(task.id)
+            },
             modifier = Modifier
                 .dragged(if (group != null) drag else null, key)
                 .longPressDrag(
@@ -164,18 +171,45 @@ private fun LazyListScope.projects(projects: List<Project>, snapshot: Snapshot, 
     }
 }
 
+/** The tag filter, then the duration filter (Today, Anytime) and the area filter (Today). */
+private fun keep(task: Task, tagId: String?, maxMinutes: Int?, areaId: String?, account: app.dingen.core.Account): Boolean =
+    (tagId == null || tagId in task.tagIds) &&
+        // A lingering task is completed; the filters still let it be.
+        (maxMinutes == null || app.dingen.core.Durations.fits(task.duration, maxMinutes)) &&
+        (areaId == null || Grouping.areaOf(task, account) == areaId)
+
 /** One of the six lists, in the order conformance/views.json pins. */
 @Composable
 fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     val lists = snapshot.lists
+    val account = snapshot.account
     val color = kind.color(DingenTheme.colors)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val drag = remember(listState) { DragState(listState, scope) }
     val haptics = LocalHapticFeedback.current
+    val prefs = actions.prefs
+    val lingering = actions.linger.ids
+    val tagId = actions.filter.tagId
+    val maxMinutes = if (kind == ListKind.TODAY || kind == ListKind.ANYTIME) prefs.durationFilter(kind.key) else null
+    val areaId = if (kind == ListKind.TODAY) prefs.todayArea?.takeIf { account.areasById[it]?.deleted == false } else null
+
+    // The list's own tasks, with the ones just checked off kept in place.
+    val base: List<Task> = when (kind) {
+        ListKind.INBOX -> lingered("inbox", lists.tasks.inbox, account, lingering)
+        ListKind.TODAY -> lingered("today", lists.tasks.today, account, lingering)
+        ListKind.UPCOMING -> lists.tasks.upcoming.map { it.item }
+        ListKind.ANYTIME -> lingered("anytime", lists.tasks.anytime, account, lingering)
+        ListKind.SOMEDAY -> lingered("someday", lists.tasks.someday, account, lingering)
+        ListKind.LOGBOOK -> lists.tasks.logbook
+    }
+    val presentTags = base.filter { it.status == Status.OPEN }.flatMap { it.tagIds }.toSet()
+    val shown = base.filter { keep(it, tagId, maxMinutes, areaId, account) }
+    val shownIds = shown.mapTo(HashSet()) { it.id }
+
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = BottomRoom) {
         item(key = "title") {
-            val total = if (kind == ListKind.TODAY) TodayGroups.openMinutes(lists.tasks.today) else 0
+            val total = if (kind == ListKind.TODAY) TodayGroups.openMinutes(shown) else 0
             PageTitle(
                 stringResource(kind.title),
                 icon = { Icon(kind.icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp)) },
@@ -183,20 +217,38 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                 trailingDescription = if (total > 0) stringResource(R.string.today_total, formatDuration(total)) else null,
             )
         }
+        item(key = "filters") {
+            FilterBar(
+                snapshot = snapshot,
+                tags = presentTags,
+                tagId = tagId,
+                onTag = { actions.filter.tagId = it },
+                duration = if (kind == ListKind.TODAY || kind == ListKind.ANYTIME) maxMinutes to { m: Int? -> prefs.setDurationFilter(kind.key, m) } else null,
+                areas = if (kind == ListKind.TODAY) {
+                    (base.mapNotNull { Grouping.areaOf(it, account) } + lists.projects.today.mapNotNull { it.areaId } + listOfNotNull(areaId)).toSet()
+                } else {
+                    null
+                },
+                areaId = areaId,
+                onArea = { prefs.chooseTodayArea(it) },
+                byProject = if (kind == ListKind.TODAY) prefs.todayByProject else null,
+                onByProject = { prefs.chooseTodayByProject(it) },
+            )
+        }
         var empty = false
         when (kind) {
             ListKind.INBOX -> {
-                empty = lists.tasks.inbox.isEmpty()
-                val group = DropGroup("inbox", lists.tasks.inbox, Edits.OrderField.ORDER)
-                tasks(lists.tasks.inbox, snapshot, RowOptions(showPlace = false), actions, drag, haptics, group)
+                empty = shown.isEmpty()
+                tasks(shown, snapshot, RowOptions(showPlace = false), actions, drag, haptics, DropGroup("inbox", shown, Edits.OrderField.ORDER))
             }
             ListKind.TODAY -> {
-                empty = lists.tasks.today.isEmpty() && lists.projects.today.isEmpty()
-                projects(lists.projects.today, snapshot, showArea = true, actions)
+                val projects = lists.projects.today.filter { areaId == null || it.areaId == areaId }
+                empty = shown.isEmpty() && projects.isEmpty()
+                projects(projects, snapshot, showArea = true, actions)
                 // First the tasks without a daypart, then Morning, Afternoon and
                 // Evening, each with the estimated time of its open tasks. A drag
                 // into another daypart plans the task for today in that daypart.
-                val groups = TodayGroups.of(lists.tasks.today)
+                val groups = TodayGroups.of(shown)
                 val dragging = drag.draggingKey != null
                 for (slot in TodayGroups.SLOTS) {
                     val group = groups.getValue(slot)
@@ -211,41 +263,78 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                             DaypartHeading(slot, TodayGroups.openMinutes(group))
                         }
                     }
-                    // Earlier dates are shown, today's own date is not.
-                    tasks(group, snapshot, RowOptions(showDaypart = false, hideDate = snapshot.today), actions, drag, haptics, dropGroup)
+                    val options = RowOptions(showDaypart = false, hideDate = snapshot.today)
+                    if (!prefs.todayByProject) {
+                        // Earlier dates are shown, today's own date is not.
+                        tasks(group, snapshot, options, actions, drag, haptics, dropGroup)
+                    } else {
+                        // By project: per daypart, the tasks grouped by where they
+                        // live, each in its project's or area's own order.
+                        val sorted = app.dingen.core.OrderKeys.sorted(group, { it.order }, { it.id })
+                        for (g in Grouping.byContainer(sorted, snapshot.containers)) {
+                            containerHeading(g, snapshot, actions, keyPrefix = "$slot:")
+                            val byOrder = DropGroup("today:$slot:" + g.key, g.tasks, Edits.OrderField.ORDER, today = true, daypart = daypart, target = g.target)
+                            tasks(g.tasks, snapshot, options.copy(showPlace = false), actions, drag, haptics, byOrder, keyPrefix = "$slot:")
+                        }
+                    }
                 }
             }
             ListKind.UPCOMING -> {
-                empty = lists.tasks.upcoming.isEmpty() && lists.projects.upcoming.isEmpty()
-                val days = (lists.tasks.upcoming.map { it.date } + lists.projects.upcoming.map { it.date }).distinct().sorted()
+                val upcoming = lists.tasks.upcoming.filter { it.item.id in shownIds }
+                empty = upcoming.isEmpty() && lists.projects.upcoming.isEmpty()
+                val days = (upcoming.map { it.date } + lists.projects.upcoming.map { it.date }).distinct().sorted()
                 for (day in days) {
                     item(key = "day:$day", contentType = "heading") { SectionHeading(formatDayHeading(day, snapshot.today), strong = true) }
                     projects(lists.projects.upcoming.filter { it.date == day }.map { it.item }, snapshot, showArea = true, actions, keyPrefix = day)
                     // A task shown on its deadline's day keeps its own date in the row.
-                    val dayTasks = lists.tasks.upcoming.filter { it.date == day }.map { it.item }
+                    val dayTasks = upcoming.filter { it.date == day }.map { it.item }
                     tasks(dayTasks, snapshot, RowOptions(hideDate = day), actions, null, haptics, null, keyPrefix = day)
                 }
             }
-            ListKind.ANYTIME -> {
-                empty = lists.tasks.anytime.isEmpty()
-                tasks(lists.tasks.anytime, snapshot, RowOptions(), actions, drag, haptics, DropGroup("anytime", lists.tasks.anytime, Edits.OrderField.ORDER))
-            }
-            ListKind.SOMEDAY -> {
-                empty = lists.tasks.someday.isEmpty() && lists.projects.someday.isEmpty()
-                projects(lists.projects.someday, snapshot, showArea = true, actions)
-                tasks(lists.tasks.someday, snapshot, RowOptions(), actions, drag, haptics, DropGroup("someday", lists.tasks.someday, Edits.OrderField.ORDER))
+            ListKind.ANYTIME, ListKind.SOMEDAY -> {
+                val projects = if (kind == ListKind.SOMEDAY) lists.projects.someday else emptyList()
+                empty = shown.isEmpty() && projects.isEmpty()
+                if (projects.isNotEmpty()) {
+                    item(key = "projects", contentType = "heading") { SectionHeading(stringResource(R.string.section_projects)) }
+                    projects(projects, snapshot, showArea = true, actions)
+                }
+                // Grouped by project and area, in the order of the menu.
+                for (g in Grouping.byContainer(shown, snapshot.containers)) {
+                    containerHeading(g, snapshot, actions)
+                    tasks(g.tasks, snapshot, RowOptions(showPlace = false), actions, drag, haptics, DropGroup(kind.key + ":" + g.key, g.tasks, Edits.OrderField.ORDER, target = g.target))
+                }
             }
             ListKind.LOGBOOK -> {
-                empty = lists.tasks.logbook.isEmpty() && lists.projects.logbook.isEmpty()
-                if (lists.projects.logbook.isNotEmpty()) {
-                    item(key = "projects", contentType = "heading") { SectionHeading(stringResource(R.string.section_projects)) }
-                    projects(lists.projects.logbook, snapshot, showArea = true, actions)
-                    item(key = "gap", contentType = "heading") { SectionHeading("") }
+                empty = shown.isEmpty() && lists.projects.logbook.isEmpty()
+                // Per day of completion, newest first; projects with their day.
+                val days = (shown.map { localDateOf(it.completedAt) ?: "" } + lists.projects.logbook.map { localDateOf(it.completedAt) ?: "" }).distinct()
+                    .sortedDescending()
+                for (day in days) {
+                    item(key = "done:$day", contentType = "heading") {
+                        SectionHeading(if (day.isEmpty()) stringResource(R.string.status_completed) else formatDayHeading(day, snapshot.today), strong = true)
+                    }
+                    projects(lists.projects.logbook.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, showArea = true, actions, keyPrefix = "done:$day")
+                    tasks(shown.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, RowOptions(showDate = false), actions, null, haptics, null, keyPrefix = "done:$day")
                 }
-                tasks(lists.tasks.logbook, snapshot, RowOptions(showDate = false), actions, null, haptics, null)
             }
         }
         if (empty) item(key = "empty") { EmptyState(stringResource(kind.emptyTitle), stringResource(kind.emptyHint)) }
+    }
+}
+
+/** The title of a group of tasks by project or area; it opens that project or area. */
+private fun LazyListScope.containerHeading(group: ContainerGroup, snapshot: Snapshot, actions: PageActions, keyPrefix: String = "") {
+    if (group.key == "none") return
+    item(key = keyPrefix + "g:" + group.key, contentType = "heading") {
+        val account = snapshot.account
+        val title = group.projectId?.let { account.projectsById[it]?.title?.ifBlank { stringResource(R.string.project_untitled) } }
+            ?: group.areaId?.let { account.areasById[it]?.title?.ifBlank { stringResource(R.string.untitled) } }
+            ?: ""
+        Box(
+            Modifier.fillMaxWidth().clickable {
+                if (group.projectId != null) actions.openProject(group.projectId) else group.areaId?.let(actions.openArea)
+            },
+        ) { SectionHeading(title, strong = true) }
     }
 }
 
@@ -324,8 +413,11 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
     val editor = actions.editor
     val projects = containers.projectsByArea[area.id] ?: emptyList()
     val all = containers.tasksByArea[area.id] ?: emptyList()
-    val open = all.filter { it.status == Status.OPEN }
-    val closed = all.filter { it.status != Status.OPEN }
+    val tagId = actions.filter.tagId
+    val openAll = lingered("area:" + area.id, all.filter { it.status == Status.OPEN }, snapshot.account, actions.linger.ids)
+    val presentTags = openAll.filter { it.status == Status.OPEN }.flatMap { it.tagIds }.toSet()
+    val open = openAll.filter { tagId == null || tagId in it.tagIds }
+    val closed = all.filter { it.status != Status.OPEN && it.id !in actions.linger.ids && (tagId == null || tagId in it.tagIds) }
     var showClosed by rememberSaveable(area.id) { mutableStateOf(false) }
     var dialog by rememberSaveable(area.id) { mutableStateOf<String?>(null) }
     val color = DingenTheme.colors.area[area.color] ?: DingenTheme.colors.muted
@@ -353,6 +445,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
                 },
             )
         }
+        item(key = "filters") { FilterBar(snapshot, presentTags, tagId, onTag = { actions.filter.tagId = it }) }
         projects(projects, snapshot, showArea = false, actions)
         if (projects.isNotEmpty() && open.isNotEmpty()) item(key = "gap") { SectionHeading("") }
         tasks(open, snapshot, RowOptions(showPlace = false), actions, drag, haptics, DropGroup("area", open, Edits.OrderField.ORDER))
@@ -383,8 +476,11 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
     val all = containers.tasksByProject[project.id] ?: emptyList()
     val headings = containers.headingsByProject[project.id] ?: emptyList()
     val headingIds = headings.map { it.id }.toSet()
-    val open = all.filter { it.status == Status.OPEN }
-    val closed = all.filter { it.status != Status.OPEN }
+    val tagId = actions.filter.tagId
+    val openAll = lingered("project:" + project.id, all.filter { it.status == Status.OPEN }, snapshot.account, actions.linger.ids)
+    val presentTags = openAll.filter { it.status == Status.OPEN }.flatMap { it.tagIds }.toSet()
+    val open = openAll.filter { tagId == null || tagId in it.tagIds }
+    val closed = all.filter { it.status != Status.OPEN && it.id !in actions.linger.ids && (tagId == null || tagId in it.tagIds) }
     // A task whose heading is gone shows with the tasks without a heading.
     val loose = open.filter { it.headingId == null || it.headingId !in headingIds }
     var showClosed by rememberSaveable(project.id) { mutableStateOf(false) }
@@ -473,7 +569,9 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Space.rowX).padding(bottom = Space.s3).testTag("project-notes"),
             )
+            NotesLinks(project.notes)
         }
+        item(key = "filters") { FilterBar(snapshot, presentTags, tagId, onTag = { actions.filter.tagId = it }) }
         tasks(loose, snapshot, options, actions, drag, haptics, DropGroup("project:none", loose, Edits.OrderField.ORDER, target = MoveTarget.ToProject(project.id, null)))
         for (heading in headings) {
             val under = open.filter { it.headingId == heading.id }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Close
@@ -281,6 +282,8 @@ fun TaskDetail(
             modifier = Modifier.fillMaxWidth().padding(start = Space.rowX + Space.check + Space.rowGap, end = Space.rowX, bottom = Space.s3).testTag("task-notes"),
         )
 
+        NotesLinks(task.notes)
+
         val whenText = when (val w = task.whenValue) {
             When.Inbox -> stringResource(R.string.list_inbox)
             When.Anytime -> stringResource(R.string.list_anytime)
@@ -491,6 +494,28 @@ private fun NewChecklistItem(focus: Boolean, onAdd: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth().focusRequester(requester).testTag("checklist-new"),
             )
             if (text.isEmpty()) Text(stringResource(R.string.checklist_add), style = Type.md, color = DingenTheme.colors.muted)
+        }
+    }
+}
+
+/** The links in notes, each opening in the browser (the notes themselves are edited as text). */
+@Composable
+fun NotesLinks(notes: String) {
+    val links = remember(notes) { Links.find(notes) }
+    if (links.isEmpty()) return
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+    for ((text, href) in links) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { runCatching { uriHandler.openUri(href) } }
+                .heightIn(min = 40.dp)
+                .padding(start = Space.rowX + Space.check + Space.rowGap, end = Space.rowX),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = DingenTheme.colors.accent, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(Space.s2))
+            Text(text, style = Type.sm, color = DingenTheme.colors.accent, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dingen</string>
+    <string name="app_name" translatable="false">Dingen</string>
     <!-- The letter for hours in a duration: 1h30, or 1u30 in Dutch. -->
     <string name="duration_hour_unit" translatable="true">h</string>
     <string name="app_version">Dingen %1$s</string>
@@ -36,7 +36,6 @@
     <string name="open_menu">Open menu</string>
     <string name="back">Back</string>
     <string name="section_projects">Projects</string>
-    <string name="section_areas">Areas</string>
     <string name="untitled">Untitled</string>
     <string name="show_completed">Show %1$d completed</string>
     <string name="hide_completed">Hide completed</string>
@@ -53,7 +52,6 @@
     <string name="daypart_evening">Evening</string>
 
     <!-- Task -->
-    <string name="task">Task</string>
     <string name="status_completed">Completed</string>
     <string name="status_canceled">Canceled</string>
     <string name="status_completed_on">Completed %1$s</string>
@@ -97,14 +95,12 @@
     <string name="assignee_someone">Someone else</string>
     <string name="meta_deadline">Deadline %1$s</string>
     <string name="meta_repeats">Repeats</string>
-    <string name="meta_reminder">Reminder</string>
     <string name="meta_checklist">Checklist %1$d of %2$d</string>
     <string name="state_done">Done</string>
     <string name="state_open">Open</string>
     <string name="state_canceled">Canceled</string>
 
     <!-- Sign-in -->
-    <string name="sign_in_title">Sign in</string>
     <string name="sign_in_intro">Sign in to continue.</string>
     <string name="sign_in_self_hosted">Self-hosted</string>
     <string name="sign_in_hosted">Use doe.dingen.app</string>
@@ -286,4 +282,13 @@
     <string name="reminders_test_body">Reminders work on this device.</string>
     <string name="reminders_text">Reminder</string>
     <string name="reminders_channel">Reminders</string>
+
+    <!-- Filters and views -->
+    <string name="filter_all">All</string>
+    <string name="filter_off">Off</string>
+    <string name="filter_area">Area</string>
+    <string name="today_view_manual">My order</string>
+    <string name="today_view_grouped">By project</string>
+    <string name="area_fold">Fold %1$s</string>
+    <string name="area_unfold">Unfold %1$s</string>
 </resources>

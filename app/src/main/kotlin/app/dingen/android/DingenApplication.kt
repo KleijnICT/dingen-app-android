@@ -18,6 +18,8 @@ class DingenApplication : Application() {
 
     val reminders: ReminderScheduler by lazy { ReminderScheduler(this) }
 
+    val prefs: app.dingen.android.data.DevicePrefs by lazy { app.dingen.android.data.DevicePrefs(this) }
+
     /** A task to open, from a reminder notification; the screen takes it and sets it back to null. */
     val taskToOpen = MutableStateFlow<String?>(null)
 
