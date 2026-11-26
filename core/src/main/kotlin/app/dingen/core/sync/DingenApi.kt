@@ -117,6 +117,13 @@ class DingenApi(
     fun request(method: String, path: String, body: JsonObject? = null): ApiResult<JsonObject> =
         call(method, path, body).then { (json, _) -> ApiResult.Ok(json) }
 
+    /** Creates an account and signs it in (api.md 5.1); the session token is kept as with [login]. */
+    fun register(email: String, password: String, invite: String?): ApiResult<LoginResult.SignedIn> {
+        val body = linkedMapOf<String, kotlinx.serialization.json.JsonElement>("email" to JsonPrimitive(email), "password" to JsonPrimitive(password))
+        if (!invite.isNullOrBlank()) body["invite"] = JsonPrimitive(invite)
+        return call("POST", "/api/auth/register", JsonObject(body)).then { (json, response) -> signedIn(json, response) }
+    }
+
     /** Who is signed in (protocol.md 10.5): the `user` object. */
     fun me(): ApiResult<JsonObject> = call("GET", "/api/auth/me").then { (json, _) ->
         json.obj("user")?.let { ApiResult.Ok(it) } ?: ApiResult.Failed(ApiError.Malformed("no user in the answer"))

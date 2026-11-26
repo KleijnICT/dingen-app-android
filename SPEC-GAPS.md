@@ -132,3 +132,12 @@ is said below each entry.
     Changed asks for `updated,reopened,moved`, and a period starts at local
     midnight of its first day. "Completed" shows the completed items from
     the replica instead of the log. Not in the spec.
+22. **Invitation links on a phone**: the link is `<server>/?invite=<secret>`
+    and opens the web app; this client has a field on its Register form
+    where the link or the secret can be pasted (api.md 5.1), and does not
+    claim the server's web address as an app link.
+23. **Reset links** from "Forgot password?" open the web app (api.md 5.2);
+    choosing the new password happens there, not in this client.
+24. **Restoring a back-up**: after the 202 this client polls
+    `/api/health` every 2 s for up to two minutes, then syncs
+    (protocol.md 9.5 says what the restore does to the replica).

@@ -16,8 +16,12 @@ data class SignInState(
     val step: Step = Step.PASSWORD,
     val busy: Boolean = false,
     val error: SignInError? = null,
+    /** An error code of api.md section 7 from registering or "forgot password". */
+    val code: String? = null,
+    /** "Forgot password" was sent. */
+    val sent: Boolean = false,
 ) {
-    enum class Step { PASSWORD, CODE }
+    enum class Step { PASSWORD, CODE, REGISTER, FORGOT }
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -61,6 +65,35 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 // Everything else starts again with the password.
                 else -> SignInState(error = result.error)
             }
+        }
+    }
+
+    fun startRegister() {
+        _signIn.value = SignInState(step = SignInState.Step.REGISTER)
+    }
+
+    fun startForgot() {
+        _signIn.value = SignInState(step = SignInState.Step.FORGOT)
+    }
+
+    fun register(selfHosted: Boolean, address: String, email: String, password: String, invite: String?) {
+        if (_signIn.value.busy) return
+        _signIn.value = _signIn.value.copy(busy = true, error = null, code = null)
+        viewModelScope.launch {
+            val (result, code) = repository.register(selfHosted, address, email, password, invite)
+            _signIn.value = when (result) {
+                is SignInResult.SignedIn -> SignInState()
+                else -> _signIn.value.copy(busy = false, error = (result as? SignInResult.Failed)?.error, code = code)
+            }
+        }
+    }
+
+    fun forgot(selfHosted: Boolean, address: String, email: String, language: String) {
+        if (_signIn.value.busy) return
+        _signIn.value = _signIn.value.copy(busy = true, code = null)
+        viewModelScope.launch {
+            val code = repository.forgotPassword(selfHosted, address, email, language)
+            _signIn.value = _signIn.value.copy(busy = false, code = code, sent = code == null)
         }
     }
 

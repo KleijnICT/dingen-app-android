@@ -139,6 +139,7 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
             // Nothing is drawn until the stored session has been read, so the sign-in form never flashes.
             !loaded -> Unit
             session == null || signingInAgain -> {
+                val currentLanguage = currentLocale().language
                 BackHandler(enabled = signingInAgain && session != null) { signingInAgain = false }
                 SignInScreen(
                     state = signIn,
@@ -147,6 +148,10 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                     onSubmitPassword = viewModel::submitPassword,
                     onSubmitCode = viewModel::submitCode,
                     onBackToPassword = viewModel::backToPassword,
+                    onStartRegister = viewModel::startRegister,
+                    onStartForgot = viewModel::startForgot,
+                    onRegister = viewModel::register,
+                    onForgot = { selfHosted, address, email -> viewModel.forgot(selfHosted, address, email, currentLanguage) },
                 )
             }
             else -> Shell(viewModel, session!!, status, onSignInAgain = { signingInAgain = true })

@@ -300,6 +300,66 @@ class Repository(private val context: Context) {
         }
     }
 
+    /** What the server offers before signing in (protocol.md 10.5), or null when it cannot be reached. */
+    suspend fun authStatus(selfHosted: Boolean, address: String): kotlinx.serialization.json.JsonObject? = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
+        val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull() ?: return@withContext null
+        (client.request("GET", "/api/auth/status") as? ApiResult.Ok)?.value
+    }
+
+    /** Creates an account (api.md 5.1) and signs it in, as [signIn] does. Invite is the secret or a pasted link. */
+    suspend fun register(selfHosted: Boolean, address: String, email: String, password: String, invite: String?): Pair<SignInResult, String?> = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
+        val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull()
+            ?: return@withContext SignInResult.Failed(SignInError.UNREACHABLE) to null
+        sessions.selfHosted = selfHosted
+        if (selfHosted) sessions.lastServerUrl = url
+        sessions.lastEmail = email.trim()
+        when (val result = client.register(email.trim(), password, Invites.secretOf(invite))) {
+            is ApiResult.Ok -> finishSignIn(url, client, result.value) to null
+            is ApiResult.Failed -> SignInResult.Failed(signInError(result.error)) to (result.error as? ApiError.Http)?.code
+        }
+    }
+
+    /** Asks for a reset link by mail (api.md 5.2). Null when it went out, else the error code. */
+    suspend fun forgotPassword(selfHosted: Boolean, address: String, email: String, language: String): String? = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
+        val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull() ?: return@withContext "network"
+        val body = app.dingen.core.jsonObjectOf("email" to kotlinx.serialization.json.JsonPrimitive(email.trim()), "language" to kotlinx.serialization.json.JsonPrimitive(language))
+        when (val result = client.request("POST", "/api/auth/forgot", body)) {
+            is ApiResult.Ok -> null
+            is ApiResult.Failed -> when (val e = result.error) {
+                is ApiError.Network -> "network"
+                is ApiError.Http -> e.code ?: "unexpected"
+                is ApiError.Malformed -> "unexpected"
+            }
+        }
+    }
+
+    /**
+     * Downloads a file of api.md (a back-up) with the session into [out].
+     * Returns null on success, else an error code.
+     */
+    suspend fun download(path: String, out: java.io.OutputStream): String? = withContext(Dispatchers.IO) {
+        val session = _session.value ?: return@withContext "unauthorized"
+        val token = api?.sessionToken ?: return@withContext "unauthorized"
+        try {
+            val connection = java.net.URI(session.serverUrl + path).toURL().openConnection() as java.net.HttpURLConnection
+            connection.setRequestProperty("cookie", "${app.dingen.core.Protocol.SESSION_COOKIE}=$token")
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 120_000
+            try {
+                if (connection.responseCode != 200) return@withContext "http_${connection.responseCode}"
+                connection.inputStream.use { it.copyTo(out) }
+                null
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: java.io.IOException) {
+            "network"
+        }
+    }
+
     /** The second step: a code from the authenticator app, or a recovery code. */
     suspend fun submitCode(code: String): SignInResult = withContext(Dispatchers.IO) {
         val step = pending ?: return@withContext SignInResult.Failed(SignInError.CHALLENGE_EXPIRED)

@@ -72,10 +72,15 @@ fun SignInScreen(
     onSubmitPassword: (selfHosted: Boolean, address: String, email: String, password: String) -> Unit,
     onSubmitCode: (String) -> Unit,
     onBackToPassword: () -> Unit,
+    onStartRegister: () -> Unit = {},
+    onStartForgot: () -> Unit = {},
+    onRegister: (selfHosted: Boolean, address: String, email: String, password: String, invite: String) -> Unit = { _, _, _, _, _ -> },
+    onForgot: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
 ) {
     var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
     var server by rememberSaveable { mutableStateOf(defaults.address) }
     var email by rememberSaveable { mutableStateOf(defaults.email) }
+    var invite by rememberSaveable { mutableStateOf("") }
     // Never saved: the password and the code do not outlive the screen.
     var password by androidx.compose.runtime.remember { mutableStateOf("") }
     var code by androidx.compose.runtime.remember(state.step) { mutableStateOf("") }
@@ -93,7 +98,8 @@ fun SignInScreen(
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
             Text(stringResource(R.string.app_name), style = Type.xl, color = colors.fg)
             Spacer(Modifier.height(Space.s1))
-            if (state.step == SignInState.Step.PASSWORD) {
+            val step = state.step
+            if (step == SignInState.Step.PASSWORD || step == SignInState.Step.REGISTER || step == SignInState.Step.FORGOT) {
                 Text(
                     stringResource(if (sessionEnded) R.string.sign_in_again else R.string.sign_in_intro),
                     style = Type.sm,
@@ -115,8 +121,16 @@ fun SignInScreen(
                     modifier = Modifier.fillMaxWidth().testTag("email"),
                 )
                 Spacer(Modifier.height(Space.s3))
-                val canSubmit = !state.busy && (!selfHosted || server.isNotBlank()) && email.isNotBlank() && password.isNotEmpty()
-                val submit = { onSubmitPassword(selfHosted, server, email, password) }
+                val canSubmit = !state.busy && (!selfHosted || server.isNotBlank()) && email.isNotBlank() &&
+                    (step == SignInState.Step.FORGOT || password.isNotEmpty())
+                val submit = {
+                    when (step) {
+                        SignInState.Step.REGISTER -> onRegister(selfHosted, server, email, password, invite)
+                        SignInState.Step.FORGOT -> onForgot(selfHosted, server, email)
+                        else -> onSubmitPassword(selfHosted, server, email, password)
+                    }
+                }
+                if (step != SignInState.Step.FORGOT) {
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
@@ -128,6 +142,19 @@ fun SignInScreen(
                     keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
                     modifier = Modifier.fillMaxWidth().testTag("password"),
                 )
+                }
+                if (step == SignInState.Step.REGISTER) {
+                    Spacer(Modifier.height(Space.s3))
+                    OutlinedTextField(
+                        value = invite,
+                        onValueChange = { invite = it },
+                        label = { Text(stringResource(R.string.register_invite)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                        modifier = Modifier.fillMaxWidth().testTag("invite"),
+                    )
+                }
                 Spacer(Modifier.height(Space.s2))
                 // Quiet: most people use the hosted service and never see the address.
                 TextButton(
@@ -164,14 +191,47 @@ fun SignInScreen(
                         Text(stringResource(R.string.sign_in_not_encrypted), style = Type.xs, color = colors.muted)
                     }
                 }
-                ErrorLine(state.error)
+                if (state.code != null) {
+                    Spacer(Modifier.height(Space.s3))
+                    Text(authErrorText(state.code), style = Type.sm, color = colors.red, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                } else {
+                    ErrorLine(state.error)
+                }
+                if (state.sent) {
+                    Spacer(Modifier.height(Space.s3))
+                    Text(stringResource(R.string.forgot_sent, email.trim()), style = Type.sm, color = colors.fg)
+                }
                 Spacer(Modifier.height(Space.s5))
                 Button(
                     onClick = submit,
                     enabled = canSubmit,
                     modifier = Modifier.fillMaxWidth().testTag("submit"),
                 ) {
-                    Text(stringResource(R.string.sign_in_button))
+                    Text(
+                        stringResource(
+                            when (step) {
+                                SignInState.Step.REGISTER -> R.string.register_button
+                                SignInState.Step.FORGOT -> R.string.forgot_send
+                                else -> R.string.sign_in_button
+                            },
+                        ),
+                    )
+                }
+                Spacer(Modifier.height(Space.s2))
+                if (step == SignInState.Step.PASSWORD) {
+                    TextButton(onClick = onStartForgot, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-forgot")) {
+                        Text(stringResource(R.string.forgot_link), style = Type.sm, color = colors.muted)
+                    }
+                    TextButton(onClick = onStartRegister, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-register")) {
+                        Text(stringResource(R.string.register_link), style = Type.sm, color = colors.muted)
+                    }
+                } else {
+                    if (step == SignInState.Step.FORGOT) {
+                        Text(stringResource(R.string.forgot_intro), style = Type.sm, color = colors.muted)
+                    }
+                    TextButton(onClick = onBackToPassword, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-sign-in")) {
+                        Text(stringResource(R.string.two_step_back))
+                    }
                 }
             } else {
                 Text(stringResource(R.string.two_step_title), style = Type.lg, color = colors.fg)
@@ -208,6 +268,25 @@ fun SignInScreen(
         }
     }
 }
+
+/** Words for the codes of registering and "forgot password" (api.md 5.1, 5.2). */
+@Composable
+private fun authErrorText(code: String): String = stringResource(
+    when (code) {
+        "email_taken" -> R.string.register_email_taken
+        "registration_closed" -> R.string.register_closed
+        "invite_required" -> R.string.register_invite_required
+        "invite_invalid" -> R.string.register_invite_invalid
+        "invite_expired" -> R.string.register_invite_expired
+        "invite_used" -> R.string.register_invite_used
+        "invite_revoked" -> R.string.register_invite_revoked
+        "invalid_body" -> R.string.error_invalid_input
+        "mail_not_configured", "public_url_not_set" -> R.string.forgot_unavailable
+        "too_many_attempts" -> R.string.error_too_many_attempts
+        "network" -> R.string.error_unreachable
+        else -> R.string.error_unexpected
+    },
+)
 
 @Composable
 private fun ErrorLine(error: SignInError?) {
