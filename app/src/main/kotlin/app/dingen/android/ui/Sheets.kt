@@ -378,7 +378,11 @@ fun ReminderSheet(daysBefore: Int?, time: String?, suggested: String, onPick: (I
         Text(stringResource(R.string.reminder_days_label), style = Type.sm, color = DingenTheme.colors.muted, modifier = Modifier.padding(horizontal = Space.s5))
         FlowRow(Modifier.padding(horizontal = Space.s5, vertical = Space.s2), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             for (n in listOf(0, 1, 2, 3, 7)) {
-                FilterChip(selected = days == n, onClick = { days = n }, label = {
+                FilterChip(selected = days == n, onClick = {
+                    days = n
+                    // With a time already set, the new day applies at once.
+                    if (time != null) onPick(n, time)
+                }, label = {
                     Text(if (n == 0) stringResource(R.string.reminder_on_the_day) else androidx.compose.ui.res.pluralStringResource(R.plurals.reminder_days, n, n))
                 })
             }

@@ -47,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,28 +90,49 @@ fun InlineText(
     singleLine: Boolean = true,
     color: Color = DingenTheme.colors.fg,
     textDecoration: TextDecoration? = null,
+    /** A title: it wraps, but Enter ends the edit instead of starting a new line. */
+    enterCommits: Boolean = singleLine,
 ) {
     var text by remember(value) { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(text)
     val commit by rememberUpdatedState(onCommit)
     val original by rememberUpdatedState(value)
+    val focusManager = LocalFocusManager.current
     fun save() {
         if (latest != original) commit(latest)
     }
     DisposableEffect(Unit) { onDispose { if (latest != original) commit(latest) } }
+    // A pause in typing writes too: a sheet or another window can open
+    // without this field losing focus.
+    LaunchedEffect(text) {
+        if (text != original) {
+            delay(1000)
+            save()
+        }
+    }
     Box(modifier) {
         BasicTextField(
             value = text,
-            onValueChange = { text = if (singleLine) it.replace("\n", " ") else it },
+            onValueChange = {
+                if (enterCommits && it.contains('\n')) {
+                    text = it.replace("\n", "")
+                    focusManager.clearFocus()
+                } else {
+                    text = it
+                }
+            },
             textStyle = style.copy(color = color, textDecoration = textDecoration),
             singleLine = singleLine,
             cursorBrush = SolidColor(DingenTheme.colors.accent),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
-                imeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+                imeAction = if (enterCommits) ImeAction.Done else ImeAction.Default,
             ),
-            keyboardActions = KeyboardActions(onDone = { save() }),
+            keyboardActions = KeyboardActions(onDone = {
+                save()
+                focusManager.clearFocus()
+            }),
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged {
@@ -199,6 +222,7 @@ fun TaskDetail(
                 style = Type.lg.copy(fontSize = Type.xl.fontSize.times(0.8f), lineHeight = Type.xl.lineHeight.times(0.85f)),
                 placeholder = stringResource(R.string.task_title_placeholder),
                 singleLine = false,
+                enterCommits = true,
                 color = if (done) colors.muted else colors.fg,
                 textDecoration = if (done) TextDecoration.LineThrough else null,
                 modifier = Modifier.weight(1f).padding(top = 2.dp).testTag("task-title"),

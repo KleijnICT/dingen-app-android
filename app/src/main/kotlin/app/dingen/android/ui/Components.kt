@@ -199,6 +199,8 @@ data class RowOptions(
     val showPlace: Boolean = true,
     /** The daypart is left out in Today, where the group already says it. */
     val showDaypart: Boolean = true,
+    /** A date the list already says (today in Today, the day in Upcoming): left out when the task has it. */
+    val hideDate: String? = null,
 )
 
 /**
@@ -222,7 +224,7 @@ fun TaskRow(
     val today = snapshot.today
     val checklist = snapshot.containers.checklistByTask[task.id]
     val place = if (options.showPlace) placeName(task, snapshot) else null
-    val date = task.whenDate?.takeIf { options.showDate }
+    val date = task.whenDate?.takeIf { options.showDate && it != options.hideDate }
     val deadline = task.deadline
     val tags = task.tagIds.mapNotNull { snapshot.account.tagsById[it]?.takeIf { tag -> !tag.deleted }?.title }
     val title = task.title.ifBlank { stringResource(R.string.untitled) }

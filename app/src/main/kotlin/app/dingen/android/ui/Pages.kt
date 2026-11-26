@@ -125,7 +125,11 @@ private fun LazyListScope.tasks(
             task,
             snapshot,
             options,
-            onClick = { if (selection.active) selection.toggle(task.id) else actions.openTask(task.id) },
+            onClick = {
+                if (group != null && drag?.swallowClick() == true) Unit
+                else if (selection.active) selection.toggle(task.id)
+                else actions.openTask(task.id)
+            },
             selected = selection.contains(task.id),
             onToggle = { actions.editor.toggleTask(task.id) },
             modifier = Modifier
@@ -202,10 +206,13 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                     val dropGroup = DropGroup("today:$slot", group, Edits.OrderField.TODAY, today = true, daypart = daypart)
                     if (slot != TodayGroups.NONE) {
                         item(key = "daypart:$slot", contentType = "heading") {
+                            // The heading is a drop place too: the top of its group.
+                            drag.register("daypart:$slot", dropGroup, -1)
                             DaypartHeading(slot, TodayGroups.openMinutes(group))
                         }
                     }
-                    tasks(group, snapshot, RowOptions(showDaypart = false, showDate = true).copy(), actions, drag, haptics, dropGroup, keyPrefix = "")
+                    // Earlier dates are shown, today's own date is not.
+                    tasks(group, snapshot, RowOptions(showDaypart = false, hideDate = snapshot.today), actions, drag, haptics, dropGroup)
                 }
             }
             ListKind.UPCOMING -> {
@@ -216,10 +223,7 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                     projects(lists.projects.upcoming.filter { it.date == day }.map { it.item }, snapshot, showArea = true, actions, keyPrefix = day)
                     // A task shown on its deadline's day keeps its own date in the row.
                     val dayTasks = lists.tasks.upcoming.filter { it.date == day }.map { it.item }
-                    for (task in dayTasks) {
-                        val options = RowOptions(showDate = task.whenDate != day)
-                        tasks(listOf(task), snapshot, options, actions, null, haptics, null, keyPrefix = day)
-                    }
+                    tasks(dayTasks, snapshot, RowOptions(hideDate = day), actions, null, haptics, null, keyPrefix = day)
                 }
             }
             ListKind.ANYTIME -> {
@@ -416,6 +420,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
                             style = Type.xl,
                             placeholder = stringResource(R.string.project_untitled),
                             singleLine = false,
+                            enterCommits = true,
                             modifier = Modifier.testTag("project-title"),
                         )
                     }
@@ -471,11 +476,13 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
         }
         tasks(loose, snapshot, options, actions, drag, haptics, DropGroup("project:none", loose, Edits.OrderField.ORDER, target = MoveTarget.ToProject(project.id, null)))
         for (heading in headings) {
+            val under = open.filter { it.headingId == heading.id }
+            val group = DropGroup("project:" + heading.id, under, Edits.OrderField.ORDER, target = MoveTarget.ToProject(project.id, heading.id))
             item(key = "h:" + heading.id, contentType = "heading") {
+                drag.register("h:" + heading.id, group, -1)
                 HeadingRow(heading, onClick = { headingDialog = heading.id })
             }
-            val under = open.filter { it.headingId == heading.id }
-            tasks(under, snapshot, options, actions, drag, haptics, DropGroup("project:" + heading.id, under, Edits.OrderField.ORDER, target = MoveTarget.ToProject(project.id, heading.id)))
+            tasks(under, snapshot, options, actions, drag, haptics, group)
         }
         if (all.isEmpty() && headings.isEmpty()) {
             item(key = "empty") { EmptyState(stringResource(R.string.empty_project_title), stringResource(R.string.empty_project_hint)) }

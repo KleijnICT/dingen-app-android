@@ -111,7 +111,7 @@ class DragState(val list: LazyListState, private val scope: CoroutineScope) {
                     } else {
                         // The index counts the rows above the drop place, the dragged one included.
                         val below = center > over.offset + over.size / 2f
-                        Drop(group, if (below) overIndex + 1 else overIndex)
+                        Drop(group, (if (below) overIndex + 1 else overIndex).coerceAtLeast(0))
                     }
                 }
             }
@@ -122,6 +122,18 @@ class DragState(val list: LazyListState, private val scope: CoroutineScope) {
     }
 
     fun wasLongPressOnly(): Boolean = moved <= 8f
+
+    private var longPressEndedAt = 0L
+
+    /**
+     * True right after a long press or a drag ended: the row's own click
+     * handler may still see the release as a tap, which must not count.
+     */
+    fun swallowClick(): Boolean = draggingKey != null || android.os.SystemClock.uptimeMillis() - longPressEndedAt < 400
+
+    internal fun markEnded() {
+        longPressEndedAt = android.os.SystemClock.uptimeMillis()
+    }
 
     fun cancel() {
         draggingKey = null
@@ -171,12 +183,10 @@ fun Modifier.longPressDrag(
                     change.consume()
                     state.drag(amount.y)
                 },
-                onDragEnd = {
-                    val longPressOnly = state.wasLongPressOnly()
-                    val drop = state.end()
-                    if (longPressOnly) onLongPress() else drop?.let(onDrop)
-                },
-                onDragCancel = { state.cancel() },
+                // The row's own click handler takes the release, which the
+                // detector then reports as a cancel: both end the gesture.
+                onDragEnd = { finish(state, onLongPress, onDrop) },
+                onDragCancel = { finish(state, onLongPress, onDrop) },
             )
         }
     }
@@ -203,4 +213,12 @@ class Selection {
     fun keepOnly(present: Set<String>) {
         if (ids.any { it !in present }) ids = ids.filter { it in present }
     }
+}
+
+private fun finish(state: DragState, onLongPress: () -> Unit, onDrop: (Drop) -> Unit) {
+    if (state.draggingKey == null) return
+    state.markEnded()
+    val longPressOnly = state.wasLongPressOnly()
+    val drop = state.end()
+    if (longPressOnly) onLongPress() else drop?.let(onDrop)
 }
