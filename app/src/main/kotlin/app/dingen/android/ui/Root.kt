@@ -67,6 +67,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.dingen.android.BuildConfig
 import app.dingen.android.R
 import app.dingen.android.data.Session
 import app.dingen.android.data.Snapshot
@@ -412,7 +413,24 @@ private fun Sidebar(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(Space.s1))
-            Text(syncLine(status, lastSyncedAt), style = Type.xs, color = colors.muted, modifier = Modifier.testTag("sync-line"))
+            // As in the web app: the sync state, then the version of the app.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    syncLine(status, lastSyncedAt),
+                    style = Type.xs,
+                    color = colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).testTag("sync-line"),
+                )
+                Text(
+                    " · " + stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                    style = Type.xs,
+                    color = colors.muted,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("app-version"),
+                )
+            }
             Row(Modifier.fillMaxWidth().padding(top = Space.s1)) {
                 TextButton(onClick = onSync, enabled = status != SyncStatus.Syncing && status != SyncStatus.Outdated && status != SyncStatus.SignedOut) {
                     Text(stringResource(R.string.sync_now))
