@@ -519,7 +519,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
     val presentTags = openAll.filter { it.status == Status.OPEN }.flatMap { it.tagIds }.toSet()
     val open = openAll.filter { tagId == null || tagId in it.tagIds }
     val closed = all.filter { it.status != Status.OPEN && it.id !in actions.linger.ids && (tagId == null || tagId in it.tagIds) }
-    var showClosed by rememberSaveable(area.id) { mutableStateOf(false) }
+    val showClosed = "area:" + area.id in actions.prefs.shownCompleted
     var dialog by rememberSaveable(area.id) { mutableStateOf<String?>(null) }
     val color = DingenTheme.colors.area[area.color] ?: DingenTheme.colors.muted
     val listState = rememberLazyListState()
@@ -555,7 +555,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
         if (projects.isEmpty() && all.isEmpty()) {
             item(key = "empty") { EmptyState(stringResource(R.string.empty_area_title), stringResource(R.string.empty_area_hint)) }
         }
-        completedToggle(closed.size, showClosed) { showClosed = !showClosed }
+        completedToggle(closed.size, showClosed) { actions.prefs.toggleCompleted("area:" + area.id) }
         if (showClosed) tasks(closed, snapshot, RowOptions(showPlace = false), actions, null, haptics, null, keyPrefix = "closed")
     }
     when (dialog) {
@@ -588,7 +588,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
     val closed = all.filter { it.status != Status.OPEN && it.id !in actions.linger.ids && (tagId == null || tagId in it.tagIds) }
     // A task whose heading is gone shows with the tasks without a heading.
     val loose = open.filter { it.headingId == null || it.headingId !in headingIds }
-    var showClosed by rememberSaveable(project.id) { mutableStateOf(false) }
+    val showClosed = "project:" + project.id in actions.prefs.shownCompleted
     var dialog by rememberSaveable(project.id) { mutableStateOf<String?>(null) }
     var headingDialog by rememberSaveable(project.id) { mutableStateOf<String?>(null) }
     val area = project.areaId?.let { snapshot.account.areasById[it] }?.takeIf { !it.deleted }
@@ -692,7 +692,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
         if (all.isEmpty() && headings.isEmpty()) {
             item(key = "empty") { EmptyState(stringResource(R.string.empty_project_title), stringResource(R.string.empty_project_hint)) }
         }
-        completedToggle(closed.size, showClosed) { showClosed = !showClosed }
+        completedToggle(closed.size, showClosed) { actions.prefs.toggleCompleted("project:" + project.id) }
         if (showClosed) tasks(closed, snapshot, options, actions, null, haptics, null, keyPrefix = "closed")
     }
 

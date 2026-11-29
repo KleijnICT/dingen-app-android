@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.kleijnict.dingen"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0-beta.2-dev"
+        versionCode = 2
+        versionName = "1.0.0-beta.2"
     }
 
     buildTypes {

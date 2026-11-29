@@ -91,8 +91,11 @@ fun ReviewPage(snapshot: Snapshot, onOpen: (String) -> Unit) {
             val title = (if (entry.kind == Review.Kind.PROJECT) project?.title else area?.title)?.ifBlank { null } ?: stringResource(R.string.untitled)
             val reviewedAt = if (entry.kind == Review.Kind.PROJECT) project?.reviewedAt else area?.reviewedAt
             val open = Review.openCount(entry.kind, entry.id, account.tasks)
+            // A project sits under its area, as in the menu, when that area is due too.
+            val nested = entry.kind == Review.Kind.PROJECT && queue.any { it.kind == Review.Kind.AREA && it.id == project?.areaId }
             Row(
-                Modifier.fillMaxWidth().clickable { onOpen(entry.id) }.heightIn(min = 56.dp).padding(horizontal = Space.rowX, vertical = Space.s2).testTag("review-item"),
+                Modifier.fillMaxWidth().clickable { onOpen(entry.id) }.heightIn(min = 56.dp)
+                    .padding(start = Space.rowX + (if (nested) 20.dp else 0.dp), end = Space.rowX, top = Space.s2, bottom = Space.s2).testTag("review-item"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (area != null) {

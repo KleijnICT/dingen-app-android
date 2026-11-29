@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PersonAddAlt
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -85,6 +86,10 @@ fun SelectionBar(selection: Selection, onSheet: (String) -> Unit, onComplete: ()
                 Icon(Icons.Outlined.Sell, contentDescription = stringResource(R.string.field_tags))
             }
             if (selection.ids.size == 1) {
+                // A reminder needs a date; the sheet says nothing when the task has none.
+                IconButton(onClick = { onSheet("reminder") }, modifier = Modifier.testTag("selection-reminder")) {
+                    Icon(Icons.Outlined.NotificationsNone, contentDescription = stringResource(R.string.field_reminder))
+                }
                 IconButton(onClick = { onSheet("assign") }, modifier = Modifier.testTag("selection-assign")) {
                     Icon(Icons.Outlined.PersonAddAlt, contentDescription = stringResource(R.string.assign))
                 }
@@ -126,6 +131,14 @@ fun SelectionSheets(which: String?, selection: Selection, snapshot: Snapshot, ed
         "tags" -> if (first == null) onDone() else TagsSheet(snapshot, open.map { it.id }, onToggle = { tagId, on ->
             editor.toggleTag(open.map { it.id }, tagId, on)
         }, onAdd = { editor.addTag(open.map { t -> t.id }, it) }, onDismiss = onDone)
+        "reminder" -> if (first == null || first.whenDate == null) onDone() else ReminderSheet(
+            first.reminder?.daysBefore, first.reminder?.time, app.dingen.core.Dayparts.startTime(first.daypart),
+            onPick = { days, time -> editor.setReminder(first, days, time) },
+            onDismiss = {
+                onDone()
+                selection.clear()
+            },
+        )
         "assign" -> if (first == null) onDone() else {
             val session by (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).repository.session.collectAsStateWithLifecycle()
             val userId = session?.userId

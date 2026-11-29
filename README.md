@@ -4,13 +4,11 @@ A native Android client for [Dingen](https://github.com/KleijnICT/dingen-app), a
 self-hosted GTD task manager. It works with any Dingen server through the
 sync protocol and keeps a local replica, so it works offline.
 
-Status: version 1.0.0-beta.2-dev, a first test build. Steps 1 to 5 below
-are done: the core passes the conformance test set, **version 2** (sync
-protocol 4), and the app signs in, syncs, reads and writes, searches and
-shows reminders. The app follows the version of the main app and becomes
-1.0.0-beta.2 when it reaches parity with the web app (see `PARITY.md` in
-`dingen-app-linux`). Where the spec is silent, `SPEC-GAPS.md` says what
-this client does.
+Status: version **1.0.0-beta.2**, at parity with the web app 1.0.0-beta.2
+for everything that applies to a phone (the Android column of `PARITY.md`
+in `dingen-app-linux`). The core passes the conformance test set,
+**version 2** (sync protocol 4). Where the spec is silent, `SPEC-GAPS.md`
+says what this client does.
 
 ## Technology
 
@@ -18,10 +16,11 @@ Kotlin with Jetpack Compose.
 
 ## Rules
 
-- Data goes only through the sync protocol. Signing in, account, settings,
-  calendars, agents, activity, administration, export and import use the
-  endpoints documented in spec/ (protocol.md §10-11 and api.md), and no
-  others.
+- **Data goes only through the sync protocol. Everything else** (signing
+  in, account, settings, calendars, agents, members, activity,
+  administration, export and import) **goes through the endpoints
+  documented in `spec/`** (protocol.md §10–11 and api.md), **and no
+  others.**
 - Behaviour is defined by the spec and the conformance test set in the main
   repository (`spec/protocol.md`, `spec/entities.md`,
   `spec/conformance/*.json`). Do not translate the TypeScript code by hand:
@@ -31,21 +30,33 @@ Kotlin with Jetpack Compose.
   normal on the platform. Native conventions come first.
 - Commit messages in English.
 
-## Scope of version 1: daily use
+## Scope
 
-In:
+Everything of the web app that applies to a phone:
 
-- Server URL and sign-in, including two-factor authentication
-- Offline use with a local replica and sync
-- Inbox, Today, Upcoming, Someday and Logbook
-- Areas, projects and headings
-- Creating and editing tasks: date, deadline, daypart, duration, repeat,
-  checklist and tags
-- Search, light and dark
-- Reminders scheduled locally on the device
+- Sign-in at `https://doe.dingen.app` by default, or a self-hosted server;
+  two-step verification; registering (with an invitation), "Forgot
+  password?" and demo accounts.
+- Offline use with a local replica and sync; English and Dutch; light and
+  dark.
+- Inbox, Today (in dayparts, with estimated times, "New in Today", My order
+  or By project), Upcoming, Anytime, Someday and the Logbook (activity of
+  you and your agents, or the completed items); filters by tag, duration
+  and area.
+- Areas, projects and headings; creating and editing tasks with When,
+  daypart, deadline, duration, reminder, repeat, checklist, tags, list and
+  assignee; reordering by drag (also projects and areas in the menu);
+  selecting several tasks.
+- Review, calendar events from ICS feeds, search, reminders scheduled on
+  the device, share to Dingen from other apps, links to tasks.
+- Settings: language and reminders, account (password, two-step),
+  agents, tags, calendars, data (export, import), administration, about.
 
-Not yet: review, calendar events, administration, push through a relay,
-quick capture from other apps, location reminders.
+Not in this app: web push (reminders are planned on the device instead),
+being told that an agent assigned you a task (the server does not say who
+made a change; SPEC-GAPS.md 27), installing as a web app, Home Assistant
+ingress, location reminders, and the importers for other apps (the
+command-line tool `dingen-import`).
 
 ## Steps
 
@@ -54,27 +65,21 @@ quick capture from other apps, location reminders.
 3. Reading: sign-in, all lists, areas and projects (done)
 4. Writing: create, edit, complete and reorder tasks (done)
 5. Finishing: search, local reminders, light and dark, first test build (done)
+6. Parity with the web app 1.0.0-beta.2: conformance version 2, review and
+   calendars, account and settings, agents, members and activity,
+   registration, administration and data (done)
 
-What step 3 covers: server address and sign-in with two-step verification
-(authenticator code or recovery code); the session token encrypted with a
-key in the Android Keystore; Inbox, Today, Upcoming, Anytime, Someday and
-Logbook; areas, projects and headings; a read-only task page; sync at
-start, when the app comes to the foreground and on pull-to-refresh; offline
-use from the replica; light and dark.
+Every edit goes into the replica and the queue in one transaction and is
+pushed 300 ms after the last one. Reminders are alarms on the device that
+show with the app closed and are planned again after every edit, sync and
+reboot.
 
-What steps 4 and 5 cover: sign-in at `https://doe.dingen.app` by
-default, with a "Self-hosted" button for another server; English and
-Dutch; Today in dayparts with estimated times; a new-task button with quick
-capture; completing and reopening; a task page that edits every field
-(title, notes, When with a date picker and daypart, deadline, duration,
-reminder, repeat, list, tags, checklist), duplicate, convert to project
-and delete; reordering by long press and drag, in Today across dayparts;
-selecting several tasks to complete, plan, move, tag or delete them;
-projects, areas, headings and tags created, renamed, completed and
-deleted, with an area's icon and colour; search; and reminders scheduled
-on the device as alarms, which show with the app closed and are planned
-again after every edit, sync and reboot. Every edit goes into the replica
-and the queue in one transaction and is pushed 300 ms after the last one.
+## Testing on a device
+
+`dev/` holds the scripts for a local test server, the emulator and Gradle
+with little memory (see `dev/README.md`). Tests sign in only at a local
+server: the app's default is the hosted service, so the sign-in script
+opens "Self-hosted" first and refuses any other address.
 
 ## Layout
 
@@ -112,6 +117,7 @@ it.
 ```sh
 ./gradlew test               # unit tests of every module, with the conformance set
 ./gradlew :app:assembleDebug # the debug APK: app/build/outputs/apk/debug/app-debug.apk
+dev/gw test :app:lintDebug   # the same with 2 workers and a 1.5 GB heap
 ```
 
 ### Integration test against a server

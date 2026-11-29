@@ -18,6 +18,15 @@ class DevicePrefs(context: Context) {
         private set
     var todayByProject: Boolean by mutableStateOf(prefs.getBoolean(KEY_TODAY_GROUPED, false))
         private set
+    var shownCompleted: Set<String> by mutableStateOf(prefs.getStringSet(KEY_SHOWN_COMPLETED, emptySet())?.toSet() ?: emptySet())
+        private set
+
+    /** Whether the completed section of a project or area page is open (per device, as in the web app). */
+    fun toggleCompleted(page: String) {
+        shownCompleted = if (page in shownCompleted) shownCompleted - page else shownCompleted + page
+        prefs.edit().putStringSet(KEY_SHOWN_COMPLETED, shownCompleted).apply()
+    }
+
     var collapsedAreas: Set<String> by mutableStateOf(prefs.getStringSet(KEY_COLLAPSED, emptySet())?.toSet() ?: emptySet())
         private set
 
@@ -49,6 +58,7 @@ class DevicePrefs(context: Context) {
         private const val KEY_TODAY_AREA = "todayArea"
         private const val KEY_TODAY_GROUPED = "todayByProject"
         private const val KEY_COLLAPSED = "collapsedAreas"
+        private const val KEY_SHOWN_COMPLETED = "shownCompleted"
 
         /** The stored filters, `today:15,anytime:30`, as the web app keeps them. */
         fun readDurationFilter(raw: String, list: String): Int? {

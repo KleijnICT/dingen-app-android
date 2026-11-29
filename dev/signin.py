@@ -11,7 +11,8 @@ import sys
 import time
 
 ADB = os.path.expanduser("~/Android/Sdk/platform-tools/adb")
-LOCAL = "http://10.0.2.2:8181"
+# The host as the emulator sees it; only the port may change (a demo server on another port).
+LOCAL = "http://10.0.2.2:" + os.environ.get("DINGEN_TEST_PORT", "8181")
 EMAIL = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("DINGEN_TEST_EMAIL", "test@example.com")
 PASSWORD = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("DINGEN_TEST_PASSWORD", "testpass123")
 
@@ -57,6 +58,8 @@ def type_into(label, value):
     time.sleep(0.5)
 
 
+DEMO = os.environ.get("DINGEN_TEST_DEMO")  # a demo account's name: tap its button instead of a password
+
 if find("Server address") is None:
     toggle = find("Self-hosted") or find("Zelf gehost")
     if toggle is None:
@@ -65,6 +68,18 @@ if find("Server address") is None:
 type_into("Server address" if find("Server address") else "Serveradres", LOCAL)
 if not any(t == LOCAL for t, _, _, _ in nodes()):
     sys.exit("refusing: the server field does not show " + LOCAL)
+if DEMO:
+    time.sleep(2)
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    adb("shell", "input", "swipe", "540", "1800", "540", "900", "300")
+    time.sleep(1)
+    button = next(((x, y) for t, _, x, y in nodes() if DEMO in t), None)
+    if button is None or not any(t == LOCAL for t, _, _, _ in nodes()):
+        sys.exit("refusing: no demo button or not the local server")
+    tap(button)
+    time.sleep(5)
+    print("signed in" if find("Open menu") or find("Zijbalk openen") else "not signed in yet")
+    sys.exit(0)
 type_into("Email" if find("Email") else "E-mailadres", EMAIL)
 type_into("Password" if find("Password") else "Wachtwoord", PASSWORD)
 if not any(t == LOCAL for t, _, _, _ in nodes()):
