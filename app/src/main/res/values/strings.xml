@@ -577,4 +577,12 @@
     <string name="data_imported">Import finished: %1$d new, %2$d updated, %3$d unchanged, %4$d skipped.</string>
     <string name="data_importers_title">From other apps</string>
     <string name="data_importers_text">Tasks from TickTick, Todoist or a CSV file go in with the command-line tool dingen-import on a computer; see the README of Dingen.</string>
+
+    <!-- Members -->
+    <string name="members_title">Members</string>
+    <string name="members_you">%1$s (you)</string>
+    <string name="members_via">via %1$s</string>
+    <string name="members_remove">Remove</string>
+    <string name="members_add_agent">Add an agent…</string>
+    <string name="members_no_agents">No agents yet. Create one in Settings → Agents.</string>
 </resources>

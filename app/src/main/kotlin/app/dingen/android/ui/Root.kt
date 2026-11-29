@@ -227,6 +227,17 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             open(Route.task(it))
         }
     }
+    // Text shared from another app: a new task in the Inbox, opened to finish it.
+    val shared by dingenApp.shared.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) {
+        val (subject, text) = shared ?: return@LaunchedEffect
+        dingenApp.shared.value = null
+        val parts = SharedText.toTask(subject, text)
+        editor.newInboxTask(parts.first)?.let { id ->
+            if (parts.second.isNotEmpty()) editor.setNotes(id, parts.second)
+            open(Route.task(id))
+        }
+    }
     // Ask once for notifications when the first reminder is there to show.
     val askNotifications = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),

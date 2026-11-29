@@ -577,4 +577,12 @@
     <string name="data_imported">Import klaar: %1$d nieuw, %2$d bijgewerkt, %3$d ongewijzigd, %4$d overgeslagen.</string>
     <string name="data_importers_title">Uit andere apps</string>
     <string name="data_importers_text">Taken uit TickTick, Todoist of een CSV-bestand zet je erin met het opdrachtregelprogramma dingen-import op een computer; zie de README van Dingen.</string>
+
+    <!-- Members -->
+    <string name="members_title">Leden</string>
+    <string name="members_you">%1$s (jij)</string>
+    <string name="members_via">via %1$s</string>
+    <string name="members_remove">Weghalen</string>
+    <string name="members_add_agent">Agent toevoegen…</string>
+    <string name="members_no_agents">Nog geen agents. Maak er een in Instellingen → Agents.</string>
 </resources>

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Gradle with little memory: 2 workers, no parallel projects, a 1.5 GB heap.
+# Usage: dev/gw <tasks...>   (quiet output; add --console=plain flags as needed)
+cd "$(dirname "$0")/.."
+eval "$(mise env -s bash)"
+exec ./gradlew --max-workers=2 --no-parallel -Dorg.gradle.jvmargs=-Xmx1536m -Pkotlin.daemon.jvmargs=-Xmx1024m --console=plain -q "$@"

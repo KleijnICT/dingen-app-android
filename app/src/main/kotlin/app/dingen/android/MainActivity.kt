@@ -25,8 +25,14 @@ class MainActivity : ComponentActivity() {
         takeTask(intent)
     }
 
-    /** A reminder notification opens its task. */
+    /** A reminder notification opens its task; text shared from another app becomes a task. */
     private fun takeTask(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND) {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+            if (text.isNotEmpty() || subject.isNotEmpty()) (application as DingenApplication).shared.value = subject to text
+            return
+        }
         val id = intent?.getStringExtra(EXTRA_TASK_ID) ?: return
         (application as DingenApplication).taskToOpen.value = id
     }

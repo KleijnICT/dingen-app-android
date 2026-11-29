@@ -27,6 +27,9 @@ class DingenApplication : Application() {
     /** A task to open, from a reminder notification; the screen takes it and sets it back to null. */
     val taskToOpen = MutableStateFlow<String?>(null)
 
+    /** Text shared from another app (subject, text), waiting to become a task. */
+    val shared = MutableStateFlow<Pair<String, String>?>(null)
+
     /** Bumped when the reminder switch changes, so the alarms are planned again. */
     val remindersChanged = MutableStateFlow(0)
 

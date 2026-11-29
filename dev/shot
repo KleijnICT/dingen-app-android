@@ -1,0 +1,5 @@
+#!/bin/bash
+# Saves a screenshot of the emulator, scaled down, to the given path (outside the repo).
+. "$(dirname "$0")/env.sh"
+out="${1:?path for the png}"
+adb exec-out screencap -p > "$out.full.png" && magick "$out.full.png" -resize 40% "$out" && rm -f "$out.full.png"

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Prints the visible UI of the emulator: centre point, text, description, id.
+. "$(dirname "$0")/env.sh"
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+adb shell cat /sdcard/ui.xml | python3 -c '
+import sys, re
+x = sys.stdin.read()
+for m in re.finditer(r"<node [^>]*>", x):
+    n = m.group(0)
+    g = lambda k: (re.search(k + r"=\"([^\"]*)\"", n) or [None, ""])[1]
+    t, d, r = g("text"), g("content-desc"), g("resource-id")
+    b = re.findall(r"\d+", g("bounds"))
+    if (t or d or r) and b:
+        print(f"{(int(b[0]) + int(b[2])) // 2},{(int(b[1]) + int(b[3])) // 2}\t{t!r} {d!r} {r}")
+'

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Star
@@ -540,6 +541,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
                                 editor.newProject("", area.id)?.let(actions.openProject)
                             },
                             MenuItem(stringResource(R.string.review_every_menu), Icons.Outlined.Replay, "review-every") { dialog = "review-every" },
+                            MenuItem(stringResource(R.string.members_title), Icons.Outlined.Group, "members") { dialog = "members" },
                             MenuItem(stringResource(R.string.area_delete), Icons.Outlined.DeleteOutline, "delete", destructive = true) { dialog = "delete" },
                         ),
                     )
@@ -561,6 +563,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
         "appearance" -> AreaAppearanceSheet(area.icon, area.color, area.title, onPick = { icon, c ->
             editor.change(EntityTypes.AREA, area.id, "icon" to (icon?.let { JsonPrimitive(it) } ?: Null), "color" to (c?.let { JsonPrimitive(it) } ?: Null))
         }, onDismiss = { dialog = null })
+        "members" -> MembersSheet("area", area.id, snapshot, onDismiss = { dialog = null })
         "review-every" -> ReviewEverySheet(EntityTypes.AREA, area.id, area.reviewedAt, area.reviewEvery, snapshot.today, editor, onDismiss = { dialog = null })
         "delete" -> ConfirmDialog(stringResource(R.string.area_delete_question), null, stringResource(R.string.delete), onConfirm = {
             actions.goBack()
@@ -639,6 +642,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
                         add(MenuItem(stringResource(R.string.project_move), Icons.Outlined.DriveFileMove, "move") { dialog = "move" })
                         add(MenuItem(stringResource(R.string.heading_new), Icons.Outlined.PlaylistAdd, "new-heading") { headingDialog = "new" })
                         add(MenuItem(stringResource(R.string.review_every_menu), Icons.Outlined.Replay, "review-every") { dialog = "review-every" })
+                        add(MenuItem(stringResource(R.string.members_title), Icons.Outlined.Group, "members") { dialog = "members" })
                         add(MenuItem(stringResource(R.string.project_delete), Icons.Outlined.DeleteOutline, "delete", destructive = true) { dialog = "delete" })
                     },
                     modifier = Modifier.padding(top = Space.s2, end = Space.s1),
@@ -700,6 +704,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
         "deadline" -> DateDialog(project.deadline, snapshot.today, onPick = {
             editor.change(EntityTypes.PROJECT, project.id, "deadline" to JsonPrimitive(it))
         }, onDismiss = { dialog = null })
+        "members" -> MembersSheet("project", project.id, snapshot, onDismiss = { dialog = null })
         "review-every" -> ReviewEverySheet(EntityTypes.PROJECT, project.id, project.reviewedAt, project.reviewEvery, snapshot.today, editor, onDismiss = { dialog = null })
         "move" -> ProjectAreaSheet(snapshot, project.areaId, onPick = { editor.moveProject(project.id, it) }, onDismiss = { dialog = null })
         "delete" -> ConfirmDialog(stringResource(R.string.project_delete_question), null, stringResource(R.string.delete), onConfirm = {
