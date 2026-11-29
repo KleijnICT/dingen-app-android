@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -198,7 +199,8 @@ fun DingenTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
     val scheme = if (dark) {
         darkColorScheme(
             primary = c.accentFill, onPrimary = c.onAccent, primaryContainer = c.tint, onPrimaryContainer = c.fg,
-            secondary = c.accent, onSecondary = c.onAccent, secondaryContainer = c.surface, onSecondaryContainer = c.fg,
+            secondary = c.accent, onSecondary = c.onAccent, // Selected chips and the like: the accent's tint, so they show on sheets too.
+            secondaryContainer = c.tint.compositeOver(c.surface), onSecondaryContainer = c.fg,
             tertiary = c.accent, onTertiary = c.onAccent,
             background = c.bg, onBackground = c.fg, surface = c.bg, onSurface = c.fg,
             surfaceVariant = c.surface, onSurfaceVariant = c.muted,
@@ -210,7 +212,8 @@ fun DingenTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -
     } else {
         lightColorScheme(
             primary = c.accentFill, onPrimary = c.onAccent, primaryContainer = c.tint, onPrimaryContainer = c.fg,
-            secondary = c.accent, onSecondary = c.onAccent, secondaryContainer = c.surface, onSecondaryContainer = c.fg,
+            secondary = c.accent, onSecondary = c.onAccent, // Selected chips and the like: the accent's tint, so they show on sheets too.
+            secondaryContainer = c.tint.compositeOver(c.surface), onSecondaryContainer = c.fg,
             tertiary = c.accent, onTertiary = c.onAccent,
             background = c.bg, onBackground = c.fg, surface = c.bg, onSurface = c.fg,
             surfaceVariant = c.surface, onSurfaceVariant = c.muted,

@@ -82,8 +82,9 @@ fun ColorPicker(color: String?, onPick: (String?) -> Unit) {
                 Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(colors.area[id] ?: colors.muted)
-                    .border(if (color == id) 3.dp else 0.dp, colors.fg, CircleShape)
+                    // The default look is an empty ring, so it differs from gray.
+                    .background(if (id == null) androidx.compose.ui.graphics.Color.Transparent else colors.area[id] ?: colors.muted)
+                    .border(if (color == id) 3.dp else if (id == null) 2.dp else 0.dp, if (color == id) colors.fg else colors.muted, CircleShape)
                     .clickable { onPick(id) }
                     .semantics { contentDescription = name },
             )

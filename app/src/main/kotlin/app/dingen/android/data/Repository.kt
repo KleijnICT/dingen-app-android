@@ -207,7 +207,7 @@ class Repository(private val context: Context) {
         val syncEngine = engine ?: return emptyList()
         val writes = synchronized(writeLock) {
             val current = _snapshot.value
-            val context = EditContext(current.account, LocalDate.now().toString(), Instant.now().toString())
+            val context = EditContext(current.account, LocalDate.now().toString(), Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString())
             val writes = build(context)
             if (writes.isEmpty()) return emptyList()
             syncEngine.apply(writes)
@@ -425,7 +425,10 @@ class Repository(private val context: Context) {
         withContext(Dispatchers.IO) {
             val client = api ?: return@withContext null
             val result = client.request(method, path, body)
-            if (result is ApiResult.Failed && (result.error as? ApiError.Http)?.status == 401) {
+            // Only `unauthorized` means the session ended; a wrong password or
+            // code is a 401 too (invalid_credentials, invalid_code; api.md 7).
+            val error = (result as? ApiResult.Failed)?.error as? ApiError.Http
+            if (error != null && error.status == 401 && (error.code == null || error.code == "unauthorized")) {
                 sessions.clearToken()
                 client.sessionToken = null
                 _status.value = SyncStatus.SignedOut

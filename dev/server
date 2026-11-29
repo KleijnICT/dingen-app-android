@@ -11,9 +11,9 @@ case "$1" in
     mkdir -p "$data/ics"
     sed -e "s/@TODAY@/$(date +%Y%m%d)/g" -e "s/@TOMORROW@/$(date -d tomorrow +%Y%m%d)/g" \
         -e "s/@IN3@/$(date -d '+3 days' +%Y%m%d)/g" "$here/test-calendar.ics" > "$data/ics/cal.ics"
-    (cd "$data/ics" && nohup python3 -m http.server 8282 --bind 127.0.0.1 > "$data/ics.log" 2>&1 & echo $! > "$data/ics.pid")
-    (cd "$here/../../dingen-app/apps/server" && PORT=8181 DATA_DIR="$data/server" DINGEN_BACKUPS="$data/backups" \
-      nohup node dist/index.js > "$data/server.log" 2>&1 & echo $! > "$data/server.pid")
+    # exec, so the recorded pid is the process itself and "stop" ends it.
+    (cd "$data/ics" && exec nohup python3 -m http.server 8282 --bind 127.0.0.1 > "$data/ics.log" 2>&1) & echo $! > "$data/ics.pid"
+    (cd "$here/../../dingen-app/apps/server" && PORT=8181 DATA_DIR="$data/server" exec nohup node dist/index.js > "$data/server.log" 2>&1) & echo $! > "$data/server.pid"
     for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8181/api/health > /dev/null && break; sleep 1; done
     curl -s http://127.0.0.1:8181/api/health; echo
     ;;

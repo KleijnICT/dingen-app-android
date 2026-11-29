@@ -1,6 +1,6 @@
 """Talks to the local test server as the test user: seed data, read state.
 
-Usage: python3 -I dev/api.py register | seed | tasks | entities <type> | remind <task title> <HH:MM>
+Usage: python3 -I dev/api.py register | seed | tasks | entities <type> | set <type> <title> <json> | arrived <title> | id <type> <title> | remind <task title> <HH:MM>
 Refuses any server that is not local (DINGEN_TEST_SERVER).
 """
 import datetime
@@ -44,9 +44,9 @@ def ulid():
     return s + "".join(random.choice(CROCK) for _ in range(16))
 
 
-def ts():
+def ts(days_ago=0):
     counter[0] += 1
-    return f"{int(time.time() * 1000):015d}:{counter[0]:05d}:{CLIENT}"
+    return f"{int((time.time() - days_ago * 86400) * 1000):015d}:{counter[0]:05d}:{CLIENT}"
 
 
 def change(entity_type, entity_id, fields):
@@ -109,6 +109,21 @@ def main():
         for e in entities():
             if e["entityType"] == sys.argv[2] and not e["data"].get("deleted"):
                 print(json.dumps(e["data"])[:300])
+    elif cmd == "id":
+        print(next(e["id"] for e in entities() if e["entityType"] == sys.argv[2] and e["data"].get("title") == sys.argv[3]))
+    elif cmd == "arrived":
+        # arrived <title>: a task for today whose When was set two days ago, so it is "new in Today".
+        today = datetime.date.today().isoformat()
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+        fields = dict(createdAt=now, deleted=False, title=sys.argv[2], notes="", status="open", projectId=None, headingId=None, areaId=None,
+                      when={"kind": "date", "date": today}, daypart=None, duration=None, reminder=None, deadline=None, tagIds=[],
+                      repeat=None, templateId=None, order="b0", todayOrder=None, completedAt=None, assigneeId=None)
+        c = dict(id=ulid(), entityType="task", entityId=ulid(), fields=fields, ts=ts(days_ago=2), clientId=CLIENT)
+        print(call("POST", "/api/sync/push", {"changes": [c]}).get("applied"))
+    elif cmd == "set":
+        # set <entity type> <title> <json fields>: changes fields of the first live entity with that title.
+        entity = next(e for e in entities() if e["entityType"] == sys.argv[2] and e["data"].get("title") == sys.argv[3])
+        print(call("POST", "/api/sync/push", {"changes": [change(sys.argv[2], entity["id"], json.loads(sys.argv[4]))]}).get("applied"))
     elif cmd == "remind":
         task_id = next(e["id"] for e in entities() if e["entityType"] == "task" and e["data"]["title"] == sys.argv[2])
         print(call("POST", "/api/sync/push", {"changes": [change("task", task_id, {"reminder": {"daysBefore": 0, "time": sys.argv[3]}})]}).get("applied"))

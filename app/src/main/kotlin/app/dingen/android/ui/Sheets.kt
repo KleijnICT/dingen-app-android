@@ -662,8 +662,9 @@ fun AreaAppearanceSheet(icon: String?, color: String?, title: String, onPick: (i
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(swatch)
-                        .border(if (color == id) 3.dp else 0.dp, colors.fg, CircleShape)
+                        // The default look is an empty ring, so it differs from gray.
+                        .background(if (id == null) Color.Transparent else swatch)
+                        .border(if (color == id) 3.dp else if (id == null) 2.dp else 0.dp, if (color == id) colors.fg else colors.muted, CircleShape)
                         .clickable { onPick(icon, id) }
                         .semantics { contentDescription = name },
                 )
