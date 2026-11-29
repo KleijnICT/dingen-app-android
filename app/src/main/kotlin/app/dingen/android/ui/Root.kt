@@ -149,6 +149,8 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                     onSubmitCode = viewModel::submitCode,
                     onBackToPassword = viewModel::backToPassword,
                     onStartRegister = viewModel::startRegister,
+                    loadDemo = repository::demoAccounts,
+                    onDemo = viewModel::demoSignIn,
                     onStartForgot = viewModel::startForgot,
                     onRegister = viewModel::register,
                     onForgot = { selfHosted, address, email -> viewModel.forgot(selfHosted, address, email, currentLanguage) },
@@ -232,6 +234,11 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
     LaunchedEffect(shared) {
         val (subject, text) = shared ?: return@LaunchedEffect
         dingenApp.shared.value = null
+        // A shared link to a task this account has opens that task.
+        TaskLinks.idOf(text)?.takeIf { snapshot.account.tasksById[it]?.deleted == false }?.let {
+            open(Route.task(it))
+            return@LaunchedEffect
+        }
         val parts = SharedText.toTask(subject, text)
         editor.newInboxTask(parts.first)?.let { id ->
             if (parts.second.isNotEmpty()) editor.setNotes(id, parts.second)
@@ -271,6 +278,9 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         )
     }
 
+    val memberList by dingenApp.agents.members.collectAsStateWithLifecycle()
+    LaunchedEffect(session.userId) { dingenApp.agents.refresh() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalMembers provides MemberInfo(memberList, "user:" + session.userId)) {
     ModalNavigationDrawer(
         drawerState = drawer,
         // The menu opens from the edge only on top-level pages; deeper pages go back.
@@ -291,6 +301,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
                     onSync = { repository.sync() },
                     onSignOut = { confirmSignOut = true },
                     collapsed = prefs.collapsedAreas,
+                    onMenuDrop = editor::dropInMenu,
                     onFold = prefs::toggleArea,
                     onNewList = {
                         scope.launch { drawer.close() }
@@ -367,6 +378,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         }
     }
 
+    }
     if (capturing) {
         val kind = current.substringBefore(':')
         val id = current.substringAfter(':')
@@ -573,7 +585,10 @@ private fun Sidebar(
     collapsed: Set<String>,
     onFold: (String) -> Unit,
     onNewList: () -> Unit,
+    onMenuDrop: (dragged: String, over: String, below: Boolean) -> Unit = { _, _, _ -> },
 ) {
+    val menuDrag = remember { MenuDrag { d, o, b -> onMenuDrop(d, o, b) } }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val colors = DingenTheme.colors
     val containers = snapshot.containers
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -612,7 +627,8 @@ private fun Sidebar(
                     NavRow(
                         label = project.title.ifBlank { stringResource(R.string.untitled) },
                         selected = current == Route.project(project.id),
-                        onClick = { onOpen(Route.project(project.id)) },
+                        onClick = { if (!menuDrag.swallowClick()) onOpen(Route.project(project.id)) },
+                        modifier = Modifier.menuDraggable(menuDrag, "p:" + project.id, haptics),
                     ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.accent, size = 16.dp) }
                 }
             }
@@ -622,7 +638,8 @@ private fun Sidebar(
                 NavRow(
                     label = area.title.ifBlank { stringResource(R.string.untitled) },
                     selected = current == Route.area(area.id),
-                    onClick = { onOpen(Route.area(area.id)) },
+                    onClick = { if (!menuDrag.swallowClick()) onOpen(Route.area(area.id)) },
+                    modifier = Modifier.menuDraggable(menuDrag, "a:" + area.id, haptics),
                     trailing = {
                         val folded = area.id in collapsed
                         val projects = containers.projectsByArea[area.id] ?: emptyList()
@@ -643,7 +660,8 @@ private fun Sidebar(
                     NavRow(
                         label = project.title.ifBlank { stringResource(R.string.untitled) },
                         selected = current == Route.project(project.id),
-                        onClick = { onOpen(Route.project(project.id)) },
+                        onClick = { if (!menuDrag.swallowClick()) onOpen(Route.project(project.id)) },
+                        modifier = Modifier.menuDraggable(menuDrag, "p:" + project.id, haptics),
                         indent = true,
                     ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.area[area.color] ?: colors.accent, size = 16.dp) }
                 }

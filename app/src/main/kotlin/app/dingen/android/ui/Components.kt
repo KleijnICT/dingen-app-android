@@ -287,7 +287,8 @@ fun TaskRow(
             val daypart = task.daypart?.takeIf { task.whenDate != null && options.showDaypart }
             val hasMeta = date != null || daypart != null || deadline != null ||
                 task.duration != null || task.templateId != null || task.reminder != null ||
-                (checklist != null && checklist.total > 0) || tags.isNotEmpty() || place != null
+                (checklist != null && checklist.total > 0) || tags.isNotEmpty() || place != null ||
+                (task.assigneeId != null && task.assigneeId != LocalMembers.current.me)
             if (hasMeta) {
                 FlowRow(
                     modifier = Modifier.padding(top = Space.s0),
@@ -319,6 +320,7 @@ fun TaskRow(
                             MetaText(stringResource(R.string.checklist_progress, checklist.done, checklist.total))
                         }
                     }
+                    task.assigneeId?.let { AssigneeMark(it) }
                     for (tag in tags) MetaText("#$tag")
                     if (place != null) MetaText(place)
                 }

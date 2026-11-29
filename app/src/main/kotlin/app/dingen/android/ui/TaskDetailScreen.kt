@@ -22,6 +22,9 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.ui.platform.toClipEntry
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -212,6 +215,8 @@ fun TaskDetail(
     val agents by dingenApp.agents.agents.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { dingenApp.agents.refresh() }
     val hasAgents = agents.isNotEmpty()
+    val clipboard = androidx.compose.ui.platform.LocalClipboard.current
+    val linkScope = androidx.compose.runtime.rememberCoroutineScope()
 
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -238,6 +243,15 @@ fun TaskDetail(
                     Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more), tint = colors.muted)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.task_copy_link)) },
+                        leadingIcon = { Icon(Icons.Outlined.Link, null) },
+                        onClick = {
+                            menu = false
+                            val server = dingenApp.repository.session.value?.serverUrl ?: return@DropdownMenuItem
+                            linkScope.launch { clipboard.setClipEntry(android.content.ClipData.newPlainText("Dingen", TaskLinks.webLink(server, task.id)).toClipEntry()) }
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.task_duplicate)) },
                         leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },

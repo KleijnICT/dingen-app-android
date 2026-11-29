@@ -360,6 +360,35 @@ class Repository(private val context: Context) {
         }
     }
 
+    /** A demo account a demo server offers (api.md 5.3). */
+    data class DemoAccount(val email: String, val name: String, val description: String)
+
+    /** The demo accounts of the chosen server; empty when it is not a demo server or cannot be reached. */
+    suspend fun demoAccounts(selfHosted: Boolean, address: String): List<DemoAccount> = withContext(Dispatchers.IO) {
+        val status = authStatus(selfHosted, address) ?: return@withContext emptyList()
+        if (status["demo"]?.toString() != "true") return@withContext emptyList()
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
+        val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull() ?: return@withContext emptyList()
+        val answer = (client.request("GET", "/api/auth/demo") as? ApiResult.Ok)?.value ?: return@withContext emptyList()
+        (answer["accounts"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { a ->
+            val o = a as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+            DemoAccount(o.string("email") ?: return@mapNotNull null, o.string("name") ?: "", o.string("description") ?: "")
+        } ?: emptyList()
+    }
+
+    /** Signs in as a demo account, as [signIn] does. */
+    suspend fun demoSignIn(selfHosted: Boolean, address: String, email: String): SignInResult = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
+        val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull()
+            ?: return@withContext SignInResult.Failed(SignInError.UNREACHABLE)
+        sessions.selfHosted = selfHosted
+        if (selfHosted) sessions.lastServerUrl = url
+        when (val result = client.demoSignIn(email)) {
+            is ApiResult.Ok -> finishSignIn(url, client, result.value)
+            is ApiResult.Failed -> SignInResult.Failed(signInError(result.error))
+        }
+    }
+
     /** The second step: a code from the authenticator app, or a recovery code. */
     suspend fun submitCode(code: String): SignInResult = withContext(Dispatchers.IO) {
         val step = pending ?: return@withContext SignInResult.Failed(SignInError.CHALLENGE_EXPIRED)

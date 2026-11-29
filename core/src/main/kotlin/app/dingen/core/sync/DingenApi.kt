@@ -124,6 +124,11 @@ class DingenApi(
         return call("POST", "/api/auth/register", JsonObject(body)).then { (json, response) -> signedIn(json, response) }
     }
 
+    /** Signs in as a demo account, without a password (api.md 5.3; only on a demo server). */
+    fun demoSignIn(email: String): ApiResult<LoginResult.SignedIn> =
+        call("POST", "/api/auth/demo/" + java.net.URLEncoder.encode(email, "UTF-8").replace("+", "%20"), JsonObject(emptyMap()))
+            .then { (json, response) -> signedIn(json, response) }
+
     /** Who is signed in (protocol.md 10.5): the `user` object. */
     fun me(): ApiResult<JsonObject> = call("GET", "/api/auth/me").then { (json, _) ->
         json.obj("user")?.let { ApiResult.Ok(it) } ?: ApiResult.Failed(ApiError.Malformed("no user in the answer"))

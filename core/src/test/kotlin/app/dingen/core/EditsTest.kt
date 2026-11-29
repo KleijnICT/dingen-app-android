@@ -212,4 +212,27 @@ class EditsTest {
         assertEquals("R", write.fields.string("areaId"))
         assertTrue(write.fields.string("order")!! > "a7")
     }
+
+    @Test
+    fun projectsAndAreasAreDroppedInTheMenu() {
+        fun project(id: String, order: String, area: String?) =
+            Project(Entities.new(EntityTypes.PROJECT, now, obj("title" to id, "order" to order, "areaId" to area), id))
+        fun area(id: String, order: String) = Area(Entities.new(EntityTypes.AREA, now, obj("title" to id, "order" to order), id))
+        val account = Account(
+            areas = listOf(area("A", "a0"), area("B", "a1"), area("C", "a2")),
+            projects = listOf(project("P1", "a0", "A"), project("P2", "a1", "A"), project("Q1", "a0", null)),
+        )
+        val e = edits(account)
+        // Q1 (no area) below P1: into area A, between P1 and P2.
+        val onProject = e.dropProjectOnProject("Q1", "P1", below = true).single() as Write.Update
+        assertEquals("A", onProject.fields.string("areaId"))
+        assertTrue(onProject.fields.string("order")!! > "a0" && onProject.fields.string("order")!! < "a1")
+        // Dropped on an area: last in it.
+        val onArea = e.dropProjectOnArea("Q1", "B").single() as Write.Update
+        assertEquals("B", onArea.fields.string("areaId"))
+        // Area C above A: first.
+        val areaDrop = e.dropArea("C", "A", below = false).single() as Write.Update
+        assertTrue(areaDrop.fields.string("order")!! < "a0")
+        assertEquals(emptyList<Write>(), e.dropArea("A", "A", below = true))
+    }
 }

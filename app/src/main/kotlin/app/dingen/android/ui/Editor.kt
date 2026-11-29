@@ -187,6 +187,18 @@ class Editor(private val repository: Repository) {
     /** A new tag at the top level (nothing when the name is empty or already a tag). */
     fun newTag(typed: String) = edit { c -> listOfNotNull(c.edits.tagFor(typed)?.create) }
 
+    /** A project or area dropped in the menu on another project or area (keys `p:<id>`, `a:<id>`). */
+    fun dropInMenu(dragged: String, over: String, below: Boolean) = edit { c ->
+        val (kind, id) = dragged.split(':', limit = 2).let { it[0] to it[1] }
+        val (overKind, overId) = over.split(':', limit = 2).let { it[0] to it[1] }
+        when {
+            kind == "p" && overKind == "p" -> c.edits.dropProjectOnProject(id, overId, below)
+            kind == "p" && overKind == "a" -> c.edits.dropProjectOnArea(id, overId)
+            kind == "a" && overKind == "a" -> c.edits.dropArea(id, overId, below)
+            else -> emptyList()
+        }
+    }
+
     /** Puts a project, area or heading at [index] of its sorted row. */
     fun placeItem(entityType: String, id: String, row: List<Pair<String, String>>, index: Int) =
         edit { it.edits.placeItem(entityType, id, row, index) }

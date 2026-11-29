@@ -141,3 +141,13 @@ is said below each entry.
 24. **Restoring a back-up**: after the 202 this client polls
     `/api/health` every 2 s for up to two minutes, then syncs
     (protocol.md 9.5 says what the restore does to the replica).
+25. **Demo accounts** are looked up only for a self-hosted address: the
+    hosted service is no demo server, and the sign-in screen should not ask
+    it anything before the user signs in.
+26. **Task links**: the web app's `?task=<id>` (on any path) and this
+    app's `dingen://task/<id>` open the task. A web link reaches the app
+    when it is shared to it (the app cannot claim a server's web address).
+    "Copy link" gives the web link, which opens in the web app elsewhere.
+27. **Being told an agent assigned a task** (PARITY B4.6) needs the server
+    to say who made a change; pull answers carry no author (gap 3), so this
+    client cannot notify it.

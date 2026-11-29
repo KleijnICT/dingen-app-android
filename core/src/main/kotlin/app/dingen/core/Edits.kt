@@ -257,6 +257,39 @@ class Edits(
         return listOf(update(EntityTypes.PROJECT, projectId, "areaId" to jsonString(areaId), "order" to JsonPrimitive(OrderKeys.after(last))))
     }
 
+    private fun openProjectsOf(areaId: String?): List<Project> =
+        OrderKeys.sorted(account.projects.filter { !it.deleted && it.status == Status.OPEN && it.areaId == areaId }, { it.order }, { it.id })
+
+    /** A project dropped on another in the menu: it takes that place, in that project's area. */
+    fun dropProjectOnProject(projectId: String, overId: String, below: Boolean): List<Write> {
+        val over = account.projectsById[overId] ?: return emptyList()
+        if (projectId == overId) return emptyList()
+        val siblings = openProjectsOf(over.areaId).filter { it.id != projectId }
+        val index = siblings.indexOfFirst { it.id == overId }
+        if (index < 0) return emptyList()
+        val placement = OrderKeys.place(siblings.map { OrderKeys.Sibling(it.id, it.order) }, if (below) index + 1 else index, 1)
+        val writes = mutableListOf<Write>()
+        for ((id, key) in placement.renumber) writes += update(EntityTypes.PROJECT, id, "order" to JsonPrimitive(key))
+        writes += update(EntityTypes.PROJECT, projectId, "areaId" to jsonString(over.areaId), "order" to JsonPrimitive(placement.orders[0]))
+        return writes
+    }
+
+    /** A project dropped on an area in the menu: into that area, at the end. */
+    fun dropProjectOnArea(projectId: String, areaId: String): List<Write> = moveProject(projectId, areaId)
+
+    /** An area dropped on another in the menu: it takes that place among the areas. */
+    fun dropArea(areaId: String, overId: String, below: Boolean): List<Write> {
+        if (areaId == overId) return emptyList()
+        val siblings = OrderKeys.sorted(account.areas.filter { !it.deleted && it.id != areaId }, { it.order }, { it.id })
+        val index = siblings.indexOfFirst { it.id == overId }
+        if (index < 0) return emptyList()
+        val placement = OrderKeys.place(siblings.map { OrderKeys.Sibling(it.id, it.order) }, if (below) index + 1 else index, 1)
+        val writes = mutableListOf<Write>()
+        for ((id, key) in placement.renumber) writes += update(EntityTypes.AREA, id, "order" to JsonPrimitive(key))
+        writes += update(EntityTypes.AREA, areaId, "order" to JsonPrimitive(placement.orders[0]))
+        return writes
+    }
+
     /** Deletes a heading; its tasks stay in the project without a heading. */
     fun deleteHeading(headingId: String): List<Write> {
         val writes = mutableListOf<Write>()

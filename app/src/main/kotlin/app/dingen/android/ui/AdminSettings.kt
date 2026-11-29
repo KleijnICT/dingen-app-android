@@ -318,7 +318,27 @@ fun AdminSettings(repository: Repository, snapshot: Snapshot) {
         )
     }
     confirmRestore?.let { name ->
-        ConfirmDialog(stringResource(R.string.admin_restore_question), stringResource(R.string.admin_restore_text, name), stringResource(R.string.admin_backup_restore), onConfirm = {
+        // As in the web app: type the word to confirm, since everything after the back-up is lost.
+        var typed by remember { mutableStateOf("") }
+        val word = stringResource(R.string.admin_restore_word)
+        AlertDialog(
+            onDismissRequest = { confirmRestore = null },
+            title = { Text(stringResource(R.string.admin_restore_question)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.admin_restore_text, name))
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { typed = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.admin_restore_type, word)) },
+                        modifier = Modifier.testTag("restore-confirm"),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = typed.trim().equals(word, ignoreCase = true), onClick = {
+                    confirmRestore = null
             restoring = true
             scope.launch {
                 val result = repository.call("POST", "/api/admin/backups/$name/restore")
@@ -335,7 +355,10 @@ fun AdminSettings(repository: Repository, snapshot: Snapshot) {
                 }
                 restoring = false
             }
-        }, onDismiss = { confirmRestore = null })
+        }) { Text(stringResource(R.string.admin_backup_restore), color = colors.red) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRestore = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     secret?.let { (title, value) -> SecretDialog(title, value) { secret = null } }
 }

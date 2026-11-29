@@ -33,6 +33,10 @@ class MainActivity : ComponentActivity() {
             if (text.isNotEmpty() || subject.isNotEmpty()) (application as DingenApplication).shared.value = subject to text
             return
         }
+        if (intent?.action == Intent.ACTION_VIEW) {
+            intent.dataString?.let { app.dingen.android.ui.TaskLinks.idOf(it) }?.let { (application as DingenApplication).taskToOpen.value = it }
+            return
+        }
         val id = intent?.getStringExtra(EXTRA_TASK_ID) ?: return
         (application as DingenApplication).taskToOpen.value = id
     }

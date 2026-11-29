@@ -91,6 +91,9 @@ fun AccountSettings(repository: Repository, onSignOut: () -> Unit) {
         val email = user?.string("email") ?: session?.email ?: ""
         val server = session?.serverUrl?.removePrefix("https://")?.removePrefix("http://") ?: ""
         Text(stringResource(R.string.account_signed_in_as, email, server), style = Type.md, color = DingenTheme.colors.fg, modifier = Modifier.padding(horizontal = Space.rowX))
+        if (user?.boolean("homeAssistant") == true) {
+            Text(stringResource(R.string.account_home_assistant, email), style = Type.sm, color = DingenTheme.colors.muted, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2))
+        }
         val hasPassword = user?.boolean("hasPassword") != false
         PasswordForm(repository, hasPassword)
         // Two-step verification guards signing in with a password; without one there is nothing to guard.

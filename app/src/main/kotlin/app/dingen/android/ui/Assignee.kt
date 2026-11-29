@@ -63,3 +63,29 @@ fun AssigneeSheet(task: Task, snapshot: Snapshot, userId: String?, editor: Edito
         }
     }
 }
+
+/** The account's members and the signed-in user's member id, for rows that show an assignee. */
+data class MemberInfo(val members: List<app.dingen.android.data.Member> = emptyList(), val me: String? = null)
+
+val LocalMembers = androidx.compose.runtime.staticCompositionLocalOf { MemberInfo() }
+
+/**
+ * A small mark for whom a task is assigned to, on its row (the web app's
+ * avatar): the agent's icon in its colour, or a person for someone else.
+ * Nothing for a task assigned to yourself.
+ */
+@Composable
+fun AssigneeMark(assigneeId: String) {
+    val info = LocalMembers.current
+    if (assigneeId == info.me) return
+    val colors = DingenTheme.colors
+    val member = info.members.firstOrNull { it.id == assigneeId }
+    val icon = member?.icon?.let { areaIcon(it) } ?: Icons.Outlined.PersonOutline
+    val name = member?.name ?: stringResource(if (assigneeId.startsWith("agent:")) R.string.assignee_agent else R.string.assignee_someone)
+    androidx.compose.material3.Icon(
+        icon,
+        contentDescription = stringResource(R.string.assigned_to, name),
+        tint = colors.area[member?.color] ?: colors.muted,
+        modifier = androidx.compose.ui.Modifier.size(14.dp),
+    )
+}

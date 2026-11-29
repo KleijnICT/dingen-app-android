@@ -585,4 +585,12 @@
     <string name="members_remove">Remove</string>
     <string name="members_add_agent">Add an agent…</string>
     <string name="members_no_agents">No agents yet. Create one in Settings → Agents.</string>
+    <string name="assigned_to">Assigned to %1$s</string>
+    <string name="admin_restore_word">restore</string>
+    <string name="admin_restore_type">Type “%1$s” to confirm</string>
+    <string name="account_home_assistant">Home Assistant signs you in here. To use Dingen on its direct address (the app on your phone, MCP), sign in there with %1$s and a password you set below.</string>
+    <string name="demo_title">Demo accounts</string>
+    <string name="demo_sign_in_as">Sign in as %1$s</string>
+    <string name="demo_resets">This is a demo server. All data resets on every deployment.</string>
+    <string name="task_copy_link">Copy link</string>
 </resources>

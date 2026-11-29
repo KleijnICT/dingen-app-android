@@ -76,6 +76,8 @@ fun SignInScreen(
     onStartForgot: () -> Unit = {},
     onRegister: (selfHosted: Boolean, address: String, email: String, password: String, invite: String) -> Unit = { _, _, _, _, _ -> },
     onForgot: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
+    loadDemo: suspend (selfHosted: Boolean, address: String) -> List<app.dingen.android.data.Repository.DemoAccount> = { _, _ -> emptyList() },
+    onDemo: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
 ) {
     var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
     var server by rememberSaveable { mutableStateOf(defaults.address) }
@@ -218,6 +220,24 @@ fun SignInScreen(
                     )
                 }
                 Spacer(Modifier.height(Space.s2))
+                // A demo server offers its accounts (api.md 5.3).
+                var demo by androidx.compose.runtime.remember { mutableStateOf<List<app.dingen.android.data.Repository.DemoAccount>>(emptyList()) }
+                androidx.compose.runtime.LaunchedEffect(selfHosted, server) {
+                    // Only a self-hosted address is asked: the hosted service is no demo server.
+                    demo = emptyList()
+                    if (!selfHosted || server.isBlank()) return@LaunchedEffect
+                    kotlinx.coroutines.delay(600)
+                    demo = loadDemo(selfHosted, server)
+                }
+                if (step == SignInState.Step.PASSWORD && demo.isNotEmpty()) {
+                    Text(stringResource(R.string.demo_title), style = Type.section, color = colors.fg)
+                    Text(stringResource(R.string.demo_resets), style = Type.xs, color = colors.muted)
+                    for (account in demo) {
+                        TextButton(onClick = { onDemo(selfHosted, server, account.email) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("demo-" + account.email)) {
+                            Text(stringResource(R.string.demo_sign_in_as, account.name.ifBlank { account.email }) + (if (account.description.isNotBlank()) " · " + account.description else ""))
+                        }
+                    }
+                }
                 if (step == SignInState.Step.PASSWORD) {
                     TextButton(onClick = onStartForgot, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-forgot")) {
                         Text(stringResource(R.string.forgot_link), style = Type.sm, color = colors.muted)

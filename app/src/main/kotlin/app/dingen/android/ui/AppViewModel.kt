@@ -68,6 +68,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun demoSignIn(selfHosted: Boolean, address: String, email: String) {
+        if (_signIn.value.busy) return
+        _signIn.value = _signIn.value.copy(busy = true, error = null, code = null)
+        viewModelScope.launch { handle(repository.demoSignIn(selfHosted, address, email)) }
+    }
+
     fun startRegister() {
         _signIn.value = SignInState(step = SignInState.Step.REGISTER)
     }

@@ -585,4 +585,12 @@
     <string name="members_remove">Weghalen</string>
     <string name="members_add_agent">Agent toevoegen…</string>
     <string name="members_no_agents">Nog geen agents. Maak er een in Instellingen → Agents.</string>
+    <string name="assigned_to">Toegewezen aan %1$s</string>
+    <string name="admin_restore_word">terugzetten</string>
+    <string name="admin_restore_type">Typ ‘%1$s’ om te bevestigen</string>
+    <string name="account_home_assistant">Home Assistant logt je hier in. Wil je Dingen op het directe adres gebruiken (de app op je telefoon, MCP), log daar dan in met %1$s en een wachtwoord dat je hieronder instelt.</string>
+    <string name="demo_title">Demo-accounts</string>
+    <string name="demo_sign_in_as">Inloggen als %1$s</string>
+    <string name="demo_resets">Dit is een demoserver. Alle gegevens worden bij elke uitrol teruggezet.</string>
+    <string name="task_copy_link">Link kopiëren</string>
 </resources>
