@@ -123,6 +123,7 @@ private fun LazyListScope.tasks(
     haptics: HapticFeedback,
     group: DropGroup?,
     keyPrefix: String = "",
+    holdReopened: Boolean = false,
 ) {
     items(tasks.size, key = { keyPrefix + "t:" + tasks[it].id }, contentType = { "task" }) { index ->
         val task = tasks[index]
@@ -140,8 +141,10 @@ private fun LazyListScope.tasks(
             },
             selected = selection.contains(task.id),
             onToggle = {
-                // A task that is checked off stays in place for a moment.
-                if (task.status == Status.OPEN) actions.linger.hold(task.id)
+                // A task that is checked off stays in place for a moment, and
+                // so does one that is put back within that time. In the
+                // Logbook a reopened task stays a moment as well.
+                if (task.status == Status.OPEN || holdReopened || task.id in actions.linger.ids) actions.linger.hold(task.id)
                 actions.editor.toggleTask(task.id)
             },
             modifier = Modifier
@@ -199,14 +202,20 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     val maxMinutes = if (kind == ListKind.TODAY || kind == ListKind.ANYTIME) prefs.durationFilter(kind.key) else null
     val areaId = if (kind == ListKind.TODAY) prefs.todayArea?.takeIf { account.areasById[it]?.deleted == false } else null
 
+    val upcomingHeld = if (kind != ListKind.UPCOMING) emptyList() else {
+        lingeredItems("upcoming", lists.tasks.upcoming, lingering, id = { it.item.id }) { old ->
+            account.tasksById[old.item.id]?.takeIf { !it.deleted }?.let { old.copy(item = it) }
+        }
+    }
     // The list's own tasks, with the ones just checked off kept in place.
     val base: List<Task> = when (kind) {
         ListKind.INBOX -> lingered("inbox", lists.tasks.inbox, account, lingering)
         ListKind.TODAY -> lingered("today", lists.tasks.today, account, lingering)
-        ListKind.UPCOMING -> lists.tasks.upcoming.map { it.item }
+        ListKind.UPCOMING -> upcomingHeld.map { it.item }
         ListKind.ANYTIME -> lingered("anytime", lists.tasks.anytime, account, lingering)
         ListKind.SOMEDAY -> lingered("someday", lists.tasks.someday, account, lingering)
-        ListKind.LOGBOOK -> lists.tasks.logbook
+        // By time of completion, which the click changes: a lingering task is held where it stood.
+        ListKind.LOGBOOK -> lingered("logbook", lists.tasks.logbook, account, lingering, pin = true)
     }
     val presentTags = base.filter { it.status == Status.OPEN }.flatMap { it.tagIds }.toSet()
     val shown = base.filter { keep(it, tagId, maxMinutes, areaId, account) }
@@ -246,6 +255,10 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     }
     val calendarById = calendarDays.calendars.associateBy { it.id }
     val shownIds = shown.mapTo(HashSet()) { it.id }
+    // The Logbook's days; a lingering task keeps the day it stood under.
+    val logDaysLast = remember { arrayOf<Map<String, String>>(emptyMap()) }
+    val logDays = if (kind != ListKind.LOGBOOK) emptyMap() else Linger.days(logDaysLast[0], shown, lingering) { localDateOf(it.completedAt) ?: "" }
+    logDaysLast[0] = logDays
 
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = BottomRoom) {
         item(key = "title") {
@@ -347,7 +360,7 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                 }
             }
             ListKind.UPCOMING -> {
-                val upcoming = lists.tasks.upcoming.filter { it.item.id in shownIds }
+                val upcoming = upcomingHeld.filter { it.item.id in shownIds }
                 // Days with appointments from tomorrow on show too; today's are in Today.
                 val tomorrow = app.dingen.core.Dates.addDays(snapshot.today, 1)
                 val eventDays = if (calendarDays.to.isEmpty()) emptyList() else {
@@ -407,14 +420,17 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                 } else {
                     empty = shown.isEmpty() && lists.projects.logbook.isEmpty()
                     // Per day of completion, newest first; projects with their day.
-                    val days = (shown.map { localDateOf(it.completedAt) ?: "" } + lists.projects.logbook.map { localDateOf(it.completedAt) ?: "" }).distinct()
+                    val days = (shown.map { logDays[it.id] ?: "" } + lists.projects.logbook.map { localDateOf(it.completedAt) ?: "" }).distinct()
                         .sortedDescending()
                     for (day in days) {
                         item(key = "done:$day", contentType = "heading") {
                             SectionHeading(if (day.isEmpty()) stringResource(R.string.status_completed) else formatDayHeading(day, snapshot.today), strong = true)
                         }
                         projects(lists.projects.logbook.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, showArea = true, actions, keyPrefix = "done:$day")
-                        tasks(shown.filter { (localDateOf(it.completedAt) ?: "") == day }, snapshot, RowOptions(showDate = false), actions, null, haptics, null, keyPrefix = "done:$day")
+                        tasks(
+                            shown.filter { (logDays[it.id] ?: "") == day }, snapshot, RowOptions(showDate = false), actions, null, haptics, null,
+                            keyPrefix = "done:$day", holdReopened = true,
+                        )
                     }
                 }
             }

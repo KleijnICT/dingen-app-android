@@ -224,24 +224,25 @@ private fun finish(state: DragState, onLongPress: () -> Unit, onDrop: (Drop) -> 
 }
 
 /**
- * Tasks that were just checked off stay in their place for a moment, so
- * the action registers (the web app's 1.2 s linger).
+ * A task whose checkbox was just clicked stays in its place for
+ * [CHECKED_LINGER_MS], so the action registers and can be undone: the
+ * checkbox again within that time puts it back, in place. Every click
+ * starts that task's time anew, and every task has its own.
  */
 @Stable
-class Lingering(private val scope: CoroutineScope) {
+class Lingering(private val scope: CoroutineScope, private val ms: Long = CHECKED_LINGER_MS) {
     var ids: Set<String> by mutableStateOf(emptySet())
         private set
+    private val timers = HashMap<String, kotlinx.coroutines.Job>()
 
     fun hold(id: String) {
+        timers.remove(id)?.cancel()
         ids = ids + id
-        scope.launch {
-            kotlinx.coroutines.delay(LINGER_MS)
+        timers[id] = scope.launch {
+            kotlinx.coroutines.delay(ms)
+            timers.remove(id)
             ids = ids - id
         }
-    }
-
-    companion object {
-        const val LINGER_MS = 1200L
     }
 }
 
@@ -251,23 +252,21 @@ class PageFilter {
     var tagId: String? by mutableStateOf(null)
 }
 
+private class Last<T>(var value: T)
+
 /**
- * [tasks] with the lingering ones that just left it put back where they
- * were, as they are now (completed). Remembers the last list per [key].
+ * [items] with the lingering ones kept where they stood, as they are
+ * [now] (see [Linger.keep]). Remembers what the list showed last per [key].
  */
 @androidx.compose.runtime.Composable
-fun lingered(key: String, tasks: List<Task>, account: app.dingen.core.Account, lingering: Set<String>): List<Task> {
-    val previous = androidx.compose.runtime.remember(key) { arrayOf<List<Task>>(emptyList()) }
-    val present = tasks.mapTo(HashSet()) { it.id }
-    val result = tasks.toMutableList()
-    if (lingering.isNotEmpty()) {
-        previous[0].forEachIndexed { index, old ->
-            if (old.id in lingering && old.id !in present) {
-                val now = account.tasksById[old.id]
-                if (now != null && !now.deleted) result.add(index.coerceAtMost(result.size), now)
-            }
-        }
-    }
-    previous[0] = result
+fun <T> lingeredItems(key: String, items: List<T>, lingering: Set<String>, pin: Boolean = false, id: (T) -> String, now: (T) -> T?): List<T> {
+    val previous = androidx.compose.runtime.remember(key) { Last<List<T>>(emptyList()) }
+    val result = Linger.keep(previous.value, items, lingering, pin, id, now)
+    previous.value = result
     return result
 }
+
+/** [tasks] with the lingering ones that just left it put back where they were, as they are now. */
+@androidx.compose.runtime.Composable
+fun lingered(key: String, tasks: List<Task>, account: app.dingen.core.Account, lingering: Set<String>, pin: Boolean = false): List<Task> =
+    lingeredItems(key, tasks, lingering, pin, { it.id }) { old -> account.tasksById[old.id]?.takeIf { !it.deleted } }

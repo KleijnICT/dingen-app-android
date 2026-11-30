@@ -95,8 +95,10 @@ is said below each entry.
     Today and Anytime and the area filter and view of Today are kept per
     device. The area filter keeps the tasks whose own area, or whose
     project's area, is the chosen one, and the projects in that area.
-14. **Just completed** tasks stay in their place for 1.2 s (web
-    `useLinger`).
+14. **Just completed** tasks stay in their place for 4 s and the checkbox
+    puts them back within that time; in the Logbook a reopened task stays
+    as long. Settled by entities.md §11 (web `useLinger`). Completing
+    several selected tasks from the toolbar does not linger.
 15. **Links in notes** [18]: http, https and bare `www.` addresses, without
     trailing punctuation or an unbalanced closing bracket, with a host that
     has a dot or is localhost (web `linkify.ts`). On Android they are listed

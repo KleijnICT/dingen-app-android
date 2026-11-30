@@ -77,6 +77,11 @@ class Actions(
     /** The next instance of [template], created when [instance] is completed, deleted or converted. */
     private fun nextInstance(template: Task, instance: Task): List<Write> {
         val rule = template.repeat ?: return emptyList()
+        // A reopened instance stands beside the next one its completion made:
+        // while another instance is open, nothing is created (entities.md 9).
+        if (account.tasks.any { it.templateId == template.id && it.id != instance.id && it.status == Status.OPEN && !it.deleted }) {
+            return emptyList()
+        }
         // Completion counts from today; a schedule from the instance's own
         // date. An instance without a date counts from today as well.
         val after = if (rule.basis == RepeatRule.Basis.COMPLETION) today else instance.whenDate ?: today

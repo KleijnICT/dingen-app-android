@@ -71,7 +71,7 @@ class ConformanceTest {
     }
 
     companion object {
-        const val SUPPORTED_VERSION = 2
+        const val SUPPORTED_VERSION = 3
 
         /** Returns null when the case passes, else what went wrong. */
         private typealias Runner = (op: String, input: JsonObject, expected: JsonElement?) -> String?
