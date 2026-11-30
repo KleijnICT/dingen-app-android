@@ -83,9 +83,9 @@ fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit) {
 
 /** One section of Settings. */
 @Composable
-fun SettingsSectionPage(section: SettingsSection, repository: Repository, snapshot: Snapshot, editor: Editor, onSignOut: () -> Unit) {
+fun SettingsSectionPage(section: SettingsSection, repository: Repository, snapshot: Snapshot, editor: Editor, onSignOut: () -> Unit, onOnboarding: () -> Unit = {}) {
     when (section) {
-        SettingsSection.GENERAL -> GeneralSettings()
+        SettingsSection.GENERAL -> GeneralSettings(onOnboarding)
         SettingsSection.ACCOUNT -> AccountSettings(repository, onSignOut)
         SettingsSection.TAGS -> TagsPage(snapshot, editor)
         SettingsSection.CALENDARS -> CalendarSettings(snapshot)
@@ -102,7 +102,7 @@ fun SettingsSectionPage(section: SettingsSection, repository: Repository, snapsh
 
 /** Language (Android's own per-app setting) and reminders on this device. */
 @Composable
-private fun GeneralSettings() {
+private fun GeneralSettings(onOnboarding: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PageTitle(stringResource(R.string.settings_general))
@@ -121,6 +121,8 @@ private fun GeneralSettings() {
             modifier = Modifier.testTag("settings-language"),
         )
         RemindersPage(embedded = true)
+        // The introduction with every permission and its state.
+        OnboardingLink(onOnboarding)
     }
 }
 

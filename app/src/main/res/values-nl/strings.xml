@@ -593,4 +593,20 @@
     <string name="demo_sign_in_as">Inloggen als %1$s</string>
     <string name="demo_resets">Dit is een demoserver. Alle gegevens worden bij elke uitrol teruggezet.</string>
     <string name="task_copy_link">Link kopiëren</string>
+
+    <!-- Introduction -->
+    <string name="onboarding_title">Welkom bij Dingen</string>
+    <string name="onboarding_intro">Zodat je herinneringen op tijd komen, ook als de app dicht is, heeft Dingen een paar dingen van Android nodig. Je kunt ze later wijzigen in Instellingen.</string>
+    <string name="onboarding_notifications">Meldingen</string>
+    <string name="onboarding_notifications_text">Om een herinnering te tonen, met Openen en Klaar erop.</string>
+    <string name="onboarding_alarms">Exacte alarmen</string>
+    <string name="onboarding_alarms_text">Zodat een herinnering op de minuut komt, niet een paar minuten later terwijl de telefoon slaapt.</string>
+    <string name="onboarding_battery">Op de achtergrond draaien</string>
+    <string name="onboarding_battery_text">Haalt Dingen uit de batterij-optimalisatie, zodat Android herinneringen en synchroniseren niet tegenhoudt. Dingen blijft er niet voor wakker.</string>
+    <string name="onboarding_grant">Toestaan</string>
+    <string name="onboarding_granted">Toegestaan</string>
+    <string name="onboarding_done">Klaar</string>
+    <string name="onboarding_continue">Verder zonder</string>
+    <string name="onboarding_later_hint">Je kunt dit later toestaan in Instellingen → Algemeen.</string>
+    <string name="onboarding_open">Toestemmingen voor herinneringen…</string>
 </resources>

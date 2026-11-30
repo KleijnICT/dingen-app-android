@@ -593,4 +593,20 @@
     <string name="demo_sign_in_as">Sign in as %1$s</string>
     <string name="demo_resets">This is a demo server. All data resets on every deployment.</string>
     <string name="task_copy_link">Copy link</string>
+
+    <!-- Introduction -->
+    <string name="onboarding_title">Welcome to Dingen</string>
+    <string name="onboarding_intro">So your reminders arrive on time, also when the app is closed, Dingen needs a few things from Android. You can change them later in Settings.</string>
+    <string name="onboarding_notifications">Notifications</string>
+    <string name="onboarding_notifications_text">To show a reminder, with Open and Done on it.</string>
+    <string name="onboarding_alarms">Exact alarms</string>
+    <string name="onboarding_alarms_text">So a reminder comes at its minute, not a few minutes later while the phone sleeps.</string>
+    <string name="onboarding_battery">Run in the background</string>
+    <string name="onboarding_battery_text">Leaves Dingen out of battery optimisation, so Android does not hold back its reminders and syncing. Dingen does not stay awake for it.</string>
+    <string name="onboarding_grant">Allow</string>
+    <string name="onboarding_granted">Allowed</string>
+    <string name="onboarding_done">Done</string>
+    <string name="onboarding_continue">Continue without</string>
+    <string name="onboarding_later_hint">You can allow these later in Settings → General.</string>
+    <string name="onboarding_open">Permissions for reminders…</string>
 </resources>

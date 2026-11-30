@@ -114,6 +114,8 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
     val session by repository.session.collectAsStateWithLifecycle()
     val status by repository.status.collectAsStateWithLifecycle()
     val signIn by viewModel.signIn.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var onboarded by rememberSaveable { mutableStateOf(onboardingDone(context)) }
     // After a session ended the user chooses when to sign in again.
     var signingInAgain by rememberSaveable { mutableStateOf(false) }
 
@@ -156,6 +158,11 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                     onForgot = { selfHosted, address, email -> viewModel.forgot(selfHosted, address, email, currentLanguage) },
                 )
             }
+            // The first time on this device: what Dingen needs from Android.
+            !onboarded -> OnboardingScreen(onDone = {
+                markOnboardingDone(context)
+                onboarded = true
+            })
             else -> Shell(viewModel, session!!, status, onSignInAgain = { signingInAgain = true })
         }
     }
@@ -245,20 +252,6 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             open(Route.task(id))
         }
     }
-    // Ask once for notifications when the first reminder is there to show.
-    val askNotifications = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) {}
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val hasReminder = snapshot.account.tasks.any { app.dingen.core.Reminders.moment(it) != null }
-    LaunchedEffect(hasReminder) {
-        val prefs = context.getSharedPreferences("reminders", android.content.Context.MODE_PRIVATE)
-        if (hasReminder && android.os.Build.VERSION.SDK_INT >= 33 && !notificationsAllowed(context) && !prefs.getBoolean("asked", false)) {
-            prefs.edit().putBoolean("asked", true).apply()
-            askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
     fun goBack() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else stack[0] = Route.START
     }
@@ -468,6 +461,7 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
         "tags" -> TagsPage(snapshot, actions.editor)
         "search" -> SearchPage(snapshot, actions)
         "reminders" -> RemindersPage()
+        "onboarding" -> OnboardingScreen(onDone = actions.goBack)
         "review" -> if (id.isEmpty()) {
             ReviewPage(snapshot, onOpen = { actions.openRoute(Route.review(it)) })
         } else {
@@ -495,7 +489,7 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
             if (section == null) {
                 SettingsPage(repository, onOpen = { actions.openRoute(Route.settings(it.key)) })
             } else {
-                SettingsSectionPage(section, repository, snapshot, actions.editor, onSignOut)
+                SettingsSectionPage(section, repository, snapshot, actions.editor, onSignOut, onOnboarding = { actions.openRoute("onboarding:") })
             }
         }
         else -> NotFound()
