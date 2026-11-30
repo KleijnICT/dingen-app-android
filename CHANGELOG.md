@@ -3,6 +3,12 @@
 The version follows the main app: Dingen for Android 1.0.0-beta.3 is at
 parity with Dingen 1.0.0-beta.3.
 
+## Unreleased
+
+- Repeating tasks: completing or deleting every open instance of one
+  repeating task at once (a selection) now makes the next instance, so the
+  series goes on. It made none, since the others counted as still open.
+
 ## 1.0.0-beta.3
 
 The first release: a signed APK on GitHub. A pre-release. It works with any

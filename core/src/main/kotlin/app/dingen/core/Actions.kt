@@ -75,11 +75,12 @@ class Actions(
             .maxOfOrNull { it.order }
 
     /** The next instance of [template], created when [instance] is completed, deleted or converted. */
-    private fun nextInstance(template: Task, instance: Task): List<Write> {
+    private fun nextInstance(template: Task, instance: Task, closed: Set<String> = emptySet()): List<Write> {
         val rule = template.repeat ?: return emptyList()
         // A reopened instance stands beside the next one its completion made:
         // while another instance is open, nothing is created (entities.md 9).
-        if (account.tasks.any { it.templateId == template.id && it.id != instance.id && it.status == Status.OPEN && !it.deleted }) {
+        // [closed] are the ones completed or deleted earlier in the same edit.
+        if (account.tasks.any { it.templateId == template.id && it.id != instance.id && it.id !in closed && it.status == Status.OPEN && !it.deleted }) {
             return emptyList()
         }
         // Completion counts from today; a schedule from the instance's own
@@ -134,7 +135,28 @@ class Actions(
         }
 
     /** Complete an open task, or reopen a completed or canceled one. */
-    fun toggleTask(taskId: String): List<Write> {
+    fun toggleTask(taskId: String): List<Write> = toggleTask(taskId, emptySet())
+
+    /**
+     * [toggleTask] for several tasks in one edit, in the order given. When
+     * they are all the open instances of one repeating task, the last one
+     * creates the next instance: the series goes on (entities.md 9).
+     */
+    fun toggleTasks(taskIds: List<String>): List<Write> {
+        val closed = HashSet<String>()
+        return taskIds.distinct().flatMap { id ->
+            val open = account.tasksById[id]?.status == Status.OPEN
+            toggleTask(id, closed).also { if (open) closed += id }
+        }
+    }
+
+    /** [deleteTask] for several tasks in one edit; see [toggleTasks]. */
+    fun deleteTasks(taskIds: List<String>): List<Write> {
+        val closed = HashSet<String>()
+        return taskIds.distinct().flatMap { id -> deleteTask(id, closed).also { closed += id } }
+    }
+
+    private fun toggleTask(taskId: String, closed: Set<String>): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
         if (task.status != Status.OPEN) {
             return listOf(update(EntityTypes.TASK, taskId, "status" to JsonPrimitive("open"), "completedAt" to JsonNull))
@@ -142,15 +164,17 @@ class Actions(
         val writes = mutableListOf(
             update(EntityTypes.TASK, taskId, "status" to JsonPrimitive("completed"), "completedAt" to JsonPrimitive(now)),
         )
-        templateOf(task)?.let { writes += nextInstance(it, task) }
+        templateOf(task)?.let { writes += nextInstance(it, task, closed) }
         return writes
     }
 
     /** Delete a task. Deleting an open instance skips that occurrence. */
-    fun deleteTask(taskId: String): List<Write> {
+    fun deleteTask(taskId: String): List<Write> = deleteTask(taskId, emptySet())
+
+    private fun deleteTask(taskId: String, closed: Set<String>): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
         val writes = mutableListOf(update(EntityTypes.TASK, taskId, "deleted" to JsonPrimitive(true)))
-        if (task.status == Status.OPEN) templateOf(task)?.let { writes += nextInstance(it, task) }
+        if (task.status == Status.OPEN) templateOf(task)?.let { writes += nextInstance(it, task, closed) }
         return writes
     }
 

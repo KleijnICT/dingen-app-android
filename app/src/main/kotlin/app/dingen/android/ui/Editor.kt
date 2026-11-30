@@ -38,12 +38,10 @@ class Editor(private val repository: Repository) {
 
     fun toggleTask(id: String) = edit { it.actions.toggleTask(id) }
 
-    fun toggleTasks(ids: List<String>) = edit { c -> ids.flatMap { c.actions.toggleTask(it) } }
+    fun toggleTasks(ids: List<String>) = edit { it.actions.toggleTasks(ids) }
 
-    fun deleteTasks(ids: List<String>) = edit { c ->
-        // One context for all: each deletion sees the replica before any of them.
-        ids.flatMap { c.actions.deleteTask(it) }
-    }
+    /** One edit for all; the core keeps a repeating task going when all its open instances go at once. */
+    fun deleteTasks(ids: List<String>) = edit { it.actions.deleteTasks(ids) }
 
     fun duplicateTask(id: String): String? = createdId(edit { it.actions.duplicateTask(id) }, EntityTypes.TASK)
 
