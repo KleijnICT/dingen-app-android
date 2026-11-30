@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ServerChoiceTest {
     @Test
-    fun hostedByDefault() {
+    fun dingensOwnServerWhenNotSelfHosted() {
         assertEquals(ServerChoice.HOSTED, ServerChoice.serverUrl(selfHosted = false, address = "https://tasks.example.com"))
     }
 
@@ -28,5 +28,20 @@ class ServerChoiceTest {
         assertTrue(ServerChoice.isHosted("HTTPS://Doe.Dingen.App"))
         assertFalse(ServerChoice.isHosted("http://10.0.2.2:8181"))
         assertFalse(ServerChoice.isHosted("http://doe.dingen.app"))
+    }
+
+    @Test
+    fun someoneNewStartsOnSelfHosted() {
+        assertTrue(ServerChoice.startsSelfHosted(remembered = null, last = null))
+    }
+
+    @Test
+    fun aReturningUserKeepsTheirChoice() {
+        assertFalse(ServerChoice.startsSelfHosted(remembered = false, last = null))
+        assertFalse(ServerChoice.startsSelfHosted(remembered = false, last = "https://tasks.example.com"))
+        assertTrue(ServerChoice.startsSelfHosted(remembered = true, last = "https://tasks.example.com"))
+        // From before the choice was remembered: the last address says it.
+        assertFalse(ServerChoice.startsSelfHosted(remembered = null, last = "https://doe.dingen.app"))
+        assertTrue(ServerChoice.startsSelfHosted(remembered = null, last = "http://10.0.2.2:8181"))
     }
 }

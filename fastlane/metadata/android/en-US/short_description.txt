@@ -1,0 +1,1 @@
+Calm GTD task manager for your own Dingen server. Works offline.

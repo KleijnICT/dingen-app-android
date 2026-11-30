@@ -103,7 +103,9 @@
     <!-- Sign-in -->
     <string name="sign_in_intro">Sign in to continue.</string>
     <string name="sign_in_self_hosted">Self-hosted</string>
-    <string name="sign_in_hosted">Use doe.dingen.app</string>
+    <string name="sign_in_own_server">Dingen\'s own server, by invitation</string>
+    <string name="sign_in_needs_server">Dingen needs a server that you, or someone you know, run.</string>
+    <string name="sign_in_how_to_run">How to run a server</string>
     <string name="sign_in_server">Server address</string>
     <string name="sign_in_server_hint">https://dingen.example.com</string>
     <string name="sign_in_email">Email</string>

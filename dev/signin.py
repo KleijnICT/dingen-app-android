@@ -1,6 +1,6 @@
 """Signs the app on the emulator in to the local test server.
 
-It opens "Self-hosted", types http://10.0.2.2:8181 and refuses to press
+It chooses "Self-hosted" when needed, types http://10.0.2.2:8181 and refuses to press
 Sign in unless the server field shows that local address: a test never
 signs in at the hosted service. Usage: python3 -I dev/signin.py [email] [password]
 """
@@ -56,6 +56,10 @@ def type_into(label, value):
         adb("shell", "input", "keyevent", "KEYCODE_DEL")
     adb("shell", "input", "text", value.replace(" ", "%s"))
     time.sleep(0.5)
+    # The keyboard may cover the next field: put it away.
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(0.5)
 
 
 DEMO = os.environ.get("DINGEN_TEST_DEMO")  # a demo account's name: tap its button instead of a password

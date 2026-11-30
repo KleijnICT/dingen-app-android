@@ -1,6 +1,13 @@
 package app.dingen.android.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,8 +65,9 @@ private fun errorText(error: SignInError): String = stringResource(
 )
 
 /**
- * Email and password, for the hosted server by default; a quiet
- * "Self-hosted" button shows the server address (as in Bitwarden). Then,
+ * First the server, then email and password (as in Bitwarden):
+ * "Self-hosted" with its address is the first choice, Dingen's own server
+ * (by invitation) the second. Then,
  * when the account has two-step verification, the code. One filled button,
  * as DESIGN.md asks.
  */
@@ -107,7 +115,61 @@ fun SignInScreen(
                     style = Type.sm,
                     color = colors.muted,
                 )
-                Spacer(Modifier.height(Space.s5))
+                Spacer(Modifier.height(Space.s4))
+                // The server first: Dingen needs one that somebody runs, so
+                // "Self-hosted" with its address is the first choice; Dingen's
+                // own server, by invitation, is the second.
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                for ((own, label, tag) in listOf(
+                    Triple(false, R.string.sign_in_self_hosted, "self-hosted"),
+                    Triple(true, R.string.sign_in_own_server, "own-server"),
+                )) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = selfHosted != own, enabled = !state.busy, role = Role.RadioButton) { selfHosted = !own }
+                            .heightIn(min = 44.dp)
+                            .testTag(tag),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selfHosted != own, onClick = null, enabled = !state.busy)
+                        Spacer(Modifier.width(Space.s2))
+                        Text(stringResource(label), style = Type.md, color = colors.fg)
+                    }
+                }
+                if (selfHosted) {
+                    Spacer(Modifier.height(Space.s1))
+                    Text(stringResource(R.string.sign_in_needs_server), style = Type.sm, color = colors.muted)
+                    Text(
+                        stringResource(R.string.sign_in_how_to_run),
+                        style = Type.sm,
+                        color = colors.accent,
+                        modifier = Modifier
+                            .clickable(role = Role.Button) { runCatching { uriHandler.openUri(app.dingen.android.data.ServerChoice.DOCS) } }
+                            .padding(vertical = Space.s2)
+                            .testTag("server-docs"),
+                    )
+                    OutlinedTextField(
+                        value = server,
+                        onValueChange = { server = it },
+                        label = { Text(stringResource(R.string.sign_in_server)) },
+                        placeholder = { Text(stringResource(R.string.sign_in_server_hint)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Next,
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("server"),
+                    )
+                    if (server.trim().startsWith("http://", ignoreCase = true)) {
+                        Spacer(Modifier.height(Space.s1))
+                        Text(stringResource(R.string.sign_in_not_encrypted), style = Type.xs, color = colors.muted)
+                    }
+                }
+                Spacer(Modifier.height(Space.s3))
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -156,42 +218,6 @@ fun SignInScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                         modifier = Modifier.fillMaxWidth().testTag("invite"),
                     )
-                }
-                Spacer(Modifier.height(Space.s2))
-                // Quiet: most people use the hosted service and never see the address.
-                TextButton(
-                    onClick = { selfHosted = !selfHosted },
-                    enabled = !state.busy,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("self-hosted"),
-                ) {
-                    Text(
-                        stringResource(if (selfHosted) R.string.sign_in_hosted else R.string.sign_in_self_hosted),
-                        style = Type.sm,
-                        color = colors.muted,
-                    )
-                }
-                if (selfHosted) {
-                    Spacer(Modifier.height(Space.s1))
-                    OutlinedTextField(
-                        value = server,
-                        onValueChange = { server = it },
-                        label = { Text(stringResource(R.string.sign_in_server)) },
-                        placeholder = { Text(stringResource(R.string.sign_in_server_hint)) },
-                        singleLine = true,
-                        enabled = !state.busy,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Uri,
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { if (canSubmit) submit() }),
-                        modifier = Modifier.fillMaxWidth().testTag("server"),
-                    )
-                    if (server.trim().startsWith("http://", ignoreCase = true)) {
-                        Spacer(Modifier.height(Space.s1))
-                        Text(stringResource(R.string.sign_in_not_encrypted), style = Type.xs, color = colors.muted)
-                    }
                 }
                 if (state.code != null) {
                     Spacer(Modifier.height(Space.s3))

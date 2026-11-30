@@ -1,0 +1,5 @@
+Eerste release (1.0.0-beta.3).
+- Alles van de Dingen-webapp dat op een telefoon past.
+- Een afgevinkte taak blijft 4 seconden staan; tik opnieuw op het vakje om het ongedaan te maken.
+- Een taak heropenen vanuit het Logboek.
+- Review in het menu toont hoeveel er klaarstaat.

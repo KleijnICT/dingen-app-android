@@ -1,23 +1,44 @@
 # Dingen for Android
 
-A native Android client for [Dingen](https://github.com/KleijnICT/dingen-app), a
-self-hosted GTD task manager. It works with any Dingen server through the
-sync protocol and keeps a local replica, so it works offline.
+A native Android app for [Dingen](https://dingen.app), a calm GTD task
+manager: Inbox, Today, Upcoming, projects, areas, tags and a weekly review.
+It keeps a local copy of your tasks, so it works offline, and syncs when it
+can.
 
-Status: version **1.0.0-beta.4**, at parity with the web app 1.0.0-beta.4
-for everything that applies to a phone (the Android column of `PARITY.md`
-in `dingen-app-linux`). The core passes the conformance test set,
-**version 4** (sync protocol 4). Where the spec is silent, `SPEC-GAPS.md`
-says what this client does.
+> **You need a Dingen server.** This app is a client: your tasks live on a
+> Dingen server (version 1.0.0-beta.1 or newer) that you, or someone you
+> know, run. Run one with
+> [Docker](https://dingen.app/docs/docker/) or as a
+> [Home Assistant app](https://dingen.app/docs/home-assistant/), then sign
+> in here with its address. There is no public hosted service yet; Dingen's
+> own server is by invitation only.
+
+Install it from the [releases page](#installing) or with
+[Obtainium](#with-obtainium). It needs Android 8.0 or newer.
+
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Today">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="A project">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="A task">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Today, dark">
+</p>
+
+Status: version **1.0.0-beta.5** (`CHANGELOG.md`), at parity with the web
+app 1.0.0-beta.4 for everything that applies to a phone (the Android column
+of `PARITY.md` in `dingen-app-linux`). The core passes the conformance test
+set, **version 4** (sync protocol 4). Where the spec is silent,
+`SPEC-GAPS.md` says what this client does.
 
 ## Installing
+
+### From the releases page
 
 Download `dingen-android-<version>.apk` from the
 [releases](https://github.com/KleijnICT/dingen-app-android/releases) on your
 phone and open it; Android asks once to allow installing apps from your
-browser or file manager. It needs Android 8.0 or newer. The app is not in a
-store, so an update is the same: download the newer APK and open it. Your
-data stays, since every release is signed with the same key.
+browser or file manager. The app is not in a store, so an update is the
+same: download the newer APK and open it. Your data stays, since every
+release is signed with the same key.
 
 To check a download, compare it with the `.sha256` file beside it
 (`sha256sum -c dingen-android-<version>.apk.sha256`). The SHA-256 of the
@@ -25,8 +46,28 @@ signing certificate is
 `06:CC:B3:86:53:44:D8:F2:89:71:94:0E:8C:F9:DC:83:00:2E:9D:91:1E:47:2D:2D:E2:49:7D:A7:D7:00:E6:90`
 (`apksigner verify --print-certs`).
 
-Then sign in at `https://doe.dingen.app` or choose "Self-hosted" and give
-the address of your own Dingen server.
+### With Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs the app from
+the releases here and tells you when there is a new one:
+
+1. In Obtainium choose **Add app**.
+2. As the app source URL give
+   `https://github.com/KleijnICT/dingen-app-android`.
+3. Turn on **Include prereleases**: while Dingen is a beta, every release
+   is a pre-release, and without this Obtainium finds none.
+4. Choose **Add**, then **Install**.
+
+Every release has exactly one APK, named `dingen-android-<version>.apk`, so
+no APK filter is needed.
+
+### Signing in
+
+The sign-in screen starts on "Self-hosted": give the address of the Dingen
+server you use (the screen links to [how to run one](https://dingen.app/docs/)),
+then your email address and password. The second choice, "Dingen's own
+server, by invitation", is `https://doe.dingen.app`. The app remembers the
+choice and the address.
 
 ## Technology
 
@@ -52,7 +93,8 @@ Kotlin with Jetpack Compose.
 
 Everything of the web app that applies to a phone:
 
-- Sign-in at `https://doe.dingen.app` by default, or a self-hosted server;
+- Sign-in at your own (self-hosted) server, or at Dingen's own server by
+  invitation;
   two-step verification; registering (with an invitation), "Forgot
   password?" and demo accounts.
 - Offline use with a local replica and sync; English and Dutch; light and
@@ -96,8 +138,8 @@ reboot.
 
 `dev/` holds the scripts for a local test server, the emulator and Gradle
 with little memory (see `dev/README.md`). Tests sign in only at a local
-server: the app's default is the hosted service, so the sign-in script
-opens "Self-hosted" first and refuses any other address.
+server: the sign-in script types the local address in the server field and
+refuses any other address.
 
 ## Layout
 
@@ -146,6 +188,19 @@ tests, builds the release APK signed with the release key, tags
 version is `versionName` in `app/build.gradle.kts`. Before merging `develop`
 into `main`, raise `versionName` and `versionCode` and add the version to
 `CHANGELOG.md`; the run fails when the tag exists or the entry is missing.
+
+`versionCode` is the number of the release: it goes up by exactly one with
+every release (1.0.0-beta.3 is 3, 1.0.0-beta.4 is 4, 1.0.0-beta.5 is 5, and
+so on, also after 1.0.0), and never follows a date. Android, Obtainium and
+IzzyOnDroid update only to a higher number, and the store changelogs are
+named after it (`fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`,
+at most 500 bytes, plain text). The release run fails when `versionCode` is
+not higher than that of the last release, or when the English changelog for
+it is missing.
+
+`fastlane/metadata/android/` holds the texts and screenshots for app
+catalogues (`en-US` and `nl-NL`); `docs/izzyondroid.md` says how to ask for
+inclusion in IzzyOnDroid.
 
 The key is in the repository's secrets (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`);

@@ -1,0 +1,33 @@
+Dingen is a calm task manager in the style of Getting Things Done: an Inbox to capture, Today and Upcoming to plan, projects and areas to keep things together, and a weekly review to stay on top of it.
+
+<b>You need a Dingen server.</b> This app is a client: your tasks live on a Dingen server (version 1.0.0-beta.1 or newer) that you, or someone you know, run. Run one with Docker or as a Home Assistant app: https://dingen.app/docs/ . There is no public hosted service yet.
+
+The app keeps a local copy of your tasks, so it works without a connection and syncs when it can.
+
+<b>What it does</b>
+
+* Inbox, Today (in morning, afternoon and evening, with estimated time), Upcoming, Anytime, Someday and the Logbook
+* Areas, projects and headings; tags, filters by tag, duration and area
+* Tasks with a date, daypart, deadline, duration, reminder, repeat, checklist, tags and an assignee
+* Reorder by dragging; select several tasks at once
+* Check off with a few seconds to undo it; reopen from the Logbook
+* Weekly review of your areas and projects
+* Appointments from your calendars (ICS feeds set on the server), read-only
+* Reminders planned on the phone itself, also when the app is closed
+* Share text or a link from another app to Dingen
+* Search
+* Account, two-step verification, agents, members, calendars, export and import, and administration of your server
+* English and Dutch, light and dark
+
+<b>Privacy</b>
+
+No analytics, no ads, no push service. The app talks only to the server you sign in to.
+
+<b>Permissions</b>
+
+* Notifications and exact alarms: to show a reminder at its minute.
+* Start at boot: to plan the reminders again after a restart.
+* Leave out of battery optimisation (asked, optional): so Android does not hold back reminders.
+* Plain http is allowed because many people run their server at home without a certificate; the sign-in screen warns for it.
+
+Source code and issues: https://github.com/KleijnICT/dingen-app-android (GPL-3.0).

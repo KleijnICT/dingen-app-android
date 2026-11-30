@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.kleijnict.dingen"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.0-beta.4"
+        versionCode = 5
+        versionName = "1.0.0-beta.5"
     }
 
     // The release key comes from the environment (the release workflow sets
@@ -37,6 +37,13 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
         }
+    }
+
+    // No encrypted list of dependencies in the APK: nobody but Google can
+    // read it, and app catalogues that check builds ask to leave it out.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

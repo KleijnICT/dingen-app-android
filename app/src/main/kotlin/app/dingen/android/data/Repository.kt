@@ -119,14 +119,14 @@ class Repository(private val context: Context) {
     val lastServerUrl: String? get() = sessions.lastServerUrl
     val lastEmail: String? get() = sessions.lastEmail
 
-    /** What the sign-in form starts with: the hosted server, or the address the user gave before. */
+    /** What the sign-in form starts with: "Self-hosted" for someone new, else the choice and address from before. */
     fun signInDefaults(): SignInDefaults {
         val session = _session.value
         val last = session?.serverUrl ?: sessions.lastServerUrl
         val selfHosted = when {
             // Signing in again after a session ended: that session's server, whatever it is.
             session != null -> !ServerChoice.isHosted(session.serverUrl)
-            else -> sessions.selfHosted ?: (last != null && !ServerChoice.isHosted(last))
+            else -> ServerChoice.startsSelfHosted(sessions.selfHosted, last)
         }
         val address = last?.takeIf { !ServerChoice.isHosted(it) } ?: ""
         return SignInDefaults(selfHosted, address, session?.email ?: sessions.lastEmail ?: "")

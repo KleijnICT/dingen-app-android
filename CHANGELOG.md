@@ -1,7 +1,22 @@
 # Changelog
 
-The version follows the main app: Dingen for Android 1.0.0-beta.4 is at
-parity with Dingen 1.0.0-beta.4.
+The version follows the main app (Dingen, the server and web app).
+
+## 1.0.0-beta.5
+
+For everyone: the app no longer assumes you have an account on Dingen's own
+server. A pre-release. It works with any Dingen server from 1.0.0-beta.1
+(sync protocol 4).
+
+- Signing in starts on "Self-hosted": the server address comes first, with a
+  line that Dingen needs a server that you, or someone you know, run, and a
+  link to how to run one. "Dingen's own server, by invitation" is the second
+  choice. If you signed in before, your choice and address are kept.
+- The README says first that the app is a client and how to get a server,
+  and how to install with Obtainium.
+- Texts, an icon and screenshots for app catalogues
+  (`fastlane/metadata/android`), issue templates and a security policy.
+- The APK no longer carries the encrypted list of dependencies.
 
 ## 1.0.0-beta.4
 

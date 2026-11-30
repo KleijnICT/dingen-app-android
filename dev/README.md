@@ -11,8 +11,8 @@ Scripts for building and testing on a small machine.
 - `ui`, `shot <png>`: the emulator's visible UI as text, a scaled screenshot.
 - `tap <words>`: taps the first element with those words; `tap top` goes
   back to a top-level page.
-- `signin.py [email] [password]`: signs the app in on the emulator. It opens
-  "Self-hosted", types `http://10.0.2.2:8181` and refuses to press Sign in
+- `signin.py [email] [password]`: signs the app in on the emulator. It
+  chooses "Self-hosted" when needed, types `http://10.0.2.2:8181` and refuses to press Sign in
   unless the server field shows that address.
 - `totp.py <key>`: the current two-step code for a key, to test turning
   two-step verification on.
@@ -23,6 +23,5 @@ Scripts for building and testing on a small machine.
 A demo server for the demo-account buttons: `DINGEN_DEMO=1` wipes its data
 on every start, so give it a data directory of its own and another port.
 
-Every script refuses a server that is not local. The app signs in at
-`https://doe.dingen.app` by default: in a test, open "Self-hosted" first and
+Every script refuses a server that is not local. In a test, keep "Self-hosted" and
 use `http://10.0.2.2:8181` (the host as the emulator sees it).

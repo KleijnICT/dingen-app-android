@@ -1,0 +1,3 @@
+1.0.0-beta.5
+- Sign-in starts with "Self-hosted": give the address of your Dingen server. Dingen's own server, by invitation, is the second choice. Your earlier choice is kept.
+- A link to how to run a server.

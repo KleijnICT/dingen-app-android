@@ -1,0 +1,33 @@
+Dingen is een rustige takenlijst in de stijl van Getting Things Done: een Inbox om vast te leggen, Vandaag en Binnenkort om te plannen, projecten en gebieden om dingen bij elkaar te houden, en een wekelijkse review om het overzicht te bewaren.
+
+<b>Je hebt een Dingen-server nodig.</b> Deze app is een client: je taken staan op een Dingen-server (versie 1.0.0-beta.1 of nieuwer) die jij, of iemand die je kent, draait. Draai er een met Docker of als Home Assistant-app: https://dingen.app/docs/ . Er is nog geen openbare gehoste dienst.
+
+De app bewaart een lokale kopie van je taken, werkt dus zonder verbinding en synchroniseert wanneer het kan.
+
+<b>Wat de app doet</b>
+
+* Inbox, Vandaag (in ochtend, middag en avond, met geschatte tijd), Binnenkort, Op elk moment, Ooit en het Logboek
+* Gebieden, projecten en kopjes; tags, filters op tag, duur en gebied
+* Taken met een datum, dagdeel, deadline, duur, herinnering, herhaling, checklist, tags en een toegewezen persoon
+* Slepen om te ordenen; meerdere taken tegelijk selecteren
+* Afvinken met een paar seconden om het ongedaan te maken; heropenen vanuit het Logboek
+* Wekelijkse review van je gebieden en projecten
+* Afspraken uit je agenda's (ICS-feeds die op de server zijn ingesteld), alleen-lezen
+* Herinneringen die op de telefoon zelf worden gepland, ook als de app dicht is
+* Tekst of een link uit een andere app delen naar Dingen
+* Zoeken
+* Account, tweestapsverificatie, agents, leden, agenda's, export en import, en beheer van je server
+* Nederlands en Engels, licht en donker
+
+<b>Privacy</b>
+
+Geen analytics, geen advertenties, geen pushdienst. De app praat alleen met de server waarop je inlogt.
+
+<b>Rechten</b>
+
+* Meldingen en exacte alarmen: om een herinnering op de minuut te tonen.
+* Starten bij opstarten: om de herinneringen na een herstart opnieuw te plannen.
+* Buiten batterijoptimalisatie laten (gevraagd, optioneel): zodat Android herinneringen niet tegenhoudt.
+* Gewoon http is toegestaan omdat veel mensen hun server thuis zonder certificaat draaien; het inlogscherm waarschuwt ervoor.
+
+Broncode en meldingen: https://github.com/KleijnICT/dingen-app-android (GPL-3.0).

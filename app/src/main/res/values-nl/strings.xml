@@ -103,7 +103,9 @@
     <!-- Sign-in -->
     <string name="sign_in_intro">Log in om verder te gaan.</string>
     <string name="sign_in_self_hosted">Zelf gehost</string>
-    <string name="sign_in_hosted">doe.dingen.app gebruiken</string>
+    <string name="sign_in_own_server">De server van Dingen, op uitnodiging</string>
+    <string name="sign_in_needs_server">Dingen heeft een server nodig die jij, of iemand die je kent, draait.</string>
+    <string name="sign_in_how_to_run">Zo draai je een server</string>
     <string name="sign_in_server">Serveradres</string>
     <string name="sign_in_server_hint">https://dingen.voorbeeld.nl</string>
     <string name="sign_in_email">E-mailadres</string>

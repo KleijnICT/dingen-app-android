@@ -1,0 +1,3 @@
+1.0.0-beta.4
+- Undoing a check-off of a repeating task also takes back the next one it made, as long as you did not change it.
+- Completing or deleting every open instance of a repeating task at once keeps the series going.

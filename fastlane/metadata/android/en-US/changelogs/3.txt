@@ -1,0 +1,5 @@
+First release (1.0.0-beta.3).
+- Everything of the Dingen web app that applies to a phone.
+- A checked-off task stays 4 seconds; tap its checkbox again to undo.
+- Reopen a task from the Logbook.
+- Review in the menu shows how many items are due.
