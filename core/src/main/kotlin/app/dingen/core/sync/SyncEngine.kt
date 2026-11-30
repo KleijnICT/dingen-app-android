@@ -184,6 +184,13 @@ class SyncEngine(
     // --- Local edits (8.3) -------------------------------------------------
 
     /**
+     * The `fieldTs` of a record (protocol.md 4.3), for the rule that reads
+     * it: reopening an instance of a repeating task (entities.md 9.2).
+     */
+    fun fieldTs(entityType: String, id: String): JsonObject? =
+        store.transaction { record(entityType, id)?.record?.fieldTs }
+
+    /**
      * Applies the writes of an action to the replica and queues them, in one
      * transaction. A new entity goes to [spaceId] when given; otherwise the
      * server places it with its container or in the personal space.

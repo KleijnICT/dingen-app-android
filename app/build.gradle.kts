@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.kleijnict.dingen"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.0-beta.3"
+        versionCode = 4
+        versionName = "1.0.0-beta.4"
     }
 
     // The release key comes from the environment (the release workflow sets

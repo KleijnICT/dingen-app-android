@@ -40,6 +40,12 @@ class Actions(
     private val today: String,
     private val now: String,
     private val newId: () -> String = { Ids.ulid() },
+    /**
+     * The `fieldTs` of a record in the replica (protocol.md 4.3), by entity
+     * type and id; null when it is not known. Only reopening an instance
+     * reads it (entities.md 9.2).
+     */
+    private val fieldTs: (entityType: String, id: String) -> JsonObject? = { _, _ -> null },
 ) {
     private fun str(value: String?): JsonElement = jsonString(value)
 
@@ -75,12 +81,13 @@ class Actions(
             .maxOfOrNull { it.order }
 
     /** The next instance of [template], created when [instance] is completed, deleted or converted. */
-    private fun nextInstance(template: Task, instance: Task, closed: Set<String> = emptySet()): List<Write> {
+    private fun nextInstance(template: Task, instance: Task): List<Write> {
         val rule = template.repeat ?: return emptyList()
-        // A reopened instance stands beside the next one its completion made:
-        // while another instance is open, nothing is created (entities.md 9).
-        // [closed] are the ones completed or deleted earlier in the same edit.
-        if (account.tasks.any { it.templateId == template.id && it.id != instance.id && it.id !in closed && it.status == Status.OPEN && !it.deleted }) {
+        // While another instance is open, nothing is created (entities.md
+        // 9.1). The new instance and its checklist items get [now] as their
+        // `createdAt`, the very string written as `completedAt`: reopening
+        // finds the next instance by it (9.2).
+        if (account.tasks.any { it.templateId == template.id && it.id != instance.id && it.status == Status.OPEN && !it.deleted }) {
             return emptyList()
         }
         // Completion counts from today; a schedule from the instance's own
@@ -134,48 +141,108 @@ class Actions(
             )
         }
 
-    /** Complete an open task, or reopen a completed or canceled one. */
-    fun toggleTask(taskId: String): List<Write> = toggleTask(taskId, emptySet())
-
     /**
-     * [toggleTask] for several tasks in one edit, in the order given. When
-     * they are all the open instances of one repeating task, the last one
-     * creates the next instance: the series goes on (entities.md 9).
+     * Complete an open task, or reopen a completed or canceled one.
+     * Completing an instance creates the next one; reopening it takes that
+     * one back when it is untouched (entities.md 9.1 and 9.2).
      */
-    fun toggleTasks(taskIds: List<String>): List<Write> {
-        val closed = HashSet<String>()
-        return taskIds.distinct().flatMap { id ->
-            val open = account.tasksById[id]?.status == Status.OPEN
-            toggleTask(id, closed).also { if (open) closed += id }
-        }
-    }
-
-    /** [deleteTask] for several tasks in one edit; see [toggleTasks]. */
-    fun deleteTasks(taskIds: List<String>): List<Write> {
-        val closed = HashSet<String>()
-        return taskIds.distinct().flatMap { id -> deleteTask(id, closed).also { closed += id } }
-    }
-
-    private fun toggleTask(taskId: String, closed: Set<String>): List<Write> {
+    fun toggleTask(taskId: String): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
         if (task.status != Status.OPEN) {
-            return listOf(update(EntityTypes.TASK, taskId, "status" to JsonPrimitive("open"), "completedAt" to JsonNull))
+            val writes = mutableListOf(update(EntityTypes.TASK, taskId, "status" to JsonPrimitive("open"), "completedAt" to JsonNull))
+            nextMadeBy(task)?.takeIf(::untouched)?.let { writes += update(EntityTypes.TASK, it.id, "deleted" to JsonPrimitive(true)) }
+            return writes
         }
+        return close(task, "completed")
+    }
+
+    /** Cancel an open task. Canceling an instance creates the next one, as completing does. */
+    fun cancelTask(taskId: String): List<Write> {
+        val task = account.tasksById[taskId] ?: return emptyList()
+        if (task.status != Status.OPEN) return emptyList()
+        return close(task, "canceled")
+    }
+
+    private fun close(task: Task, status: String): List<Write> {
         val writes = mutableListOf(
-            update(EntityTypes.TASK, taskId, "status" to JsonPrimitive("completed"), "completedAt" to JsonPrimitive(now)),
+            update(EntityTypes.TASK, task.id, "status" to JsonPrimitive(status), "completedAt" to JsonPrimitive(now)),
         )
-        templateOf(task)?.let { writes += nextInstance(it, task, closed) }
+        templateOf(task)?.let { writes += nextInstance(it, task) }
         return writes
     }
 
-    /** Delete a task. Deleting an open instance skips that occurrence. */
-    fun deleteTask(taskId: String): List<Write> = deleteTask(taskId, emptySet())
+    /**
+     * The next instance that the completion of [reopened] made: the instance
+     * of the same template whose `createdAt` is the `completedAt` of
+     * [reopened], compared as strings (entities.md 9.2).
+     */
+    private fun nextMadeBy(reopened: Task): Task? {
+        val templateId = reopened.templateId ?: return null
+        val completedAt = reopened.completedAt ?: return null
+        return account.tasks.firstOrNull {
+            it.templateId == templateId && !it.isTemplate && it.id != reopened.id && it.createdAt == completedAt
+        }
+    }
 
-    private fun deleteTask(taskId: String, closed: Set<String>): List<Write> {
+    /** All entries of a record's `fieldTs` are one timestamp: nothing was written since the change that created it. */
+    private fun writtenOnce(entityType: String, id: String): Boolean {
+        val stamps = fieldTs(entityType, id)?.values ?: return false
+        return stamps.isNotEmpty() && stamps.all { it == stamps.first() }
+    }
+
+    /** Open, not deleted, never written since it was created, and so is its checklist (entities.md 9.2). */
+    private fun untouched(next: Task): Boolean =
+        next.status == Status.OPEN && !next.deleted && writtenOnce(EntityTypes.TASK, next.id) &&
+            account.checklist.filter { it.taskId == next.id }.all {
+                it.createdAt == next.createdAt && writtenOnce(EntityTypes.CHECKLIST_ITEM, it.id)
+            }
+
+    /** Delete a task. Deleting an open instance skips that occurrence. */
+    fun deleteTask(taskId: String): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
         val writes = mutableListOf(update(EntityTypes.TASK, taskId, "deleted" to JsonPrimitive(true)))
-        if (task.status == Status.OPEN) templateOf(task)?.let { writes += nextInstance(it, task, closed) }
+        if (task.status == Status.OPEN) templateOf(task)?.let { writes += nextInstance(it, task) }
         return writes
+    }
+
+    /** [toggleTask] for several tasks in one go (entities.md 9.3). */
+    fun toggleTasks(taskIds: List<String>): List<Write> = each(taskIds) { toggleTask(it) }
+
+    /** [cancelTask] for several tasks in one go (entities.md 9.3). */
+    fun cancelTasks(taskIds: List<String>): List<Write> = each(taskIds) { cancelTask(it) }
+
+    /** [deleteTask] for several tasks in one go (entities.md 9.3). */
+    fun deleteTasks(taskIds: List<String>): List<Write> = each(taskIds) { deleteTask(it) }
+
+    /**
+     * One action for several tasks (entities.md 9.3): one after another in
+     * the order given, each against the account as the ones before left it,
+     * with the same [now]. A task listed twice is taken once; one that an
+     * earlier step deleted is left out; a record an earlier step wrote is
+     * no longer untouched.
+     */
+    private fun each(taskIds: List<String>, step: Actions.(String) -> List<Write>): List<Write> {
+        val all = ArrayList<Write>()
+        val written = HashSet<Pair<String, String>>()
+        val deleted = HashSet<String>()
+        var current = account
+        for (id in taskIds.distinct()) {
+            if (id in deleted) continue
+            val stamps = { type: String, entityId: String -> if ((type to entityId) in written) null else fieldTs(type, entityId) }
+            val writes = Actions(current, today, now, newId, stamps).step(id)
+            for (write in writes) {
+                when (write) {
+                    is Write.Create -> written += write.entityType to write.id
+                    is Write.Update -> {
+                        written += write.entityType to write.entityId
+                        if (write.entityType == EntityTypes.TASK && write.fields["deleted"] == JsonPrimitive(true)) deleted += write.entityId
+                    }
+                }
+            }
+            all += writes
+            current = current.after(writes)
+        }
+        return all
     }
 
     /** Any edit of task fields. Content fields of an open instance are mirrored to its template. */
@@ -470,4 +537,30 @@ class Actions(
         /** The fields an open instance shares with its template. */
         val MIRRORED_FIELDS: Set<String> = setOf("title", "notes", "daypart", "duration", "reminder", "tagIds")
     }
+}
+
+/** The account as [writes] leave it: the entities in place, new ones at the end. */
+internal fun Account.after(writes: List<Write>): Account {
+    if (writes.isEmpty()) return this
+    fun <T : Entity> merge(list: List<T>, type: String, make: (JsonObject) -> T): List<T> {
+        val mine = writes.filter { it.entityType == type }
+        if (mine.isEmpty()) return list
+        val fields = HashMap<String, MutableMap<String, JsonElement>>()
+        val created = ArrayList<T>()
+        for (write in mine) {
+            when (write) {
+                is Write.Create -> created += make(write.entity)
+                is Write.Update -> fields.getOrPut(write.entityId) { LinkedHashMap() }.putAll(write.fields)
+            }
+        }
+        return (list + created).map { entity -> fields[entity.id]?.let { make(JsonObject(entity.data + it)) } ?: entity }
+    }
+    return copy(
+        areas = merge(areas, EntityTypes.AREA, ::Area),
+        projects = merge(projects, EntityTypes.PROJECT, ::Project),
+        headings = merge(headings, EntityTypes.HEADING, ::Heading),
+        tasks = merge(tasks, EntityTypes.TASK, ::Task),
+        checklist = merge(checklist, EntityTypes.CHECKLIST_ITEM, ::ChecklistItem),
+        tags = merge(tags, EntityTypes.TAG, ::Tag),
+    )
 }

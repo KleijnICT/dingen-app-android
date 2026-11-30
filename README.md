@@ -4,10 +4,10 @@ A native Android client for [Dingen](https://github.com/KleijnICT/dingen-app), a
 self-hosted GTD task manager. It works with any Dingen server through the
 sync protocol and keeps a local replica, so it works offline.
 
-Status: version **1.0.0-beta.3**, at parity with the web app 1.0.0-beta.3
+Status: version **1.0.0-beta.4**, at parity with the web app 1.0.0-beta.4
 for everything that applies to a phone (the Android column of `PARITY.md`
 in `dingen-app-linux`). The core passes the conformance test set,
-**version 3** (sync protocol 4). Where the spec is silent, `SPEC-GAPS.md`
+**version 4** (sync protocol 4). Where the spec is silent, `SPEC-GAPS.md`
 says what this client does.
 
 ## Installing
@@ -113,8 +113,8 @@ and back, so fields and entity types from a newer server survive.
 ## Conformance
 
 `spec/conformance/` is a copy of the test set in the main repository. This
-client passes **version 3** of it: every case of every suite in
-`manifest.json` (620 cases in 17 suites), run by
+client passes **version 4** of it: every case of every suite in
+`manifest.json` (647 cases in 17 suites), run by
 `core/src/test/kotlin/app/dingen/core/ConformanceTest.kt`.
 
 To take over a newer test set:

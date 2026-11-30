@@ -153,20 +153,14 @@ is said below each entry.
 27. **Being told an agent assigned a task** (PARITY B4.6) needs the server
     to say who made a change; pull answers carry no author (gap 3), so this
     client cannot notify it.
-28. **All open instances of a repeating task at once** [entities.md 9].
-    The spec says nothing is created while another instance of the template
-    is open, and that the series goes on from the instance completed or
-    deleted last. For one edit that completes or deletes several tasks (a
-    selection) it does not say what "another open instance" is. This client
-    takes the tasks in the order given and does not count the ones already
-    closed in the same edit, so the last one creates the next instance:
-    - two open instances, both completed (or both deleted) in one edit:
-      one next instance;
-    - three open instances, two of them completed or deleted in one edit:
-      no next instance (the third is still open);
-    - one open instance completed, checked again, completed ...: one next
-      instance, however often.
-    Without this, selecting every open instance and deleting or completing
-    them ends the series silently, with the template still there. The web
-    app deletes a selection against one snapshot (`useTaskList.ts`), so it
-    has that outcome.
+28. **Several tasks in one go** [entities.md 9.3, settled by conformance
+    version 4]: taken one after another, each against the replica as the
+    ones before left it. The spec asks for the order of the list on screen;
+    this client passes a selection in the order the tasks were selected,
+    since the selection outlives the page it was made on. The outcome
+    differs only in which instance makes the next one, and when a completed
+    instance and its untouched next one are selected together (the one
+    taken first decides).
+29. **Canceling a task** [entities.md 9.1]: the core has `cancelTask` and
+    `cancelTasks` (pinned by the conformance set); the app has no control
+    to cancel a task yet, as before.

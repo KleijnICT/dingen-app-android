@@ -1,13 +1,27 @@
 # Changelog
 
-The version follows the main app: Dingen for Android 1.0.0-beta.3 is at
-parity with Dingen 1.0.0-beta.3.
+The version follows the main app: Dingen for Android 1.0.0-beta.4 is at
+parity with Dingen 1.0.0-beta.4.
 
-## Unreleased
+## 1.0.0-beta.4
 
-- Repeating tasks: completing or deleting every open instance of one
-  repeating task at once (a selection) now makes the next instance, so the
-  series goes on. It made none, since the others counted as still open.
+Undoing a check-off of a repeating task takes back the next one. A
+pre-release. It works with any Dingen server from 1.0.0-beta.1 (sync
+protocol 4).
+
+- Repeating tasks: checking off an instance and undoing that (within the 4
+  seconds, or later from the Logbook) now also removes the next instance
+  that the check-off made, as long as nothing was changed on it. Check off,
+  undo, check off again leaves one next instance, not two. A next instance
+  you already changed (title, date, a tick in its checklist, anything)
+  stays, and the reopened one stands beside it.
+- Completing or deleting every open instance of one repeating task at once
+  (a selection) now makes the next instance, so the series goes on. It made
+  none, since the others counted as still open.
+- An account that already has two open instances of one repeating task (from
+  before this version) is not repaired by itself: check off or delete one of
+  them; no new one appears while the other is open.
+- The core passes conformance set version 4 (`spec/entities.md` 9.1 to 9.3).
 
 ## 1.0.0-beta.3
 

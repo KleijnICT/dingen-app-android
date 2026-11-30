@@ -71,7 +71,7 @@ class ConformanceTest {
     }
 
     companion object {
-        const val SUPPORTED_VERSION = 3
+        const val SUPPORTED_VERSION = 4
 
         /** Returns null when the case passes, else what went wrong. */
         private typealias Runner = (op: String, input: JsonObject, expected: JsonElement?) -> String?
@@ -456,12 +456,18 @@ class ConformanceTest {
         private fun runAction(input: JsonObject, expected: JsonElement?): String? {
             // New ids are named $1, $2, ... in the order the entities are created.
             var created = 0
-            val actions = Actions(account(input), input.string("today")!!, input.string("now")!!) { "$" + (++created) }
+            val stamps = input.obj("fieldTs")
+            val actions = Actions(account(input), input.string("today")!!, input.string("now")!!, { "$" + (++created) }) { _, id -> stamps?.obj(id) }
             val action = input.obj("action")!!
             val taskId = action.string("taskId") ?: ""
+            fun taskIds() = action.array("taskIds")!!.map { it.asStringOrNull()!! }
             val writes: List<Write> = when (action.string("kind")) {
                 "toggleTask" -> actions.toggleTask(taskId)
                 "deleteTask" -> actions.deleteTask(taskId)
+                "toggleTasks" -> actions.toggleTasks(taskIds())
+                "cancelTask" -> actions.cancelTask(taskId)
+                "cancelTasks" -> actions.cancelTasks(taskIds())
+                "deleteTasks" -> actions.deleteTasks(taskIds())
                 "changeTask" -> actions.changeTask(taskId, action.obj("fields")!!)
                 "moveTask" -> {
                     val target = action.obj("target")!!

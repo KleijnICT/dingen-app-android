@@ -191,8 +191,8 @@ class Repository(private val context: Context) {
     private var pendingSync: Job? = null
 
     /** What an edit is computed from: the replica now, the user's date and the moment. */
-    class EditContext(val account: Account, val today: String, val now: String) {
-        val actions: Actions by lazy { Actions(account, today, now) }
+    class EditContext(val account: Account, val today: String, val now: String, private val fieldTs: (String, String) -> kotlinx.serialization.json.JsonObject? = { _, _ -> null }) {
+        val actions: Actions by lazy { Actions(account, today, now, fieldTs = fieldTs) }
         val edits: Edits by lazy { Edits(account, today, now) }
     }
 
@@ -207,7 +207,7 @@ class Repository(private val context: Context) {
         val syncEngine = engine ?: return emptyList()
         val writes = synchronized(writeLock) {
             val current = _snapshot.value
-            val context = EditContext(current.account, LocalDate.now().toString(), Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString())
+            val context = EditContext(current.account, LocalDate.now().toString(), Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString(), syncEngine::fieldTs)
             val writes = build(context)
             if (writes.isEmpty()) return emptyList()
             syncEngine.apply(writes)
