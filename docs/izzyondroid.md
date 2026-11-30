@@ -1,5 +1,12 @@
 # Asking for inclusion in IzzyOnDroid
 
+> **No request has been made, on purpose** (decided by the maintainer on
+> 30 November 2026). IzzyOnDroid's inclusion policy rejects apps that are
+> fully or in part made with generative AI tools, and this app was written
+> with an AI coding assistant. Obtainium is the recommended way to install
+> and update the app (README, "With Obtainium"). The rest of this file is
+> kept as a record, in case their policy changes.
+
 [IzzyOnDroid](https://apt.izzysoft.de/fdroid/) is an F-Droid repository that
 takes the APKs developers publish themselves (here: the GitHub releases) and
 offers them through F-Droid clients. Nothing is uploaded: after inclusion
@@ -26,7 +33,8 @@ allowed (documentation may contain it).
 
 This app was written with an AI coding assistant; the commits say so
 (`Co-Authored-By`). **As the policy stands, a request will most likely be
-refused, and it must not hide this.** The choices:
+refused, and it must not hide this.** The choices were these; the first was
+taken:
 
 1. Do not ask, and point people to Obtainium (README, "With Obtainium"),
    which needs nobody's approval. This is what the README does now.

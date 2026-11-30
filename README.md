@@ -13,8 +13,9 @@ can.
 > in here with its address. There is no public hosted service yet; Dingen's
 > own server is by invitation only.
 
-Install it from the [releases page](#installing) or with
-[Obtainium](#with-obtainium). It needs Android 8.0 or newer.
+Install it with [Obtainium](#with-obtainium-recommended), which also keeps
+it up to date, or from the [releases page](#from-the-releases-page). It
+needs Android 8.0 or newer.
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="Today">
@@ -31,6 +32,22 @@ set, **version 4** (sync protocol 4). Where the spec is silent,
 
 ## Installing
 
+### With Obtainium (recommended)
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs the app from
+the releases here and tells you when there is a new one. The app is not in
+a store, so this is the way to get updates without looking for them:
+
+1. In Obtainium choose **Add app**.
+2. As the app source URL give
+   `https://github.com/KleijnICT/dingen-app-android`.
+3. Turn on **Include prereleases**: while Dingen is a beta, every release
+   is a pre-release, and without this Obtainium finds none.
+4. Choose **Add**, then **Install**.
+
+Every release has exactly one APK, named `dingen-android-<version>.apk`, so
+no APK filter is needed.
+
 ### From the releases page
 
 Download `dingen-android-<version>.apk` from the
@@ -45,21 +62,6 @@ To check a download, compare it with the `.sha256` file beside it
 signing certificate is
 `06:CC:B3:86:53:44:D8:F2:89:71:94:0E:8C:F9:DC:83:00:2E:9D:91:1E:47:2D:2D:E2:49:7D:A7:D7:00:E6:90`
 (`apksigner verify --print-certs`).
-
-### With Obtainium
-
-[Obtainium](https://github.com/ImranR98/Obtainium) installs the app from
-the releases here and tells you when there is a new one:
-
-1. In Obtainium choose **Add app**.
-2. As the app source URL give
-   `https://github.com/KleijnICT/dingen-app-android`.
-3. Turn on **Include prereleases**: while Dingen is a beta, every release
-   is a pre-release, and without this Obtainium finds none.
-4. Choose **Add**, then **Install**.
-
-Every release has exactly one APK, named `dingen-android-<version>.apk`, so
-no APK filter is needed.
 
 ### Signing in
 
@@ -191,16 +193,16 @@ into `main`, raise `versionName` and `versionCode` and add the version to
 
 `versionCode` is the number of the release: it goes up by exactly one with
 every release (1.0.0-beta.3 is 3, 1.0.0-beta.4 is 4, 1.0.0-beta.5 is 5, and
-so on, also after 1.0.0), and never follows a date. Android, Obtainium and
-IzzyOnDroid update only to a higher number, and the store changelogs are
+so on, also after 1.0.0), and never follows a date. Android and Obtainium
+update only to a higher number, and the changelogs for app catalogues are
 named after it (`fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`,
 at most 500 bytes, plain text). The release run fails when `versionCode` is
 not higher than that of the last release, or when the English changelog for
 it is missing.
 
 `fastlane/metadata/android/` holds the texts and screenshots for app
-catalogues (`en-US` and `nl-NL`); `docs/izzyondroid.md` says how to ask for
-inclusion in IzzyOnDroid.
+catalogues (`en-US` and `nl-NL`). The app is in no catalogue: no request
+was made to IzzyOnDroid, on purpose (`docs/izzyondroid.md` says why).
 
 The key is in the repository's secrets (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`);

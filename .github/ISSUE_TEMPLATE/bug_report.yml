@@ -48,8 +48,7 @@ body:
     attributes:
       label: Installed from
       options:
-        - GitHub release (APK)
         - Obtainium
-        - IzzyOnDroid
+        - GitHub release (APK)
         - Built from source
         - Other
