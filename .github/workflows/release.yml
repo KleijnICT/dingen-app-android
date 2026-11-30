@@ -1,0 +1,91 @@
+name: Release
+
+# Every push to main is a release. The version comes from
+# app/build.gradle.kts; the run fails if that version was already released,
+# so bump it (versionName and versionCode) on develop first.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -1)
+          [ -n "$version" ] || { echo "::error::No versionName found in app/build.gradle.kts."; exit 1; }
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "::error::v$version is already released. Bump versionName and versionCode in app/build.gradle.kts and add it to CHANGELOG.md on develop."
+            exit 1
+          fi
+          grep -q "^## $version" CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    runs-on: ubuntu-latest
+    needs: version
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      # The SHA-256 of the release certificate. Every release is signed with
+      # the same key, or Android refuses the update.
+      CERT_SHA256: 06ccb3865344d8f28971940e8cf9dc83002e9d911e472d2de2497da7d700e690
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test
+        run: ./gradlew test --stacktrace
+
+      - name: Build the signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DINGEN_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          DINGEN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DINGEN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DINGEN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::The secret ANDROID_KEYSTORE_BASE64 is not set."; exit 1; }
+          (umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$DINGEN_KEYSTORE_FILE")
+          ./gradlew :app:assembleRelease --stacktrace
+          rm -f "$DINGEN_KEYSTORE_FILE"
+
+      - name: Check the signature
+        run: |
+          apk="dingen-android-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -qi "certificate SHA-256 digest: $CERT_SHA256" certs.txt || { echo "::error::The APK is not signed with the release key."; exit 1; }
+          sha256sum "$apk" > "$apk.sha256"
+          cat "$apk.sha256"
+
+      - name: Tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Release notes: the CHANGELOG section for this version.
+          awk -v v="## $VERSION" '$0 ~ "^## " { if (found) exit; if (index($0, v) == 1) { found = 1; next } } found' CHANGELOG.md > notes.md
+          flags=""
+          case "$VERSION" in *-*) flags="--prerelease" ;; esac
+          gh release create "v$VERSION" "dingen-android-$VERSION.apk" "dingen-android-$VERSION.apk.sha256" \
+            --target "$GITHUB_SHA" --title "Dingen for Android $VERSION" --notes-file notes.md $flags

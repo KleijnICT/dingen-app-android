@@ -10,6 +10,24 @@ in `dingen-app-linux`). The core passes the conformance test set,
 **version 3** (sync protocol 4). Where the spec is silent, `SPEC-GAPS.md`
 says what this client does.
 
+## Installing
+
+Download `dingen-android-<version>.apk` from the
+[releases](https://github.com/KleijnICT/dingen-app-android/releases) on your
+phone and open it; Android asks once to allow installing apps from your
+browser or file manager. It needs Android 8.0 or newer. The app is not in a
+store, so an update is the same: download the newer APK and open it. Your
+data stays, since every release is signed with the same key.
+
+To check a download, compare it with the `.sha256` file beside it
+(`sha256sum -c dingen-android-<version>.apk.sha256`). The SHA-256 of the
+signing certificate is
+`06:CC:B3:86:53:44:D8:F2:89:71:94:0E:8C:F9:DC:83:00:2E:9D:91:1E:47:2D:2D:E2:49:7D:A7:D7:00:E6:90`
+(`apksigner verify --print-certs`).
+
+Then sign in at `https://doe.dingen.app` or choose "Self-hosted" and give
+the address of your own Dingen server.
+
 ## Technology
 
 Kotlin with Jetpack Compose.
@@ -119,6 +137,21 @@ it.
 ./gradlew :app:assembleDebug # the debug APK: app/build/outputs/apk/debug/app-debug.apk
 dev/gw test :app:lintDebug   # the same with 2 workers and a 1.5 GB heap
 ```
+
+### Releases
+
+Every push to `main` is a release (`.github/workflows/release.yml`): it
+tests, builds the release APK signed with the release key, tags
+`v<version>` and makes a GitHub release with the APK and its SHA-256. The
+version is `versionName` in `app/build.gradle.kts`. Before merging `develop`
+into `main`, raise `versionName` and `versionCode` and add the version to
+`CHANGELOG.md`; the run fails when the tag exists or the entry is missing.
+
+The key is in the repository's secrets (`ANDROID_KEYSTORE_BASE64`,
+`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`);
+the build reads it from `DINGEN_KEYSTORE_FILE`, `DINGEN_KEYSTORE_PASSWORD`,
+`DINGEN_KEY_ALIAS` and `DINGEN_KEY_PASSWORD`. Without those,
+`./gradlew :app:assembleRelease` leaves an unsigned APK.
 
 ### Integration test against a server
 

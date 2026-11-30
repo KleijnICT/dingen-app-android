@@ -17,9 +17,25 @@ android {
         versionName = "1.0.0-beta.3"
     }
 
+    // The release key comes from the environment (the release workflow sets
+    // it from the repository's secrets). Without it a release build is left
+    // unsigned, so building needs no secrets.
+    val releaseKeystore = System.getenv("DINGEN_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("DINGEN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DINGEN_KEY_ALIAS")
+                keyPassword = System.getenv("DINGEN_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
