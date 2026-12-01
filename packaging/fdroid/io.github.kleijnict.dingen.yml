@@ -1,0 +1,29 @@
+Categories:
+  - Task
+License: GPL-3.0-only
+AuthorName: Kleijn ICT
+WebSite: https://dingen.app
+SourceCode: https://github.com/KleijnICT/dingen-app-android
+IssueTracker: https://github.com/KleijnICT/dingen-app-android/issues
+Changelog: https://github.com/KleijnICT/dingen-app-android/blob/HEAD/CHANGELOG.md
+
+AutoName: Dingen
+
+RepoType: git
+Repo: https://github.com/KleijnICT/dingen-app-android.git
+Binaries: https://github.com/KleijnICT/dingen-app-android/releases/download/v%v/dingen-android-%v.apk
+
+Builds:
+  - versionName: 1.0.0-beta.5
+    versionCode: 5
+    commit: 6779af2f29362cd36864afd5a67d9e63c6ae2f70
+    subdir: app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: 06ccb3865344d8f28971940e8cf9dc83002e9d911e472d2de2497da7d700e690
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0-beta.5
+CurrentVersionCode: 5

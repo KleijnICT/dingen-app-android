@@ -205,6 +205,9 @@ it is missing.
 `fastlane/metadata/android/` holds the texts and screenshots for app
 catalogues (`en-US` and `nl-NL`). The app is in no catalogue: no request
 was made to IzzyOnDroid, on purpose (`docs/izzyondroid.md` says why).
+`packaging/fdroid/` holds the metadata file for F-Droid and what was checked
+for it; nothing has been submitted there either. The release build is
+reproducible: built from the tag it is identical to the released APK.
 
 The key is in the repository's secrets (`ANDROID_KEYSTORE_BASE64`,
 `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`);
