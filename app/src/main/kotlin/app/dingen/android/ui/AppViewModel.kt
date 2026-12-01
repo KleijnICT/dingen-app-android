@@ -18,10 +18,10 @@ data class SignInState(
     val error: SignInError? = null,
     /** An error code of api.md section 7 from registering or "forgot password". */
     val code: String? = null,
-    /** "Forgot password" was sent. */
+    /** "Forgot password" or "Request an invitation" was sent. */
     val sent: Boolean = false,
 ) {
-    enum class Step { PASSWORD, CODE, REGISTER, FORGOT }
+    enum class Step { PASSWORD, CODE, REGISTER, FORGOT, REQUEST }
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -99,6 +99,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _signIn.value = _signIn.value.copy(busy = true, code = null)
         viewModelScope.launch {
             val code = repository.forgotPassword(selfHosted, address, email, language)
+            _signIn.value = _signIn.value.copy(busy = false, code = code, sent = code == null)
+        }
+    }
+
+    fun startRequest() {
+        _signIn.value = SignInState(step = SignInState.Step.REQUEST)
+    }
+
+    fun requestInvitation(selfHosted: Boolean, address: String, email: String, name: String, message: String) {
+        if (_signIn.value.busy) return
+        _signIn.value = _signIn.value.copy(busy = true, code = null)
+        viewModelScope.launch {
+            val code = repository.requestInvitation(selfHosted, address, email, name, message)
             _signIn.value = _signIn.value.copy(busy = false, code = code, sent = code == null)
         }
     }

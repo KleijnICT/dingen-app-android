@@ -98,7 +98,8 @@ Everything of the web app that applies to a phone:
 - Sign-in at your own (self-hosted) server, or at Dingen's own server by
   invitation;
   two-step verification; registering (with an invitation), "Forgot
-  password?" and demo accounts.
+  password?", "Request an invitation" where the server takes requests, and
+  demo accounts.
 - Offline use with a local replica and sync; English and Dutch; light and
   dark.
 - Inbox, Today (in dayparts, with estimated times, "New in Today", My order

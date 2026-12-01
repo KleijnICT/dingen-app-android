@@ -611,4 +611,24 @@
     <string name="onboarding_continue">Verder zonder</string>
     <string name="onboarding_later_hint">Je kunt dit later toestaan in Instellingen → Algemeen.</string>
     <string name="onboarding_open">Toestemmingen voor herinneringen…</string>
+
+    <!-- Requesting an invitation (api.md 5.5); the words are those of the web app -->
+    <string name="request_link">Vraag een uitnodiging aan</string>
+    <string name="request_intro">Op deze server kom je alleen met een uitnodiging. Vraag er een aan bij de beheerder; nodigt die je uit, dan krijg je een link per e-mail.</string>
+    <string name="request_email">E-mailadres</string>
+    <string name="request_name">Naam (optioneel)</string>
+    <string name="request_message">Bericht (optioneel)</string>
+    <string name="request_send">Verstuur verzoek</string>
+    <string name="request_sent">Je verzoek is onderweg naar de beheerder van deze server. Nodigt die je uit, dan krijg je een link op %1$s.</string>
+    <string name="request_limited">Te veel verzoeken. Probeer het over een uur opnieuw.</string>
+    <string name="request_unavailable">Deze server neemt geen verzoeken om een uitnodiging aan.</string>
+    <string name="request_failed">Het verzoek kon niet worden verstuurd. Probeer het later opnieuw.</string>
+    <string name="request_invalid">Controleer het e-mailadres.</string>
+    <string name="admin_requests_label">Mail verzoeken om een uitnodiging naar</string>
+    <string name="admin_requests_save">Opslaan</string>
+    <string name="admin_requests_help">Staat hier een adres, dan biedt het inlogscherm ‘Vraag een uitnodiging aan’. Een verzoek wordt naar dit adres gemaild en niet op de server bewaard. Laat het leeg om dit uit te zetten.</string>
+    <string name="admin_requests_on">Verzoeken worden gemaild naar %1$s.</string>
+    <string name="admin_requests_off">Het inlogscherm biedt ‘Vraag een uitnodiging aan’ niet meer.</string>
+    <string name="admin_requests_no_mail">E-mail is op deze server niet ingesteld, dus het inlogscherm biedt dit nog niet.</string>
+    <string name="admin_requests_invalid">Dat is geen e-mailadres.</string>
 </resources>

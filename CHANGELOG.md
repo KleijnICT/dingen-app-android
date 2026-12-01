@@ -12,6 +12,10 @@ server. A pre-release. It works with any Dingen server from 1.0.0-beta.1
   line that Dingen needs a server that you, or someone you know, run, and a
   link to how to run one. "Dingen's own server, by invitation" is the second
   choice. If you signed in before, your choice and address are kept.
+- "Request an invitation" on the sign-in screen, when the chosen server
+  takes requests (a server from 1.0.0-beta.5): your email address, a name
+  and a few words go to its administrator by mail. In Administration, with
+  the invitations, the administrator sets the address the requests go to.
 - The README says first that the app is a client and how to get a server,
   and how to install with Obtainium.
 - Texts, an icon and screenshots for app catalogues

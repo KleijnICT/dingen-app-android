@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.dingen.android.data.InvitationRequest
 import app.dingen.android.data.Invites
 import app.dingen.android.data.Repository
 import app.dingen.android.R
@@ -212,6 +213,8 @@ fun AdminSettings(repository: Repository, snapshot: Snapshot) {
                 secret = inviteTitle to Invites.linkFor(session?.serverUrl ?: "", token)
             }
         }, modifier = Modifier.padding(horizontal = Space.s2).testTag("invite-new")) { Text(stringResource(R.string.admin_invite_new)) }
+        // Where requests for an invitation go (api.md 5.5); only with invitations.
+        if (mode == "invite") InvitationRequests(repository, mailConfigured = mail?.boolean("configured"))
 
         // --- Back-ups ---
         SectionHeading(stringResource(R.string.admin_backups))
@@ -361,6 +364,85 @@ fun AdminSettings(repository: Repository, snapshot: Snapshot) {
         )
     }
     secret?.let { (title, value) -> SecretDialog(title, value) { secret = null } }
+}
+
+/**
+ * The address requests for an invitation are mailed to (the sign-in screen's
+ * "Request an invitation"). Empty is off. [mailConfigured] null: not known yet.
+ * Nothing is shown on a server that does not have this yet.
+ */
+@Composable
+private fun InvitationRequests(repository: Repository, mailConfigured: Boolean?) {
+    val scope = rememberCoroutineScope()
+    val colors = DingenTheme.colors
+    val language = currentLocale().language
+    var loaded by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf<String?>(null) }
+    var address by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val result = repository.call("GET", "/api/admin/invitation-request")
+        if (result is ApiResult.Ok) {
+            saved = result.value.string("address")
+            address = saved ?: ""
+            loaded = true
+        }
+    }
+    if (!loaded) return
+
+    val on = stringResource(R.string.admin_requests_on)
+    val off = stringResource(R.string.admin_requests_off)
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.rowX, vertical = Space.s2)) {
+        OutlinedTextField(
+            value = address,
+            onValueChange = { address = it.take(InvitationRequest.EMAIL_MAX) },
+            label = { Text(stringResource(R.string.admin_requests_label)) },
+            singleLine = true,
+            enabled = !busy,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+                capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+            ),
+            modifier = Modifier.fillMaxWidth().testTag("requests-address"),
+        )
+        Text(stringResource(R.string.admin_requests_help), style = Type.xs, color = colors.muted, modifier = Modifier.padding(top = Space.s1))
+        if (mailConfigured == false) {
+            Text(stringResource(R.string.admin_requests_no_mail), style = Type.xs, color = colors.muted, modifier = Modifier.padding(top = Space.s1))
+        }
+        TextButton(
+            enabled = !busy && address.trim() != (saved ?: ""),
+            onClick = {
+                busy = true
+                error = null
+                notice = null
+                scope.launch {
+                    val result = repository.call("PUT", "/api/admin/invitation-request", InvitationRequest.adminBody(address, language))
+                    if (result is ApiResult.Ok) {
+                        saved = result.value.string("address")
+                        address = saved ?: ""
+                        notice = saved?.let { on.format(it) } ?: off
+                    } else {
+                        error = errorCode(result)
+                    }
+                    busy = false
+                }
+            },
+            modifier = Modifier.testTag("requests-save"),
+        ) { Text(stringResource(R.string.admin_requests_save)) }
+        error?.let {
+            Text(
+                if (it == "invalid_body") stringResource(R.string.admin_requests_invalid) else adminErrorText(it),
+                style = Type.sm,
+                color = colors.red,
+                modifier = Modifier.testTag("requests-error"),
+            )
+        }
+        notice?.let { Text(it, style = Type.sm, color = colors.muted, modifier = Modifier.testTag("requests-notice")) }
+    }
 }
 
 @Composable

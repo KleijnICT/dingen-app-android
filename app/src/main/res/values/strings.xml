@@ -611,4 +611,24 @@
     <string name="onboarding_continue">Continue without</string>
     <string name="onboarding_later_hint">You can allow these later in Settings → General.</string>
     <string name="onboarding_open">Permissions for reminders…</string>
+
+    <!-- Requesting an invitation (api.md 5.5); the words are those of the web app -->
+    <string name="request_link">Request an invitation</string>
+    <string name="request_intro">This server is by invitation only. Ask its administrator for an invitation; if they invite you, you get a link by email.</string>
+    <string name="request_email">Email address</string>
+    <string name="request_name">Name (optional)</string>
+    <string name="request_message">Message (optional)</string>
+    <string name="request_send">Send request</string>
+    <string name="request_sent">Your request is on its way to the administrator of this server. If they invite you, you get a link at %1$s.</string>
+    <string name="request_limited">Too many requests. Try again in an hour.</string>
+    <string name="request_unavailable">This server does not take requests for an invitation.</string>
+    <string name="request_failed">The request could not be sent. Try again later.</string>
+    <string name="request_invalid">Check the email address.</string>
+    <string name="admin_requests_label">Email invitation requests to</string>
+    <string name="admin_requests_save">Save</string>
+    <string name="admin_requests_help">With an address here, the sign-in screen offers “Request an invitation”. A request is emailed to this address and not kept on the server. Leave it empty to turn this off.</string>
+    <string name="admin_requests_on">Requests are emailed to %1$s.</string>
+    <string name="admin_requests_off">The sign-in screen no longer offers “Request an invitation”.</string>
+    <string name="admin_requests_no_mail">Email is not set up on this server, so the sign-in screen does not offer this yet.</string>
+    <string name="admin_requests_invalid">That is not an email address.</string>
 </resources>

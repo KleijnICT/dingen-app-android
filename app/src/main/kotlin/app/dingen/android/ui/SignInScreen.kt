@@ -42,6 +42,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.dingen.android.R
+import app.dingen.android.data.InvitationRequest
+import app.dingen.android.data.Repository.ServerOffer
 import app.dingen.android.data.SignInDefaults
 import app.dingen.android.data.SignInError
 import app.dingen.android.ui.theme.DingenTheme
@@ -84,7 +86,9 @@ fun SignInScreen(
     onStartForgot: () -> Unit = {},
     onRegister: (selfHosted: Boolean, address: String, email: String, password: String, invite: String) -> Unit = { _, _, _, _, _ -> },
     onForgot: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
-    loadDemo: suspend (selfHosted: Boolean, address: String) -> List<app.dingen.android.data.Repository.DemoAccount> = { _, _ -> emptyList() },
+    loadOffer: suspend (selfHosted: Boolean, address: String) -> ServerOffer = { _, _ -> ServerOffer() },
+    onStartRequest: () -> Unit = {},
+    onRequest: (selfHosted: Boolean, address: String, email: String, name: String, message: String) -> Unit = { _, _, _, _, _ -> },
     onDemo: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
 ) {
     var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
@@ -94,7 +98,24 @@ fun SignInScreen(
     // Never saved: the password and the code do not outlive the screen.
     var password by androidx.compose.runtime.remember { mutableStateOf("") }
     var code by androidx.compose.runtime.remember(state.step) { mutableStateOf("") }
+    // "Request an invitation": who asks, and a few words for the administrator.
+    var name by rememberSaveable { mutableStateOf("") }
+    var message by rememberSaveable { mutableStateOf("") }
     val colors = DingenTheme.colors
+
+    // What the chosen server offers: demo accounts (api.md 5.3) and asking for
+    // an invitation (api.md 5.5). A self-hosted server is asked only once its
+    // address is there, and a little after the last keystroke. It is asked
+    // again on every step, so coming back from a refused request shows what
+    // the server offers now.
+    var offer by androidx.compose.runtime.remember { mutableStateOf(ServerOffer()) }
+    androidx.compose.runtime.LaunchedEffect(selfHosted, server, state.step) {
+        offer = ServerOffer()
+        if (selfHosted && server.isBlank()) return@LaunchedEffect
+        if (selfHosted) kotlinx.coroutines.delay(600)
+        offer = loadOffer(selfHosted, server)
+    }
+    val demo = offer.demo
 
     Column(
         modifier = Modifier
@@ -109,7 +130,23 @@ fun SignInScreen(
             Text(stringResource(R.string.app_name), style = Type.xl, color = colors.fg)
             Spacer(Modifier.height(Space.s1))
             val step = state.step
-            if (step == SignInState.Step.PASSWORD || step == SignInState.Step.REGISTER || step == SignInState.Step.FORGOT) {
+            if (step == SignInState.Step.REQUEST) {
+                RequestInvitation(
+                    state = state,
+                    email = email,
+                    onEmail = { email = it.take(InvitationRequest.EMAIL_MAX) },
+                    name = name,
+                    onName = { name = InvitationRequest.nameInput(it) },
+                    message = message,
+                    onMessage = { message = it.take(InvitationRequest.MESSAGE_MAX) },
+                    onSend = { onRequest(selfHosted, server, email, name, message) },
+                    onBack = {
+                        name = ""
+                        message = ""
+                        onBackToPassword()
+                    },
+                )
+            } else if (step == SignInState.Step.PASSWORD || step == SignInState.Step.REGISTER || step == SignInState.Step.FORGOT) {
                 Text(
                     stringResource(if (sessionEnded) R.string.sign_in_again else R.string.sign_in_intro),
                     style = Type.sm,
@@ -247,14 +284,6 @@ fun SignInScreen(
                 }
                 Spacer(Modifier.height(Space.s2))
                 // A demo server offers its accounts (api.md 5.3).
-                var demo by androidx.compose.runtime.remember { mutableStateOf<List<app.dingen.android.data.Repository.DemoAccount>>(emptyList()) }
-                androidx.compose.runtime.LaunchedEffect(selfHosted, server) {
-                    // Only a self-hosted address is asked: the hosted service is no demo server.
-                    demo = emptyList()
-                    if (!selfHosted || server.isBlank()) return@LaunchedEffect
-                    kotlinx.coroutines.delay(600)
-                    demo = loadDemo(selfHosted, server)
-                }
                 if (step == SignInState.Step.PASSWORD && demo.isNotEmpty()) {
                     Text(stringResource(R.string.demo_title), style = Type.section, color = colors.fg)
                     Text(stringResource(R.string.demo_resets), style = Type.xs, color = colors.muted)
@@ -267,6 +296,12 @@ fun SignInScreen(
                 if (step == SignInState.Step.PASSWORD) {
                     TextButton(onClick = onStartForgot, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-forgot")) {
                         Text(stringResource(R.string.forgot_link), style = Type.sm, color = colors.muted)
+                    }
+                    // Only when the chosen server says it takes requests (api.md 5.5).
+                    if (offer.invitationRequest) {
+                        TextButton(onClick = onStartRequest, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-request")) {
+                            Text(stringResource(R.string.request_link), style = Type.sm, color = colors.muted)
+                        }
                     }
                     TextButton(onClick = onStartRegister, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-register")) {
                         Text(stringResource(R.string.register_link), style = Type.sm, color = colors.muted)
@@ -315,7 +350,86 @@ fun SignInScreen(
     }
 }
 
-/** Words for the codes of registering and "forgot password" (api.md 5.1, 5.2). */
+/**
+ * "Request an invitation" (api.md 5.5): the address, a name and a few words
+ * for the administrator. Once the server took it, only one confirmation that
+ * promises nothing is left, and the way back to signing in.
+ */
+@Composable
+private fun RequestInvitation(
+    state: SignInState,
+    email: String,
+    onEmail: (String) -> Unit,
+    name: String,
+    onName: (String) -> Unit,
+    message: String,
+    onMessage: (String) -> Unit,
+    onSend: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val colors = DingenTheme.colors
+    Column(Modifier.fillMaxWidth()) {
+        if (state.sent) {
+            Text(
+                stringResource(R.string.request_sent, email.trim()),
+                style = Type.sm,
+                color = colors.fg,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("request-sent"),
+            )
+        } else {
+            Text(stringResource(R.string.request_intro), style = Type.sm, color = colors.muted)
+            Spacer(Modifier.height(Space.s4))
+            OutlinedTextField(
+                value = email,
+                onValueChange = onEmail,
+                label = { Text(stringResource(R.string.request_email)) },
+                singleLine = true,
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Next,
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("email"),
+            )
+            Spacer(Modifier.height(Space.s3))
+            OutlinedTextField(
+                value = name,
+                onValueChange = onName,
+                label = { Text(stringResource(R.string.request_name)) },
+                singleLine = true,
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().testTag("request-name"),
+            )
+            Spacer(Modifier.height(Space.s3))
+            OutlinedTextField(
+                value = message,
+                onValueChange = onMessage,
+                label = { Text(stringResource(R.string.request_message)) },
+                minLines = 4,
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().testTag("request-message"),
+            )
+            if (state.code != null) {
+                Spacer(Modifier.height(Space.s3))
+                Text(authErrorText(state.code), style = Type.sm, color = colors.red, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("request-error"))
+            }
+            Spacer(Modifier.height(Space.s5))
+            Button(onClick = onSend, enabled = !state.busy && email.isNotBlank(), modifier = Modifier.fillMaxWidth().testTag("submit")) {
+                Text(stringResource(R.string.request_send))
+            }
+        }
+        Spacer(Modifier.height(Space.s2))
+        TextButton(onClick = onBack, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-sign-in")) {
+            Text(stringResource(R.string.two_step_back))
+        }
+    }
+}
+
+/** Words for the codes of registering, "forgot password" and "request an invitation" (api.md 5.1, 5.2, 5.5). */
 @Composable
 private fun authErrorText(code: String): String = stringResource(
     when (code) {
@@ -328,6 +442,10 @@ private fun authErrorText(code: String): String = stringResource(
         "invite_revoked" -> R.string.register_invite_revoked
         "invalid_body" -> R.string.error_invalid_input
         "mail_not_configured", "public_url_not_set" -> R.string.forgot_unavailable
+        InvitationRequest.LIMITED -> R.string.request_limited
+        InvitationRequest.UNAVAILABLE -> R.string.request_unavailable
+        InvitationRequest.FAILED -> R.string.request_failed
+        InvitationRequest.INVALID -> R.string.request_invalid
         "too_many_attempts" -> R.string.error_too_many_attempts
         "network" -> R.string.error_unreachable
         else -> R.string.error_unexpected

@@ -360,12 +360,33 @@ class Repository(private val context: Context) {
         }
     }
 
+    /**
+     * Asks the administrator of the chosen server for an invitation (api.md 5.5).
+     * Null when the server took it, else a code of [InvitationRequest].
+     */
+    suspend fun requestInvitation(selfHosted: Boolean, address: String, email: String, name: String, message: String): String? = withContext(Dispatchers.IO) {
+        val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
+        val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull() ?: return@withContext "network"
+        when (val result = client.request("POST", "/api/auth/invitation-request", InvitationRequest.body(email, name, message))) {
+            is ApiResult.Ok -> null
+            is ApiResult.Failed -> InvitationRequest.errorCode(result.error)
+        }
+    }
+
+    /** What the chosen server offers on the sign-in screen, before anyone is signed in. */
+    data class ServerOffer(val demo: List<DemoAccount> = emptyList(), val invitationRequest: Boolean = false)
+
+    /** Asks the chosen server what it offers; nothing when it cannot be reached. */
+    suspend fun serverOffer(selfHosted: Boolean, address: String): ServerOffer = withContext(Dispatchers.IO) {
+        val status = authStatus(selfHosted, address) ?: return@withContext ServerOffer()
+        ServerOffer(demoAccounts(selfHosted, address, status), InvitationRequest.offered(status))
+    }
+
     /** A demo account a demo server offers (api.md 5.3). */
     data class DemoAccount(val email: String, val name: String, val description: String)
 
     /** The demo accounts of the chosen server; empty when it is not a demo server or cannot be reached. */
-    suspend fun demoAccounts(selfHosted: Boolean, address: String): List<DemoAccount> = withContext(Dispatchers.IO) {
-        val status = authStatus(selfHosted, address) ?: return@withContext emptyList()
+    private suspend fun demoAccounts(selfHosted: Boolean, address: String, status: kotlinx.serialization.json.JsonObject): List<DemoAccount> = withContext(Dispatchers.IO) {
         if (status["demo"]?.toString() != "true") return@withContext emptyList()
         val url = UrlConnectionTransport.normalizeServerUrl(ServerChoice.serverUrl(selfHosted, address))
         val client = runCatching { DingenApi(UrlConnectionTransport(url)) }.getOrNull() ?: return@withContext emptyList()
