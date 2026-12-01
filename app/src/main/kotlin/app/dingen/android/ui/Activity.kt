@@ -323,7 +323,7 @@ private fun valueText(field: String, value: JsonElement?, snapshot: Snapshot, me
             is When.OnDate -> formatDate(w.date, snapshot.today)
         }
         "deadline" -> text?.let { formatDate(it, snapshot.today) } ?: none
-        "daypart" -> text?.let { daypartName(it).lowercase(currentLocale()) } ?: none
+        "daypart" -> text?.let { activityDaypart(it) } ?: none
         "projectId" -> account.projectsById[text]?.title?.ifBlank { null } ?: stringResource(R.string.activity_untitled)
         "areaId" -> account.areasById[text]?.title?.ifBlank { null } ?: stringResource(R.string.activity_untitled)
         "headingId" -> account.headingsById[text]?.title?.ifBlank { null } ?: stringResource(R.string.activity_untitled)

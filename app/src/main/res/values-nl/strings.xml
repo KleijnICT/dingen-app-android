@@ -45,10 +45,12 @@
     <string name="date_today">Vandaag</string>
     <string name="date_tomorrow">Morgen</string>
     <string name="date_yesterday">Gisteren</string>
-    <string name="daypart_morning">Ochtend</string>
-    <string name="daypart_afternoon">Middag</string>
     <string name="today_total">Geschatte tijd vandaag: %1$s</string>
     <string name="today_daypart_total">Geschatte tijd: %1$s</string>
+    <string name="when_evening">Vanavond</string>
+    <string name="activity_daypart_morning">ochtend</string>
+    <string name="activity_daypart_afternoon">middag</string>
+    <string name="activity_daypart_evening">avond</string>
     <string name="daypart_evening">Avond</string>
 
     <!-- Task -->
@@ -175,8 +177,6 @@
     <string name="task_delete_question">Deze taak verwijderen?</string>
     <string name="when_next_week">Volgende week</string>
     <string name="when_pick_date">Kies een datum</string>
-    <string name="daypart_label">Dagdeel</string>
-    <string name="daypart_none">Geen</string>
     <string name="deadline_clear">Deadline weghalen</string>
     <string name="duration_custom">Andere duur, in minuten</string>
     <string name="duration_clear">Duur weghalen</string>

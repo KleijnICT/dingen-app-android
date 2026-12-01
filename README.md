@@ -25,9 +25,9 @@ needs Android 8.0 or newer.
 </p>
 
 Status: version **1.0.0-beta.5** (`CHANGELOG.md`), at parity with the web
-app 1.0.0-beta.4 for everything that applies to a phone (the Android column
+app 1.0.0-beta.5 for everything that applies to a phone (the Android column
 of `PARITY.md` in `dingen-app-linux`). The core passes the conformance test
-set, **version 4** (sync protocol 4). Where the spec is silent,
+set, **version 5** (sync protocol 4). Where the spec is silent,
 `SPEC-GAPS.md` says what this client does.
 
 ## Installing
@@ -102,12 +102,13 @@ Everything of the web app that applies to a phone:
   demo accounts.
 - Offline use with a local replica and sync; English and Dutch; light and
   dark.
-- Inbox, Today (in dayparts, with estimated times, "New in Today", My order
-  or By project), Upcoming, Anytime, Someday and the Logbook (activity of
+- Inbox, Today (the calendar events of the day on top, then the tasks, then
+  This Evening; with estimated times, "New in Today", My order or By
+  project), Upcoming, Anytime, Someday and the Logbook (activity of
   you and your agents, or the completed items); filters by tag, duration
   and area.
 - Areas, projects and headings; creating and editing tasks with When,
-  daypart, deadline, duration, reminder, repeat, checklist, tags, list and
+  This Evening, deadline, duration, reminder, repeat, checklist, tags, list and
   assignee; reordering by drag (also projects and areas in the menu);
   selecting several tasks.
 - Review, calendar events from ICS feeds, search, reminders scheduled on
@@ -158,8 +159,8 @@ and back, so fields and entity types from a newer server survive.
 ## Conformance
 
 `spec/conformance/` is a copy of the test set in the main repository. This
-client passes **version 4** of it: every case of every suite in
-`manifest.json` (647 cases in 17 suites), run by
+client passes **version 5** of it: every case of every suite in
+`manifest.json` (655 cases in 17 suites), run by
 `core/src/test/kotlin/app/dingen/core/ConformanceTest.kt`.
 
 To take over a newer test set:

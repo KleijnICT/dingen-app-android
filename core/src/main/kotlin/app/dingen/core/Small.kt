@@ -4,27 +4,29 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import java.util.Locale
 
-/** Dayparts: the afternoon starts at 12:00, the evening at 18:00. */
+/**
+ * Dayparts (entities.md 6.1): a task with a date is planned for that day or
+ * for its evening. The stored field still allows `morning` and `afternoon`
+ * (older clients wrote them), but they read as no daypart everywhere and are
+ * never written: every reader and writer goes through [eveningOnly].
+ */
 object Dayparts {
-    const val MORNING = "morning"
-    const val AFTERNOON = "afternoon"
     const val EVENING = "evening"
 
-    fun daypartOf(time: String): String {
+    /** The evening starts at this time. */
+    const val EVENING_FROM = "18:00"
+
+    /** A stored daypart as it reads: `evening`, or null for `morning`, `afternoon` and none. */
+    fun eveningOnly(daypart: String?): String? = if (daypart == EVENING) EVENING else null
+
+    /** The daypart a clock time falls in: `evening` from 18:00, else none. */
+    fun daypartOf(time: String): String? {
         val hour = time.substringBefore(':').toIntOrNull() ?: 0
-        return when {
-            hour < 12 -> MORNING
-            hour < 18 -> AFTERNOON
-            else -> EVENING
-        }
+        return if (hour >= 18) EVENING else null
     }
 
-    /** The suggested reminder time for a daypart. */
-    fun startTime(daypart: String?): String = when (daypart) {
-        AFTERNOON -> "13:00"
-        EVENING -> "19:00"
-        else -> "09:00"
-    }
+    /** The suggested time for a new reminder: 19:00 for the evening, else 09:00. */
+    fun startTime(daypart: String?): String = if (eveningOnly(daypart) != null) "19:00" else "09:00"
 }
 
 /** Estimated durations in minutes. */

@@ -1,4 +1,6 @@
 1.0.0-beta.5
-- Inloggen begint met "Zelf gehost": geef het adres van je Dingen-server. De server van Dingen, op uitnodiging, is de tweede keuze. Je eerdere keuze blijft.
-- Een link naar hoe je een server draait.
-- "Vraag een uitnodiging aan" op het inlogscherm, als de server verzoeken aanneemt.
+- Vandaag zoals Things: de afspraken van de dag bovenaan, dan je taken, dan Vanavond. Ochtend en middag zijn weg.
+- Wanneer: Vandaag en Vanavond naast elkaar; een schakelaar Avond onder een latere datum.
+- Inloggen begint met "Zelf gehost"; de server van Dingen, op uitnodiging, is de tweede keuze.
+- "Vraag een uitnodiging aan" als de server verzoeken aanneemt.
+- Installeren en bijwerken met Obtainium.

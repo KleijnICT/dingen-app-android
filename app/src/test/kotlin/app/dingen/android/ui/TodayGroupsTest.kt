@@ -18,14 +18,20 @@ class TodayGroupsTest {
     )
 
     @Test
-    fun groupsInOrderAndKeepsTheGivenOrder() {
-        val tasks = listOf(task("1", "evening"), task("2", null), task("3", "morning"), task("4", "brunch"), task("5", "morning"))
-        val groups = TodayGroups.of(tasks)
-        assertEquals(listOf("none", "morning", "afternoon", "evening"), TodayGroups.SLOTS)
-        assertEquals(listOf("2", "4"), groups.getValue("none").map { it.id })
-        assertEquals(listOf("3", "5"), groups.getValue("morning").map { it.id })
-        assertEquals(emptyList<String>(), groups.getValue("afternoon").map { it.id })
-        assertEquals(listOf("1"), groups.getValue("evening").map { it.id })
+    fun theDayThenThisEveningEachInTheGivenOrder() {
+        // A stored morning or afternoon (and anything unknown) reads as none: among the tasks of the day.
+        val tasks = listOf(task("1", "evening"), task("2", null), task("3", "morning"), task("4", "brunch"), task("5", "afternoon"), task("6", "evening"))
+        val sections = TodayGroups.of(tasks)
+        assertEquals(listOf("day", "evening"), TodayGroups.SLOTS)
+        assertEquals(listOf("2", "3", "4", "5"), sections.day.map { it.id })
+        assertEquals(listOf("1", "6"), sections.evening.map { it.id })
+    }
+
+    @Test
+    fun thisEveningShowsWithATaskOrWhileDragging() {
+        assertEquals(false, TodayGroups.showsEvening(0, dragging = false))
+        assertEquals(true, TodayGroups.showsEvening(1, dragging = false))
+        assertEquals(true, TodayGroups.showsEvening(0, dragging = true))
     }
 
     @Test

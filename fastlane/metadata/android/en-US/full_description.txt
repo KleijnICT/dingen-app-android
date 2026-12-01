@@ -6,9 +6,9 @@ The app keeps a local copy of your tasks, so it works without a connection and s
 
 <b>What it does</b>
 
-* Inbox, Today (in morning, afternoon and evening, with estimated time), Upcoming, Anytime, Someday and the Logbook
+* Inbox, Today (your calendar events on top, then your tasks, then This Evening, with estimated time), Upcoming, Anytime, Someday and the Logbook
 * Areas, projects and headings; tags, filters by tag, duration and area
-* Tasks with a date, daypart, deadline, duration, reminder, repeat, checklist, tags and an assignee
+* Tasks with a date, This Evening, deadline, duration, reminder, repeat, checklist, tags and an assignee
 * Reorder by dragging; select several tasks at once
 * Check off with a few seconds to undo it; reopen from the Logbook
 * Weekly review of your areas and projects

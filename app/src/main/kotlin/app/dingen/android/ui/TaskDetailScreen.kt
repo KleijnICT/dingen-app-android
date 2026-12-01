@@ -307,7 +307,11 @@ fun TaskDetail(
             When.Inbox -> stringResource(R.string.list_inbox)
             When.Anytime -> stringResource(R.string.list_anytime)
             When.Someday -> stringResource(R.string.list_someday)
-            is When.OnDate -> listOfNotNull(formatDate(w.date, today), task.daypart?.let { daypartName(it) }).joinToString(" · ")
+            // "Today", "This Evening", "Friday · evening".
+            is When.OnDate -> when {
+                w.date <= today -> stringResource(if (task.daypart != null) R.string.when_evening else R.string.date_today)
+                else -> listOfNotNull(formatDate(w.date, today), task.daypart?.let { eveningMark() }).joinToString(" · ")
+            }
         }
         Field(Icons.Outlined.CalendarToday, stringResource(R.string.field_when), whenText, { sheet = TaskSheet.WHEN }, Modifier.testTag("field-when"))
         val reminder = task.reminder?.takeIf { task.whenDate != null }

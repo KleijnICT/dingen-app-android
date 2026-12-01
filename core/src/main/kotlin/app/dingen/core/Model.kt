@@ -116,7 +116,8 @@ class Task(data: JsonObject) : Entity(data) {
     val areaId: String? get() = data.string("areaId")
     val whenValue: When get() = When.of(data.obj("when"), When.Inbox)
     val whenDate: String? get() = (whenValue as? When.OnDate)?.date
-    val daypart: String? get() = data.string("daypart")
+    /** The daypart as it reads: `evening` or none (entities.md 6.1). */
+    val daypart: String? get() = Dayparts.eveningOnly(data.string("daypart"))
     val duration: Int? get() = data["duration"].asIntOrNull()
     val reminder: Reminder? get() {
         val obj = data.obj("reminder") ?: return null

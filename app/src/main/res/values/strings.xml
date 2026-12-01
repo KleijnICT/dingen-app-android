@@ -45,10 +45,12 @@
     <string name="date_today">Today</string>
     <string name="date_tomorrow">Tomorrow</string>
     <string name="date_yesterday">Yesterday</string>
-    <string name="daypart_morning">Morning</string>
-    <string name="daypart_afternoon">Afternoon</string>
     <string name="today_total">Estimated time today: %1$s</string>
     <string name="today_daypart_total">Estimated time: %1$s</string>
+    <string name="when_evening">This Evening</string>
+    <string name="activity_daypart_morning">morning</string>
+    <string name="activity_daypart_afternoon">afternoon</string>
+    <string name="activity_daypart_evening">evening</string>
     <string name="daypart_evening">Evening</string>
 
     <!-- Task -->
@@ -175,8 +177,6 @@
     <string name="task_delete_question">Delete this task?</string>
     <string name="when_next_week">Next week</string>
     <string name="when_pick_date">Pick a date</string>
-    <string name="daypart_label">Daypart</string>
-    <string name="daypart_none">None</string>
     <string name="deadline_clear">Clear deadline</string>
     <string name="duration_custom">Other duration, in minutes</string>
     <string name="duration_clear">Clear duration</string>

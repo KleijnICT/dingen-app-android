@@ -52,12 +52,16 @@ fun localDateOf(instant: String?): String? =
         null
     }
 
+/** The small evening mark of a dated task: "evening". */
 @Composable
-fun daypartName(daypart: String): String = when (daypart) {
-    Dayparts.MORNING -> stringResource(R.string.daypart_morning)
-    Dayparts.AFTERNOON -> stringResource(R.string.daypart_afternoon)
-    Dayparts.EVENING -> stringResource(R.string.daypart_evening)
-    // A daypart from a newer server: show it as it is.
+fun eveningMark(): String = stringResource(R.string.daypart_evening).lowercase(currentLocale())
+
+/** A daypart in the history, which says what was written, also a morning or afternoon from before. */
+@Composable
+fun activityDaypart(daypart: String): String = when (daypart) {
+    "morning" -> stringResource(R.string.activity_daypart_morning)
+    "afternoon" -> stringResource(R.string.activity_daypart_afternoon)
+    Dayparts.EVENING -> stringResource(R.string.activity_daypart_evening)
     else -> daypart
 }
 

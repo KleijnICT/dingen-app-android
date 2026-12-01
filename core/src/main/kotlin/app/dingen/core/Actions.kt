@@ -108,7 +108,7 @@ class Actions(
                 "headingId" to str(template.headingId),
                 "areaId" to str(template.areaId),
                 "when" to whenDate(date),
-                "daypart" to (t["daypart"] ?: JsonNull),
+                "daypart" to str(Dayparts.eveningOnly(t.string("daypart"))),
                 "duration" to (t["duration"] ?: JsonNull),
                 "reminder" to (t["reminder"] ?: JsonNull),
                 "deadline" to str(rule.deadlineDays?.let { Dates.addDays(date, it.toLong()) }),
@@ -249,6 +249,12 @@ class Actions(
     fun changeTask(taskId: String, fields: JsonObject): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
         if (fields.isEmpty()) return emptyList()
+        // Morning and afternoon are not written any more: they read as none.
+        val fields = if (fields.string("daypart").let { it != null && Dayparts.eveningOnly(it) == null }) {
+            JsonObject(fields + ("daypart" to JsonNull))
+        } else {
+            fields
+        }
         val own = LinkedHashMap<String, JsonElement>(fields)
         val newWhen = fields["when"].asObjectOrNull()
         if (newWhen != null && newWhen.string("kind") != "date") {
@@ -305,7 +311,7 @@ class Actions(
                 val daypart: String? = when {
                     !isDate -> null
                     target.keepDaypart -> task.daypart
-                    else -> target.daypart
+                    else -> Dayparts.eveningOnly(target.daypart)
                 }
                 if (jsonEquals(task.data["when"], target.whenValue) && daypart == task.daypart) return emptyList()
                 val fields = linkedMapOf<String, JsonElement>(
@@ -354,7 +360,7 @@ class Actions(
                 "headingId" to str(task.headingId),
                 "areaId" to str(task.areaId),
                 "when" to anytime,
-                "daypart" to (t["daypart"] ?: JsonNull),
+                "daypart" to str(Dayparts.eveningOnly(t.string("daypart"))),
                 "duration" to (t["duration"] ?: JsonNull),
                 "reminder" to (t["reminder"] ?: JsonNull),
                 "tagIds" to (t["tagIds"] ?: JsonArray(emptyList())),
@@ -400,7 +406,7 @@ class Actions(
                 "headingId" to str(task.headingId),
                 "areaId" to str(task.areaId),
                 "when" to (t["when"] ?: jsonObjectOf("kind" to JsonPrimitive("inbox"))),
-                "daypart" to (t["daypart"] ?: JsonNull),
+                "daypart" to str(Dayparts.eveningOnly(t.string("daypart"))),
                 "duration" to (t["duration"] ?: JsonNull),
                 "reminder" to (t["reminder"] ?: JsonNull),
                 "deadline" to (t["deadline"] ?: JsonNull),

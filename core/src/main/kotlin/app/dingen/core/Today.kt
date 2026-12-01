@@ -34,9 +34,6 @@ data class CalendarEvent(
 
 /** Today's shared rules (conformance/today.json). */
 object TodayRules {
-    const val NONE = "none"
-    val SLOTS: List<String> = listOf(NONE, Dayparts.MORNING, Dayparts.AFTERNOON, Dayparts.EVENING)
-
     /** "Next week" in the When picker: the next Monday; on a Monday the Monday a week later. */
     fun nextWeek(today: String): String {
         val weekday = Dates.weekday(today) // 0 is Sunday
@@ -44,11 +41,17 @@ object TodayRules {
         return Dates.addDays(today, toMonday.toLong())
     }
 
-    /** Tasks per group in the order given: none first, then the dayparts. An unknown daypart counts as none. */
-    fun <T> tasksByDaypart(tasks: List<T>, daypart: (T) -> String?): Map<String, List<T>> {
-        val groups = SLOTS.associateWith { mutableListOf<T>() }
-        for (task in tasks) groups.getValue(daypart(task)?.takeIf { it in SLOTS } ?: NONE) += task
-        return groups
+    /** Today's tasks in two sections: the day and This Evening. */
+    data class Sections<T>(val day: List<T>, val evening: List<T>)
+
+    /**
+     * Today's tasks per section, each in the order given. Only a stored
+     * `evening` puts a task in This Evening; `morning` and `afternoon` read
+     * as none, so those tasks stand among the tasks of the day.
+     */
+    fun <T> todaySections(tasks: List<T>, daypart: (T) -> String?): Sections<T> {
+        val (evening, day) = tasks.partition { Dayparts.eveningOnly(daypart(it)) != null }
+        return Sections(day, evening)
     }
 
     /** `allDay`, `single`, or for a timed event over several days `first`, `middle` or `last`. */
@@ -77,17 +80,6 @@ object TodayRules {
                 .thenBy { it.title }
                 .thenBy { it.id },
         )
-    }
-
-    /** The events of [eventsOnDay] per group: under the daypart of their start when they start that day, else in none. */
-    fun eventsByDaypart(events: List<CalendarEvent>, date: String): Map<String, List<CalendarEvent>> {
-        val groups = SLOTS.associateWith { mutableListOf<CalendarEvent>() }
-        for (event in eventsOnDay(events, date)) {
-            val span = eventSpan(event, date)
-            val start = if (span == "single" || span == "first") event.startTime else null
-            groups.getValue(start?.let { Dayparts.daypartOf(it) } ?: NONE) += event
-        }
-        return groups
     }
 
     /**

@@ -71,7 +71,7 @@ class ConformanceTest {
     }
 
     companion object {
-        const val SUPPORTED_VERSION = 4
+        const val SUPPORTED_VERSION = 5
 
         /** Returns null when the case passes, else what went wrong. */
         private typealias Runner = (op: String, input: JsonObject, expected: JsonElement?) -> String?
@@ -276,7 +276,8 @@ class ConformanceTest {
             },
             "dayparts" to { op, input, expected ->
                 when (op) {
-                    "daypartOf" -> check(JsonPrimitive(Dayparts.daypartOf(input.string("time")!!)), expected)
+                    "eveningOnly" -> check(Dayparts.eveningOnly(input.string("daypart"))?.let { JsonPrimitive(it) } ?: JsonNull, expected)
+                    "daypartOf" -> check(Dayparts.daypartOf(input.string("time")!!)?.let { JsonPrimitive(it) } ?: JsonNull, expected)
                     "startTime" -> check(JsonPrimitive(Dayparts.startTime(input.string("daypart"))), expected)
                     else -> "unknown op $op"
                 }
@@ -386,13 +387,13 @@ class ConformanceTest {
                 fun groups(map: Map<String, List<String>>) = JsonObject(map.mapValues { strings(it.value) })
                 when (op) {
                     "nextWeek" -> check(JsonPrimitive(TodayRules.nextWeek(input.string("today")!!)), expected)
-                    "tasksByDaypart" -> {
+                    "todaySections" -> {
                         val tasks = input.array("tasks")!!.map { it as JsonObject }
-                        check(groups(TodayRules.tasksByDaypart(tasks) { it.string("daypart") }.mapValues { (_, l) -> l.map { it.string("id")!! } }), expected)
+                        val sections = TodayRules.todaySections(tasks) { it.string("daypart") }
+                        check(groups(mapOf("day" to sections.day.map { it.string("id")!! }, "evening" to sections.evening.map { it.string("id")!! })), expected)
                     }
                     "eventSpan" -> check(JsonPrimitive(TodayRules.eventSpan(CalendarEvent.of(input.obj("event")!!)!!, input.string("date")!!)), expected)
                     "eventsOnDay" -> check(strings(TodayRules.eventsOnDay(events(), input.string("date")!!).map { it.id }), expected)
-                    "eventsByDaypart" -> check(groups(TodayRules.eventsByDaypart(events(), input.string("date")!!).mapValues { (_, l) -> l.map { it.id } }), expected)
                     "newInToday" -> {
                         val setOn = input.obj("setOn") ?: JsonObject(emptyMap())
                         check(

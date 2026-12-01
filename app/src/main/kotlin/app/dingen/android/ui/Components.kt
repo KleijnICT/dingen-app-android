@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -197,7 +198,7 @@ data class RowOptions(
     val showDate: Boolean = true,
     /** The project or area is left out on the page of that project or area. */
     val showPlace: Boolean = true,
-    /** The daypart is left out in Today, where the group already says it. */
+    /** The evening mark is left out in Today, where the section already says it. */
     val showDaypart: Boolean = true,
     /** A date the list already says (today in Today, the day in Upcoming): left out when the task has it. */
     val hideDate: String? = null,
@@ -241,7 +242,7 @@ fun TaskRow(
         add(title)
         add(state)
         date?.let { add(formatDate(it, today)) }
-        task.daypart?.takeIf { task.whenDate != null }?.let { add(daypartName(it)) }
+        if (task.daypart != null && task.whenDate != null) add(eveningMark())
         deadline?.let { add(stringResource(R.string.meta_deadline, formatDate(it, today))) }
         task.duration?.let { add(formatDuration(it)) }
         if (task.templateId != null) add(stringResource(R.string.meta_repeats))
@@ -298,7 +299,9 @@ fun TaskRow(
                 ) {
                     if (date != null) MetaText(formatDate(date, today))
                     if (daypart != null) {
-                        MetaText(daypartName(daypart), color = if (daypart == "evening") colors.evening else colors.muted)
+                        // The small evening mark: a moon and "evening".
+                        MetaIcon(Icons.Outlined.DarkMode, colors.evening)
+                        MetaText(eveningMark(), color = colors.evening)
                     }
                     if (deadline != null) {
                         // The one red: a deadline that has come.

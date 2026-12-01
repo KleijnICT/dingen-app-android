@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -318,38 +321,39 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
             ListKind.TODAY -> {
                 val projects = lists.projects.today.filter { areaId == null || it.areaId == areaId }
                 empty = shown.isEmpty() && projects.isEmpty()
+                // As in Things: the calendar events of the day together at the
+                // top, then the projects, then the tasks of the day, then one
+                // section "This Evening" (entities.md 6.2). A drag between the two
+                // plans the task for today, for the evening or for the day.
+                val dayEvents = app.dingen.core.TodayRules.eventsOnDay(events, snapshot.today)
+                if (dayEvents.isNotEmpty()) empty = false
+                items(dayEvents.size, key = { "e:today:" + dayEvents[it].id }, contentType = { "event" }) { i ->
+                    EventRow(dayEvents[i], snapshot.today, calendarById[dayEvents[i].calendarId])
+                }
                 projects(projects, snapshot, showArea = true, actions)
-                // First the tasks without a daypart, then Morning, Afternoon and
-                // Evening, each with the estimated time of its open tasks. A drag
-                // into another daypart plans the task for today in that daypart.
-                val groups = TodayGroups.of(shown)
-                val eventGroups = app.dingen.core.TodayRules.eventsByDaypart(events, snapshot.today)
-                if (empty && events.any { it.startDate <= snapshot.today && snapshot.today <= it.endDate }) empty = false
+                val sections = TodayGroups.of(shown)
                 val dragging = drag.draggingKey != null
                 for (slot in TodayGroups.SLOTS) {
-                    val group = groups.getValue(slot)
-                    val slotEvents = eventGroups.getValue(slot)
-                    // While dragging, an empty daypart shows its heading as a place to drop.
-                    if (group.isEmpty() && slotEvents.isEmpty() && !(dragging && slot != TodayGroups.NONE)) continue
-                    val daypart = slot.takeIf { it != TodayGroups.NONE }
+                    val evening = slot == TodayGroups.EVENING
+                    val group = if (evening) sections.evening else sections.day
+                    // This Evening only shows with a task in it, or as a place to drop while dragging.
+                    if (evening && !TodayGroups.showsEvening(group.size, dragging)) continue
+                    val daypart = if (evening) app.dingen.core.Dayparts.EVENING else null
                     val dropGroup = DropGroup("today:$slot", group, Edits.OrderField.TODAY, today = true, daypart = daypart)
-                    if (slot != TodayGroups.NONE) {
+                    if (evening) {
                         item(key = "daypart:$slot", contentType = "heading") {
                             // The heading is a drop place too: the top of its group.
                             drag.register("daypart:$slot", dropGroup, -1)
-                            DaypartHeading(slot, TodayGroups.openMinutes(group))
+                            EveningHeading(TodayGroups.openMinutes(group))
                         }
-                    }
-                    items(slotEvents.size, key = { "e:$slot:" + slotEvents[it].id }, contentType = { "event" }) { i ->
-                        EventRow(slotEvents[i], snapshot.today, calendarById[slotEvents[i].calendarId])
                     }
                     val options = RowOptions(showDaypart = false, hideDate = snapshot.today, newIds = newIds)
                     if (!prefs.todayByProject) {
                         // Earlier dates are shown, today's own date is not.
                         tasks(group, snapshot, options, actions, drag, haptics, dropGroup)
                     } else {
-                        // By project: per daypart, the tasks grouped by where they
-                        // live, each in its project's or area's own order.
+                        // By project: within each of the two, the tasks grouped by
+                        // where they live, each in its project's or area's own order.
                         val sorted = app.dingen.core.OrderKeys.sorted(group, { it.order }, { it.id })
                         for (g in Grouping.byContainer(sorted, snapshot.containers)) {
                             containerHeading(g, snapshot, actions, keyPrefix = "$slot:")
@@ -455,12 +459,13 @@ private fun LazyListScope.containerHeading(group: ContainerGroup, snapshot: Snap
     }
 }
 
-/** The title of a daypart group in Today, with the estimated time of its open tasks. */
+/** The title of This Evening in Today, with a moon and the estimated time of its open tasks. */
 @Composable
-private fun DaypartHeading(daypart: String, minutes: Int) {
+private fun EveningHeading(minutes: Int) {
     val colors = DingenTheme.colors
     val total = if (minutes > 0) formatDuration(minutes) else null
-    val spoken = daypartName(daypart) + (total?.let { ", " + stringResource(R.string.today_daypart_total, it) } ?: "")
+    val title = stringResource(R.string.when_evening)
+    val spoken = title + (total?.let { ", " + stringResource(R.string.today_daypart_total, it) } ?: "")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -468,15 +473,13 @@ private fun DaypartHeading(daypart: String, minutes: Int) {
             .semantics(mergeDescendants = true) {
                 heading()
                 contentDescription = spoken
-            },
+            }
+            .testTag("this-evening"),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        Text(
-            daypartName(daypart),
-            style = Type.section,
-            color = if (daypart == app.dingen.core.Dayparts.EVENING) colors.evening else colors.fg,
-            modifier = Modifier.weight(1f),
-        )
+        Icon(Icons.Outlined.DarkMode, contentDescription = null, tint = colors.evening, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(Space.s2))
+        Text(title, style = Type.section, color = colors.evening, modifier = Modifier.weight(1f))
         if (total != null) Text(total, style = Type.sm, color = colors.muted)
     }
     Hairline()

@@ -6,9 +6,9 @@ De app bewaart een lokale kopie van je taken, werkt dus zonder verbinding en syn
 
 <b>Wat de app doet</b>
 
-* Inbox, Vandaag (in ochtend, middag en avond, met geschatte tijd), Binnenkort, Op elk moment, Ooit en het Logboek
+* Inbox, Vandaag (je afspraken bovenaan, dan je taken, dan Vanavond, met geschatte tijd), Binnenkort, Op elk moment, Ooit en het Logboek
 * Gebieden, projecten en kopjes; tags, filters op tag, duur en gebied
-* Taken met een datum, dagdeel, deadline, duur, herinnering, herhaling, checklist, tags en een toegewezen persoon
+* Taken met een datum, Vanavond, deadline, duur, herinnering, herhaling, checklist, tags en een toegewezen persoon
 * Slepen om te ordenen; meerdere taken tegelijk selecteren
 * Afvinken met een paar seconden om het ongedaan te maken; heropenen vanuit het Logboek
 * Wekelijkse review van je gebieden en projecten

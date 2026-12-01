@@ -117,7 +117,8 @@ fun SelectionSheets(which: String?, selection: Selection, snapshot: Snapshot, ed
     val first = open.firstOrNull()
     when (which) {
         "when" -> if (first == null) onDone() else WhenSheet(first.whenValue, first.daypart, snapshot.today, forProject = false, onPick = { whenValue, daypart, close ->
-            // With several, a date keeps each task's own daypart; a daypart is set for all.
+            // With several, a later date keeps each task's own evening; Today, This Evening
+            // and the Evening switch set it for all.
             editor.setWhen(open.map { it.id }, whenValue, daypart, keepOwnDaypart = open.size > 1 && !close)
             if (close) {
                 onDone()

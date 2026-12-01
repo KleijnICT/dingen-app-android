@@ -4,9 +4,24 @@ The version follows the main app (Dingen, the server and web app).
 
 ## 1.0.0-beta.5
 
-For everyone: the app no longer assumes you have an account on Dingen's own
-server. A pre-release. It works with any Dingen server from 1.0.0-beta.1
+For everyone, and Today as in Things: the app no longer assumes you have an
+account on Dingen's own server, and Today shows your day the way Things
+does. A pre-release. It works with any Dingen server from 1.0.0-beta.1
 (sync protocol 4).
+
+- Today shows the calendar events of the day together at the top (all-day
+  first), then the projects and the tasks of the day, then one section
+  "This Evening". Morning and afternoon are gone everywhere: a task that
+  had one stands among the tasks of the day, at the place its order gives
+  it. Nothing is changed in your data until you move such a task.
+- The When sheet has Today and This Evening next to each other; under a
+  later date a switch "Evening" plans the task for that evening. Drag a
+  task between the tasks of the day and This Evening to change it.
+- Upcoming shows per day first the events, then the tasks; an evening task
+  carries a small moon.
+- Reminders stay at their exact time. Only the suggested time for a new
+  reminder changed: 19:00 for an evening task, 09:00 otherwise.
+- The core passes conformance set version 5.
 
 - Signing in starts on "Self-hosted": the server address comes first, with a
   line that Dingen needs a server that you, or someone you know, run, and a
@@ -17,8 +32,9 @@ server. A pre-release. It works with any Dingen server from 1.0.0-beta.1
   and a few words go to its administrator by mail. In Administration, with
   the invitations, the administrator sets the address the requests go to.
 - The README says first that the app is a client and how to get a server,
-  and how to install with Obtainium.
-- Texts, an icon and screenshots for app catalogues
+  and how to install with Obtainium, the recommended way to install and
+  update. The app is in no app catalogue.
+- Texts, an icon and screenshots of the app
   (`fastlane/metadata/android`), issue templates and a security policy.
 - The APK no longer carries the encrypted list of dependencies.
 

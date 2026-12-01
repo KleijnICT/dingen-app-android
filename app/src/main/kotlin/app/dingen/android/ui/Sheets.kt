@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
@@ -268,11 +269,12 @@ fun whenDate(date: String): JsonObject = jsonObjectOf("kind" to JsonPrimitive("d
 fun whenKind(kind: String): JsonObject = jsonObjectOf("kind" to JsonPrimitive(kind))
 
 /**
- * When: Inbox, Today, Tomorrow, Next week, Anytime, Someday or a date, and
- * with a date a daypart. [onPick] gets the when, the daypart and whether
- * the choice closes the sheet (a date keeps it open for a daypart).
+ * When: Inbox, Today, This Evening, Tomorrow, Next week, Anytime, Someday or
+ * a date. Today and This Evening stand next to each other; under a later
+ * date one switch plans the task for that evening. [onPick] gets the when,
+ * the daypart (`evening` or null) and whether the choice closes the sheet (a
+ * later date keeps it open, so Evening can follow).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WhenSheet(
     current: When,
@@ -285,17 +287,37 @@ fun WhenSheet(
     val colors = DingenTheme.colors
     var pickingDate by remember { mutableStateOf(false) }
     val date = (current as? When.OnDate)?.date
-    val tomorrow = Dates.addDays(today, 1)
-    val monday = nextWeek(today)
-    Sheet(stringResource(R.string.field_when), onDismiss) {
-        if (!forProject) {
-            SheetRow(stringResource(R.string.list_inbox), { onPick(whenKind("inbox"), null, true) }, icon = Icons.Outlined.Inbox, tint = colors.inbox, selected = current == When.Inbox)
+    val choices = WhenChoices.of(current, daypart, today, forProject)
+    fun pick(c: WhenChoices.Choice) = onPick(c.date?.let { whenDate(it) } ?: whenKind(c.kind!!), c.daypart, c.close)
+
+    @Composable
+    fun row(c: WhenChoices.Choice, modifier: Modifier = Modifier) {
+        when (c.key) {
+            WhenChoices.Key.INBOX -> SheetRow(stringResource(R.string.list_inbox), { pick(c) }, modifier, icon = Icons.Outlined.Inbox, tint = colors.inbox, selected = c.active)
+            WhenChoices.Key.TODAY -> SheetRow(stringResource(R.string.date_today), { pick(c) }, modifier.testTag("when-today"), icon = Icons.Outlined.Star, tint = colors.today, selected = c.active)
+            WhenChoices.Key.EVENING -> SheetRow(stringResource(R.string.when_evening), { pick(c) }, modifier.testTag("when-evening"), icon = Icons.Outlined.DarkMode, tint = colors.evening, selected = c.active)
+            WhenChoices.Key.TOMORROW -> SheetRow(stringResource(R.string.date_tomorrow), { pick(c) }, modifier.testTag("when-tomorrow"), icon = Icons.Outlined.WbTwilight, tint = colors.upcoming, selected = c.active)
+            WhenChoices.Key.NEXT_WEEK -> SheetRow(stringResource(R.string.when_next_week), { pick(c) }, modifier, icon = Icons.AutoMirrored.Outlined.ArrowForward, tint = colors.upcoming, selected = c.active)
+            WhenChoices.Key.ANYTIME -> SheetRow(stringResource(R.string.list_anytime), { pick(c) }, modifier, icon = Icons.Outlined.Layers, tint = colors.accent, selected = c.active)
+            WhenChoices.Key.SOMEDAY -> SheetRow(stringResource(R.string.list_someday), { pick(c) }, modifier, icon = Icons.Outlined.Inventory2, tint = colors.someday, selected = c.active)
         }
-        SheetRow(stringResource(R.string.date_today), { onPick(whenDate(today), daypart, forProject) }, icon = Icons.Outlined.Star, tint = colors.today, selected = date != null && date <= today, modifier = Modifier.testTag("when-today"))
-        SheetRow(stringResource(R.string.date_tomorrow), { onPick(whenDate(tomorrow), daypart, forProject) }, icon = Icons.Outlined.WbTwilight, tint = colors.upcoming, selected = date == tomorrow)
-        SheetRow(stringResource(R.string.when_next_week), { onPick(whenDate(monday), daypart, forProject) }, icon = Icons.AutoMirrored.Outlined.ArrowForward, tint = colors.upcoming, selected = date == monday)
-        SheetRow(stringResource(R.string.list_anytime), { onPick(whenKind("anytime"), null, true) }, icon = Icons.Outlined.Layers, tint = colors.accent, selected = current == When.Anytime)
-        SheetRow(stringResource(R.string.list_someday), { onPick(whenKind("someday"), null, true) }, icon = Icons.Outlined.Inventory2, tint = colors.someday, selected = current == When.Someday)
+    }
+
+    Sheet(stringResource(R.string.field_when), onDismiss) {
+        val evening = choices.firstOrNull { it.key == WhenChoices.Key.EVENING }
+        for (c in choices) {
+            when {
+                c.key == WhenChoices.Key.EVENING -> Unit
+                // Today and This Evening: two choices for the same day, side by side.
+                c.key == WhenChoices.Key.TODAY && evening != null -> Row(Modifier.fillMaxWidth()) {
+                    row(c, Modifier.weight(1f))
+                    row(evening, Modifier.weight(1f))
+                }
+                else -> row(c)
+            }
+        }
+        val tomorrow = Dates.addDays(today, 1)
+        val monday = nextWeek(today)
         SheetRow(
             stringResource(R.string.when_pick_date),
             { pickingDate = true },
@@ -303,26 +325,25 @@ fun WhenSheet(
             detail = date?.takeIf { it > today && it != tomorrow && it != monday }?.let { formatDate(it, today) },
             modifier = Modifier.testTag("when-pick-date"),
         )
-        if (date != null && !forProject) {
-            Text(stringResource(R.string.daypart_label), style = Type.section, color = colors.muted, modifier = Modifier.padding(horizontal = Space.s5, vertical = Space.s2))
-            FlowRow(Modifier.padding(horizontal = Space.s5), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                for (part in listOf(null, Dayparts.MORNING, Dayparts.AFTERNOON, Dayparts.EVENING)) {
-                    FilterChip(
-                        selected = daypart == part,
-                        onClick = { onPick(whenDate(date), part, true) },
-                        label = { Text(part?.let { daypartName(it) } ?: stringResource(R.string.daypart_none)) },
-                        modifier = Modifier.testTag("daypart-" + (part ?: "none")),
-                    )
-                }
-            }
+        if (date != null && WhenChoices.showsEveningSwitch(current, today, forProject)) {
+            // Under a later date: plan the task for the evening of that day.
+            val on = Dayparts.eveningOnly(daypart) != null
+            FilterChip(
+                selected = on,
+                onClick = { onPick(whenDate(date), if (on) null else Dayparts.EVENING, true) },
+                label = { Text(stringResource(R.string.daypart_evening)) },
+                leadingIcon = { Icon(Icons.Outlined.DarkMode, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                modifier = Modifier.padding(horizontal = Space.s5, vertical = Space.s2).testTag("daypart-evening"),
+            )
         }
     }
     if (pickingDate) {
-        DateDialog(date, today, onPick = { onPick(whenDate(it), daypart, forProject) }, onDismiss = { pickingDate = false })
+        DateDialog(date, today, onPick = {
+            val c = WhenChoices.picked(it, daypart, today, forProject)
+            onPick(whenDate(it), c.daypart, c.close)
+        }, onDismiss = { pickingDate = false })
     }
 }
-
-// --- Duration -------------------------------------------------------------------------
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

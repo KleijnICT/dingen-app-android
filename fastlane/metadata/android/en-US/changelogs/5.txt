@@ -1,4 +1,6 @@
 1.0.0-beta.5
-- Sign-in starts with "Self-hosted": give the address of your Dingen server. Dingen's own server, by invitation, is the second choice. Your earlier choice is kept.
-- A link to how to run a server.
-- "Request an invitation" on the sign-in screen, where the server takes requests.
+- Today as in Things: the events of the day on top, then your tasks, then This Evening. Morning and afternoon are gone.
+- When: Today and This Evening side by side; an Evening switch under a later date.
+- Sign-in starts with "Self-hosted"; Dingen's own server, by invitation, is the second choice.
+- "Request an invitation" where the server takes requests.
+- Install and update with Obtainium.

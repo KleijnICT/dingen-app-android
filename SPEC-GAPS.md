@@ -37,13 +37,15 @@ is said below each entry.
 
 ## Behaviour this client had to choose
 
-2. **Today's layout** [11]. Today shows the projects planned for today,
-   then the tasks without a daypart, then Morning, Afternoon and Evening,
-   each group in Today's own order (`todayOrder`, else `order`). A daypart
-   heading shows only when its group has tasks, with the estimated time of
-   its open tasks; the page title shows the total for the day. A daypart
-   value this client does not know counts as none. Taken from the web app
-   (`dayparts.ts`, `TodayBody.tsx`).
+2. **Today's layout** [entities.md 6.1 and 6.2, settled by conformance
+   version 5]. Today shows the calendar events of the day together, then
+   the projects planned for today, then the tasks of the day, then one
+   section "This Evening", each in Today's own order (`todayOrder`, else
+   `order`). Only a stored `evening` is a daypart; `morning`, `afternoon`
+   and any value this client does not know read as none and are never
+   written. This Evening shows only with a task in it (or while dragging),
+   with the estimated time of its open tasks; the page title shows the
+   total for the day.
 
 3. **Creating entities** [9]. A task made from a list goes to the Inbox,
    after the last open task there; made on a project or area page it is
@@ -58,11 +60,13 @@ is said below each entry.
 4. **Moving several tasks at once** [10]. Each task that gets an `order`
    lands after the one before it, so the moved tasks keep their order
    among themselves (`batchFields`). A drag in Today changes `todayOrder`;
-   a drag anywhere else changes `order`. A drag into another daypart of
-   Today also gives the task today's date and that daypart; a drag onto
+   a drag anywhere else changes `order`. A drag between the tasks of the
+   day and This Evening also gives the task today's date and `evening` or
+   no daypart; a drag onto
    another heading of a project moves it under that heading.
-5. **When several tasks get a When** with only a date chosen, each keeps
-   its own daypart; choosing a daypart sets it for all (web `Toolbar.tsx`).
+5. **When several tasks get a When** with only a later date chosen, each
+   keeps its own evening; Today, This Evening and the Evening switch set it
+   for all (web `Toolbar.tsx`).
 6. **"Next week"** [15]: the Monday of next week; on a Monday the one a
    week later, on a Sunday tomorrow.
 7. **Duration input** [16]: plain numbers are minutes; `45m`, `1h30`,
