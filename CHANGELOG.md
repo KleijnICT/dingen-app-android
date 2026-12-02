@@ -20,6 +20,10 @@ For 1.0.0-rc.1.
   registering where registration is closed.
 - Tasks completed together through the selection bar stay in place for a
   moment, like a single checked task.
+- While the app is open it syncs every 15 seconds, and at once when the
+  phone is back online. Before, it synced only when opened or after an
+  edit, so changes made elsewhere did not show while it stayed open, and
+  "Offline" stayed until it was opened again.
 
 ## 1.0.0-beta.5
 

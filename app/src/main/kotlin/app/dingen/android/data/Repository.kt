@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -231,6 +232,32 @@ class Repository(private val context: Context) {
         val today = LocalDate.now().toString()
         val current = _snapshot.value
         if (current.today != today) _snapshot.value = Snapshot.of(current.account, today, current.whenSetOn)
+    }
+
+    /**
+     * Emits each time the device gets a network again after having none; the
+     * network it had when collecting started does not count.
+     */
+    fun onlineAgain(context: android.content.Context): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.callbackFlow {
+        val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+        if (connectivity == null) {
+            awaitClose {}
+            return@callbackFlow
+        }
+        var first = true
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                // The callback reports the current network once when registered.
+                if (first) first = false else trySend(Unit)
+            }
+
+            override fun onLost(network: android.net.Network) {
+                first = false
+            }
+        }
+        if (connectivity.activeNetwork == null) first = false
+        runCatching { connectivity.registerDefaultNetworkCallback(callback) }
+        awaitClose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
     }
 
     /** Runs a sync round: push the queue, pull what is new. Safe to call often. */
@@ -513,6 +540,9 @@ class Repository(private val context: Context) {
     companion object {
         /** The wait after a local edit before it is pushed; a burst of edits goes in one push. */
         const val SYNC_DELAY_MS = 300L
+
+        /** A round this often while the app is visible (protocol.md 8.8). */
+        const val POLL_MS = 15_000L
     }
 
     private fun replicaName(session: Session): String {

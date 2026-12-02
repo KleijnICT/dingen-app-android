@@ -1,0 +1,165 @@
+# Ready for 1.0.0-rc.1?
+
+What has not been seen working, what is known to be wrong and where this
+app differs from the spec, each with one line on how to check it by hand on
+a phone. Written on 2 December 2026 for the state of `develop`.
+
+"Seen" means: done on the headless emulator against a local test server,
+and the screen or the server's data looked at. Nothing here was ever tried
+on a real phone, with real data, or by ear. Unit tests and the conformance
+set (655 cases) cover the logic of most items below; that is not the same
+as having seen them.
+
+To check: install the APK, sign in at a server of your own (Settings →
+About shows the version). A second device or the web app next to the phone
+helps for everything about sync.
+
+## 1. The update from 1.0.0-beta.4 to 1.0.0-beta.5 (release builds)
+
+Tried on 2 December 2026 with the release APKs from GitHub, on the
+emulator against a local server: 1.0.0-beta.4 installed and signed in, one
+task completed online and one offline (not yet sent), then
+`dingen-android-1.0.0-beta.5.apk` installed over it, still offline.
+
+- **The session stays**: beta.5 opened signed in, without asking anything.
+- **The data stays**: Today showed the same tasks, now in the new layout
+  (old morning and afternoon tasks among the day's tasks, This Evening).
+- **Unsent changes stay**: the task completed offline under beta.4 reached
+  the server after the update.
+- Found on the way: back online, beta.5 kept saying "Offline" until the app
+  was opened again, and changes made elsewhere did not show while it was
+  open. Both are fixed now (see section 2).
+- Not tried: reminders across the update (the test account had none), an
+  update through Obtainium, and a real phone.
+
+Check by hand: when rc.1 is out, let the phone update over beta.5 and see
+that you are still signed in and your lists are the same.
+
+## 2. New since 1.0.0-beta.5
+
+Seen on the emulator on 2 December 2026, against a local server. The
+emulator cannot be heard; the sound is checked by what Android was asked to
+play (`dumpsys audio`: a `SoundPool` player of the app with usage
+"assistance sonification", and one `started` event per sound).
+
+| What | State | Check by hand |
+| ---- | ----- | ------------- |
+| The sound when you check something off | Seen: one `started` per check, from the list and from the project menu; none after reopening; the app is never in the audio-focus stack. Not heard | Check off a task with the ringer on: one soft bowl tone. Then: on vibrate, in Do Not Disturb and with music playing (the music must not dip). |
+| One sound for a selection | Seen: two tasks completed from the bar, one `started` | Select three tasks, tap the check in the bar: one tone, not three. |
+| No sound for sync | Seen: a task completed on the server disappeared from the list, no `started` | Complete a task in the web app while the phone shows the list: it disappears without a tone. |
+| The switch and "Hear it" | Seen: on by default, off keeps a check silent, "Hear it" plays while off, the choice survives a restart, English and Dutch; silent on vibrate, on silent and in Do Not Disturb. System volume 0 could not be set on the emulator (it follows the ring volume there) | Settings → General → Sound: switch off, check a task (silent), tap "Hear it" (plays). |
+| "Forgot password?" only where the server mails | Seen: absent on a server without mail, present with SMTP and a public address | Sign out; with the address of a server without SMTP the link is absent, with one that has SMTP and a public address it is there. |
+| "Register" only where it is possible | Seen: absent with registration closed, present by invitation | Sign out; on a server with registration closed there is no "No account yet? Register". |
+| Syncing every 15 s while open, and at once when back online (protocol.md 8.8; missing until now) | Seen: a change on the server showed within 10 s; back online, within 4 s (twice) | Keep the app open on Today, rename a task in the web app: the phone follows within 15 s. Airplane mode on and off: "Offline" goes at once. |
+| A selection completed from the bar stays 4 s | Seen: both showed as Done, then went | Select two tasks in Today, tap the check: both show as done for about four seconds, then go. |
+
+## 3. Never seen working
+
+Built and unit-tested where that is possible, but never done on the
+emulator or a device.
+
+### Installing and updating
+
+| What | Check by hand |
+| ---- | ------------- |
+| Obtainium (the recommended channel) | Add `https://github.com/KleijnICT/dingen-app-android` with "Include prereleases" on; it must offer the newest release and later the update. |
+| The release build in daily use (only the update test of section 1 ran it) | Use the installed release for a day: lists, editing, reminders. |
+| A real phone at all: other screen sizes, gestures, a vendor's battery saving | Reminders must still arrive after a night with the app closed. |
+| F-Droid's build server (`packaging/fdroid/`) | Not before February 2027; the pipeline of the merge request is the test. |
+
+### Signing in
+
+| What | Check by hand |
+| ---- | ------------- |
+| "Dingen's own server, by invitation" (never touched: it would contact doe.dingen.app) | Choose it and sign in with your account there. |
+| Signing in with a two-step code (setting it up and switching it off were seen) | Turn two-step on, sign out, sign in: the app must ask for the code; try a recovery code too. |
+| The link "How to run a server" | Tap it on the sign-in screen: the browser opens dingen.app/docs. |
+| "Request an invitation" in Dutch, its messages for a refused request (400, 429, 502) in Dutch, and the form in dark | Set the app to Dutch and send a request to a server that takes them. |
+| The label "Email address" on that form (changed after it was seen) | Open the form: the first field is called "Email address". |
+| A server older than 1.0.0-beta.5 (no invitation requests) | Sign in at such a server: no "Request an invitation", everything else works. |
+
+### Today, When and lists
+
+| What | Check by hand |
+| ---- | ------------- |
+| The empty "This Evening" heading that shows while dragging | With no evening task, long-press a task in Today and drag down: the heading appears and takes the task. |
+| Dragging a task of an earlier date into This Evening | Leave a task from yesterday in Today, drag it under This Evening: it gets today and the evening. |
+| Switching "Evening" off under a later date | Plan a task for tomorrow evening, open When, switch Evening off: the moon in Upcoming goes. |
+| The suggested reminder time (19:00 for an evening task, else 09:00) | Add a reminder to an evening task and to another: look at the time offered. |
+| Today "By project" with the new layout | Switch Today to "By project": events on top, This Evening last. |
+| The When sheet for several selected tasks | Select two tasks, When → This Evening: both move there. |
+| The next instance or a copy of a task that still has "morning" stored | Complete a repeating task that was made as a morning task before beta.5: the next one stands among the day's tasks. |
+| Quick capture taking over the tag of an active tag filter | Filter a list on a tag, add a task: it carries the tag. |
+
+### Selections and repeating tasks
+
+| What | Check by hand |
+| ---- | ------------- |
+| Completing or deleting all open instances of one repeating task together (the fix of beta.4) | Make two open instances (complete, undo), select both, complete: exactly one new instance comes. |
+| Reopening a completed instance whose next one was edited | Complete a repeating task, rename the new instance, reopen the old one from the Logbook: the renamed one stays. |
+| Selection actions on the screen in general (move, tags, delete, reminder for several) | Select three tasks and use each button of the bar once. |
+| Two devices editing at the same time | Change the same task on the phone (offline) and in the web app, go online: the later change of each field wins, nothing is lost. |
+
+### Settings and administration
+
+| What | Check by hand |
+| ---- | ------------- |
+| Revoking an agent | Settings → Agents: remove an agent; its token stops working. |
+| Editing and removing a calendar | Settings → Calendars: rename one, remove one; its events go from Today. |
+| Withdrawing an invitation | Administration: make an invitation and withdraw it; the link is refused. |
+| Downloading a back-up (the save dialog) | Administration → back-up: download one and find the file. |
+| Members → "Add agent" | On a project: Members → add an agent; it appears with its level. |
+| Administration in Dutch, and the line that mail is not set up | Dutch, a server without SMTP, Administration → invitation requests. |
+| The mail of an invitation request in Dutch | Send a request from the app in Dutch; the administrator's mail is in Dutch. |
+
+## 4. Known faults and limits
+
+| What | Check by hand |
+| ---- | ------------- |
+| No way to cancel a task (the core can; there is no button) | Look in a task's menu: Complete and Delete, no Cancel. Decide whether rc.1 needs it. |
+| "Done" on a reminder notification makes no sound | Tap Done on a reminder: the task is completed silently (SPEC-GAPS 30). |
+| The sound uses the system volume and is silent on vibrate; many phones live on vibrate | Expected by the spec; check that it does not surprise you. |
+| Calendar events can show a day off when the phone and the server are in different time zones | Only when travelling: compare an event near midnight with the web app (SPEC-GAPS 16). |
+| A reset link and an invitation link open the web app, not this app | Tap such a link from a mail on the phone: the browser opens (SPEC-GAPS 22, 23). |
+| The store screenshots show a Wi-Fi icon with an exclamation mark | Look at `fastlane/.../phoneScreenshots/1.png`. |
+| No notification when an agent assigns you a task | The server does not say who made a change (SPEC-GAPS 27). |
+
+## 5. Deviations from the spec
+
+`SPEC-GAPS.md` has the full text; the number is its entry there.
+
+| No. | What this app does | Check by hand |
+| --- | ------------------ | ------------- |
+| 1 | Moving an open instance of a repeating task: the two cores differ in a corner | Move an instance to another project in the app and in the web app; compare. |
+| 3 | A new task from a list goes to the Inbox; on a project or area page it is Anytime | Add a task from Today, and one on a project page. |
+| 4, 5 | Several tasks moved or planned at once each keep their own order and daypart rules | Select two tasks, move them to a project: they arrive in their old order. |
+| 6 | "Next week" is the Monday of next week | When → Next week on any day. |
+| 7 | Duration: plain numbers are minutes; `45m`, `1h30` | Type `1h30` as a duration: 1:30. |
+| 8 | Deleting a heading keeps its tasks in the project | Delete a heading with tasks under it. |
+| 10 | Search finds areas, open projects and open tasks | Search for a word of a completed task: not found. |
+| 11 | Reminders are alarms on this device, planned again after every edit, sync and reboot | Set a reminder two minutes ahead, close the app, wait. |
+| 12, 13 | Anytime and Someday grouped by project and area; filters by tag, duration and area per device | Open Anytime; set a filter, restart the app: it is remembered. |
+| 14 | A checked task stays 4 s; so does a selection completed from the bar | Check a task and uncheck it within four seconds. |
+| 15 | Links in notes are listed under the notes | Put a web address in a task's notes. |
+| 16 | Event days come in the server's time zone | See section 4. |
+| 17 | Review: a list, each item on its own page with "Mark reviewed" | Open Review with something due. |
+| 18 | Two-step set-up shows a link and a key instead of a QR code | Settings → Account → two-step. |
+| 19 | Language is Android's per-app setting; light and dark follow the system | Change the app's language in Android's settings. |
+| 20 | Who can be assignee is worked out from the agents' grants | Assign an Inbox task: only agents that reach the Inbox are offered. |
+| 21 | Logbook filters; "Completed" comes from the local copy, not the log | Logbook → Completed. |
+| 22, 23 | Invitation and reset links open the web app; the Register form takes a pasted link | Paste an invitation link in the Register form. |
+| 24 | After a restore the app waits for the server (up to two minutes), then syncs | Restore a back-up from the app. |
+| 25 | Demo accounts are looked up for a self-hosted address only | On a demo server the sign-in screen offers its accounts. |
+| 26 | Task links: `dingen://task/<id>`; a web link reaches the app when shared to it | Task menu → Copy link; share a web link to Dingen. |
+| 28 | A selection is handled in the order the tasks were selected, not the order of the list | Only visible with instances of one repeating task (section 3). |
+| 29 | No control to cancel a task | See section 4. |
+| 30 | The sound: what "follows the device" means on Android | See section 2. |
+| 31 | The sign-in screen offers nothing until the server answered | Type a server address slowly: the links appear after it is complete. |
+
+Entries 2 and 9 are settled by the conformance set and are no deviation.
+
+## 6. Not in this app, on purpose
+
+Web push (reminders are local), location reminders, the importers for other
+apps, installing as a web app, Home Assistant ingress. Not before 1.0:
+sharing with other people, push through a relay, Google Play.

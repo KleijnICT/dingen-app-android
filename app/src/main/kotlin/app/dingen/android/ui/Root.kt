@@ -87,6 +87,7 @@ import app.dingen.android.ui.theme.DingenTheme
 import app.dingen.android.ui.theme.Space
 import app.dingen.android.ui.theme.Type
 import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
 import java.text.DateFormat
 import java.util.Date
 
@@ -130,6 +131,18 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
         scope2.launch { repository.refreshUser() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { calendars.stop() }
+    // While the app is visible: a round every 15 seconds and one as soon as
+    // the device is back online (protocol.md 8.8).
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, repository) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch { repository.onlineAgain(context).collect { repository.sync() } }
+            while (true) {
+                kotlinx.coroutines.delay(app.dingen.android.data.Repository.POLL_MS)
+                repository.sync()
+            }
+        }
+    }
     // Signed in, or a new day: the events of the coming days again.
     LaunchedEffect(session?.userId) { if (session != null) calendars.start() }
     LaunchedEffect(status) {
