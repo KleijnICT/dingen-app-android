@@ -116,7 +116,7 @@ emulator or a device.
 
 | What | Check by hand |
 | ---- | ------------- |
-| No way to cancel a task (the core can; there is no button) | Look in a task's menu: Complete and Delete, no Cancel. Decide whether rc.1 needs it. |
+| No way to cancel a task (the core can; there is no button). Decided on 2 December 2026: no button in rc.1 or 1.0, as in the web app; no new functions before 1.0 | Nothing to check: a task's menu has Complete and Delete, no Cancel. |
 | "Done" on a reminder notification makes no sound | Tap Done on a reminder: the task is completed silently (SPEC-GAPS 30). |
 | The sound uses the system volume and is silent on vibrate; many phones live on vibrate | Expected by the spec; check that it does not surprise you. |
 | Calendar events can show a day off when the phone and the server are in different time zones | Only when travelling: compare an event near midnight with the web app (SPEC-GAPS 16). |
