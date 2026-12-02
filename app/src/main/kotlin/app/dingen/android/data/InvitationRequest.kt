@@ -23,8 +23,17 @@ object InvitationRequest {
     const val INVALID = "request_invalid"
 
     /** Does the sign-in screen offer it? Only when the server's status says so (protocol.md 10.5). */
-    fun offered(status: JsonObject?): Boolean =
-        (status?.get("invitationRequest") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
+    fun offered(status: JsonObject?): Boolean = flag(status, "invitationRequest")
+
+    /** "Forgot password?" is offered only when the status has `passwordReset: true` (api.md 5.2). */
+    fun resetOffered(status: JsonObject?): Boolean = flag(status, "passwordReset")
+
+    /** "Register" is offered when anyone may make an account, or with an invitation (api.md 5.1). */
+    fun registerOffered(status: JsonObject?): Boolean =
+        flag(status, "registrationOpen") || (status?.get("registration") as? JsonPrimitive)?.takeIf { it.isString }?.content == "invite"
+
+    private fun flag(status: JsonObject?, name: String): Boolean =
+        (status?.get(name) as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull == true
 
     /** What the name field keeps of what is typed or pasted: one line, at most [NAME_MAX]. */
     fun nameInput(typed: String): String = typed.replace(Regex("[\\r\\n]+"), " ").take(NAME_MAX)

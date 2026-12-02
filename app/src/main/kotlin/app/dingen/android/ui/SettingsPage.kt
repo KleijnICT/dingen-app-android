@@ -120,9 +120,30 @@ private fun GeneralSettings(onOnboarding: () -> Unit) {
             icon = Icons.AutoMirrored.Outlined.ArrowForward,
             modifier = Modifier.testTag("settings-language"),
         )
+        CompletionSoundSetting()
         RemindersPage(embedded = true)
         // The introduction with every permission and its state.
         OnboardingLink(onOnboarding)
+    }
+}
+
+/** The sound when you check something off, on this device, with a button to hear it (entities.md 11). */
+@Composable
+private fun CompletionSoundSetting() {
+    val app = LocalContext.current.applicationContext as app.dingen.android.DingenApplication
+    SectionHeading(stringResource(R.string.sound_title))
+    SwitchRow(
+        stringResource(R.string.sound_device),
+        stringResource(R.string.sound_help),
+        app.prefs.completionSound,
+        onChange = {
+            app.prefs.chooseCompletionSound(it)
+            app.prepareCompletionSound()
+        },
+        modifier = Modifier.testTag("sound-switch"),
+    )
+    TextButton(onClick = { app.completionSound.preview() }, modifier = Modifier.padding(horizontal = Space.s2).testTag("sound-test")) {
+        Text(stringResource(R.string.sound_test))
     }
 }
 

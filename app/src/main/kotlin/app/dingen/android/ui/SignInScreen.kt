@@ -103,8 +103,8 @@ fun SignInScreen(
     var message by rememberSaveable { mutableStateOf("") }
     val colors = DingenTheme.colors
 
-    // What the chosen server offers: demo accounts (api.md 5.3) and asking for
-    // an invitation (api.md 5.5). A self-hosted server is asked only once its
+    // What the chosen server offers: demo accounts (api.md 5.3), "Forgot
+    // password?" (api.md 5.2) and asking for an invitation (api.md 5.5). A self-hosted server is asked only once its
     // address is there, and a little after the last keystroke. It is asked
     // again on every step, so coming back from a refused request shows what
     // the server offers now.
@@ -294,8 +294,11 @@ fun SignInScreen(
                     }
                 }
                 if (step == SignInState.Step.PASSWORD) {
-                    TextButton(onClick = onStartForgot, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-forgot")) {
-                        Text(stringResource(R.string.forgot_link), style = Type.sm, color = colors.muted)
+                    // Only when the chosen server can mail a reset link (api.md 5.2).
+                    if (offer.passwordReset) {
+                        TextButton(onClick = onStartForgot, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-forgot")) {
+                            Text(stringResource(R.string.forgot_link), style = Type.sm, color = colors.muted)
+                        }
                     }
                     // Only when the chosen server says it takes requests (api.md 5.5).
                     if (offer.invitationRequest) {
@@ -303,8 +306,11 @@ fun SignInScreen(
                             Text(stringResource(R.string.request_link), style = Type.sm, color = colors.muted)
                         }
                     }
-                    TextButton(onClick = onStartRegister, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-register")) {
-                        Text(stringResource(R.string.register_link), style = Type.sm, color = colors.muted)
+                    // Not on a server whose registration is closed (api.md 5.1).
+                    if (offer.register) {
+                        TextButton(onClick = onStartRegister, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-register")) {
+                            Text(stringResource(R.string.register_link), style = Type.sm, color = colors.muted)
+                        }
                     }
                 } else {
                     if (step == SignInState.Step.FORGOT) {

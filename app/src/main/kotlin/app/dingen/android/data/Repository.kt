@@ -374,12 +374,12 @@ class Repository(private val context: Context) {
     }
 
     /** What the chosen server offers on the sign-in screen, before anyone is signed in. */
-    data class ServerOffer(val demo: List<DemoAccount> = emptyList(), val invitationRequest: Boolean = false)
+    data class ServerOffer(val demo: List<DemoAccount> = emptyList(), val invitationRequest: Boolean = false, val passwordReset: Boolean = false, val register: Boolean = false)
 
     /** Asks the chosen server what it offers; nothing when it cannot be reached. */
     suspend fun serverOffer(selfHosted: Boolean, address: String): ServerOffer = withContext(Dispatchers.IO) {
         val status = authStatus(selfHosted, address) ?: return@withContext ServerOffer()
-        ServerOffer(demoAccounts(selfHosted, address, status), InvitationRequest.offered(status))
+        ServerOffer(demoAccounts(selfHosted, address, status), InvitationRequest.offered(status), InvitationRequest.resetOffered(status), InvitationRequest.registerOffered(status))
     }
 
     /** A demo account a demo server offers (api.md 5.3). */

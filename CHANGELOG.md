@@ -5,6 +5,22 @@ for the server and every app; the third counts the bugfix releases of this
 app alone (README, "Versioning"). The betas were numbered together with the
 main app.
 
+## Unreleased
+
+For 1.0.0-rc.1.
+
+- A soft sound when you check off a task or a project: once for a
+  selection, never for changes that come in by sync. Settings → General has
+  the switch "Sound when you check something off" (on by default, for this
+  device only) and a button to hear it. It is a system sound: silent when
+  the phone is on silent or vibrate, in Do Not Disturb, or with system
+  sounds muted, and it never pauses or lowers music.
+- The sign-in screen offers "Forgot password?" and "Register" only when the
+  chosen server does: no reset link on a server without outgoing mail, no
+  registering where registration is closed.
+- Tasks completed together through the selection bar stay in place for a
+  moment, like a single checked task.
+
 ## 1.0.0-beta.5
 
 For everyone, and Today as in Things: the app no longer assumes you have an

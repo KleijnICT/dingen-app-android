@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) takeTask(intent)
+        (application as DingenApplication).prepareCompletionSound()
         setContent {
             DingenTheme {
                 DingenRoot()

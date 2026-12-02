@@ -102,7 +102,7 @@ is said below each entry.
 14. **Just completed** tasks stay in their place for 4 s and the checkbox
     puts them back within that time; in the Logbook a reopened task stays
     as long. Settled by entities.md §11 (web `useLinger`). Completing
-    several selected tasks from the toolbar does not linger.
+    several selected tasks from the toolbar lingers the same way.
 15. **Links in notes** [18]: http, https and bare `www.` addresses, without
     trailing punctuation or an unbalanced closing bracket, with a host that
     has a dot or is localhost (web `linkify.ts`). On Android they are listed
@@ -168,3 +168,22 @@ is said below each entry.
 29. **Canceling a task** [entities.md 9.1]: the core has `cancelTask` and
     `cancelTasks` (pinned by the conformance set); the app has no control
     to cancel a task yet, as before.
+30. **The completion sound on Android** [entities.md 11]. The file is
+    `res/raw/complete.wav`, a copy of the main repository's (a test holds
+    its SHA-256; `scripts/update-sound.sh` refreshes it). It plays through
+    `SoundPool` as a system sound effect (usage "assistance sonification"),
+    at volume 1 and rate 1, without asking for the audio focus. "Follows
+    the device" is read as: nothing is played when the ringer is on silent
+    or vibrate, when Do Not Disturb is on in any form, or when the volume
+    of system sounds is zero. Android's own switch "Touch sounds" is not
+    consulted: it is off on most phones and would silence a sound the user
+    switched on in this app. "Done" on a reminder notification completes
+    the task without a sound: the app is usually not on screen then and the
+    spec names the lists, the task's page, menus and shortcuts. Asked
+    before the file is read (the very first sound after a cold start with
+    the setting just switched on), it plays as soon as it is.
+31. **What the sign-in screen offers** [api.md 5.1, 5.2, 5.5]. "Forgot
+    password?", "Register" and "Request an invitation" show only after the
+    chosen server's `GET /api/auth/status` said so; until it answered, or
+    when it cannot be reached, none of them shows. "Register" shows for
+    `registrationOpen: true` or `registration: "invite"`.

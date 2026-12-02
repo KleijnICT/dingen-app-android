@@ -20,6 +20,23 @@ class DingenApplication : Application() {
 
     val prefs: app.dingen.android.data.DevicePrefs by lazy { app.dingen.android.data.DevicePrefs(this) }
 
+    private val soundOutput by lazy { app.dingen.android.sound.SoundPoolOutput(this) }
+
+    /** The soft sound when the user checks something off (entities.md 11). */
+    val completionSound: app.dingen.android.sound.CompletionSound by lazy {
+        app.dingen.android.sound.CompletionSound(
+            enabled = { prefs.completionSound },
+            device = { app.dingen.android.sound.SoundPoolOutput.deviceSound(this) },
+            output = soundOutput,
+            now = android.os.SystemClock::elapsedRealtime,
+        )
+    }
+
+    /** Reads the sound file ahead, so the first check has no delay; nothing while the setting is off. */
+    fun prepareCompletionSound() {
+        if (prefs.completionSound) soundOutput.prepare()
+    }
+
     val calendars: app.dingen.android.data.Calendars by lazy { app.dingen.android.data.Calendars(this, repository) }
 
     val agents: app.dingen.android.data.AgentsRepository by lazy { app.dingen.android.data.AgentsRepository(repository) }

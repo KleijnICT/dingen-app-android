@@ -20,7 +20,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * come from the core ([app.dingen.core.Actions], [Edits]), go into the
  * replica and the queue at once, and are pushed shortly after.
  */
-class Editor(private val repository: Repository) {
+class Editor(private val repository: Repository, private val completed: (List<Write>) -> Unit = {}) {
+    /** A toggle by the user: its writes go to the completion sound (entities.md 11). */
+    private fun toggled(build: (Repository.EditContext) -> List<Write>): List<Write> = edit(build).also(completed)
+
     private fun edit(build: (Repository.EditContext) -> List<Write>): List<Write> = repository.edit(build)
 
     private fun createdId(writes: List<Write>, type: String): String? =
@@ -36,9 +39,9 @@ class Editor(private val repository: Repository) {
     fun newListTask(title: String, projectId: String?, areaId: String?, headingId: String? = null, tagIds: List<String> = emptyList()): String? =
         createdId(edit { listOf(it.edits.newListTask(title, projectId, areaId, headingId, tagIds)) }, EntityTypes.TASK)
 
-    fun toggleTask(id: String) = edit { it.actions.toggleTask(id) }
+    fun toggleTask(id: String) = toggled { it.actions.toggleTask(id) }
 
-    fun toggleTasks(ids: List<String>) = edit { it.actions.toggleTasks(ids) }
+    fun toggleTasks(ids: List<String>) = toggled { it.actions.toggleTasks(ids) }
 
     /** One edit for all; the core keeps a repeating task going when all its open instances go at once. */
     fun deleteTasks(ids: List<String>) = edit { it.actions.deleteTasks(ids) }
@@ -170,7 +173,7 @@ class Editor(private val repository: Repository) {
 
     fun rename(entityType: String, id: String, title: String) = change(entityType, id, "title" to JsonPrimitive(title))
 
-    fun toggleProject(id: String) = edit { it.actions.toggleProject(id) }
+    fun toggleProject(id: String) = toggled { it.actions.toggleProject(id) }
 
     fun deleteProject(id: String) = edit { it.actions.deleteProject(id) }
 

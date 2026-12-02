@@ -211,7 +211,8 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         }
     }
 
-    val editor = remember(repository) { Editor(repository) }
+    val application = androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication
+    val editor = remember(repository) { Editor(repository, completed = application.completionSound::edited) }
     val selection = remember { Selection() }
     val linger = remember { Lingering(scope) }
     val pageFilter = remember { PageFilter() }
@@ -313,7 +314,10 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             topBar = {
                 if (selection.active) {
                     SelectionBar(selection, onSheet = { selectionSheet = it }, onComplete = {
-                        editor.toggleTasks(selection.ids.filter { id -> snapshot.account.tasksById[id]?.status == app.dingen.core.Status.OPEN })
+                        // They stay in place for a moment, as a single checked task does (entities.md 11).
+                        val open = selection.ids.filter { id -> snapshot.account.tasksById[id]?.status == app.dingen.core.Status.OPEN }
+                        open.forEach(linger::hold)
+                        editor.toggleTasks(open)
                         selection.clear()
                     })
                 } else {

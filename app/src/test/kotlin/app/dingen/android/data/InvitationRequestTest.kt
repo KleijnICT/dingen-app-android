@@ -14,6 +14,24 @@ class InvitationRequestTest {
     private fun json(text: String) = Json.parseToJsonElement(text) as JsonObject
 
     @Test
+    fun forgotPasswordOnlyWhenTheStatusSaysSo() {
+        assertTrue(InvitationRequest.resetOffered(json("""{"hasUsers":true,"registration":"closed","passwordReset":true}""")))
+        // A server without outgoing mail leaves the field out.
+        assertFalse(InvitationRequest.resetOffered(json("""{"hasUsers":true,"registrationOpen":false,"registration":"closed"}""")))
+        assertFalse(InvitationRequest.resetOffered(json("""{"passwordReset":false}""")))
+        assertFalse(InvitationRequest.resetOffered(json("""{"passwordReset":"true"}""")))
+        assertFalse(InvitationRequest.resetOffered(null))
+    }
+
+    @Test
+    fun registerOnlyWhenOpenOrByInvitation() {
+        assertTrue(InvitationRequest.registerOffered(json("""{"hasUsers":false,"registrationOpen":true,"registration":"closed"}""")))
+        assertTrue(InvitationRequest.registerOffered(json("""{"hasUsers":true,"registrationOpen":false,"registration":"invite"}""")))
+        assertFalse(InvitationRequest.registerOffered(json("""{"hasUsers":true,"registrationOpen":false,"registration":"closed"}""")))
+        assertFalse(InvitationRequest.registerOffered(null))
+    }
+
+    @Test
     fun offeredOnlyWhenTheStatusSaysSo() {
         assertTrue(InvitationRequest.offered(json("""{"hasUsers":true,"registration":"invite","invitationRequest":true}""")))
         assertFalse(InvitationRequest.offered(json("""{"hasUsers":true,"registration":"invite"}""")))

@@ -273,6 +273,10 @@
     <string name="search_none_hint">Probeer een ander woord, of minder woorden.</string>
 
     <!-- Reminders -->
+    <string name="sound_title">Geluid</string>
+    <string name="sound_device">Geluid als je iets afvinkt</string>
+    <string name="sound_help">Een zachte toon als je een taak of een project afrondt. Alleen voor dit apparaat.</string>
+    <string name="sound_test">Laat horen</string>
     <string name="reminders_title">Herinneringen</string>
     <string name="reminders_device">Herinneringen op dit apparaat</string>
     <string name="reminders_help">Herinneringen worden op deze telefoon gepland en verschijnen ook als Dingen dicht is.</string>

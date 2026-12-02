@@ -21,6 +21,15 @@ class DevicePrefs(context: Context) {
     var shownCompleted: Set<String> by mutableStateOf(prefs.getStringSet(KEY_SHOWN_COMPLETED, emptySet())?.toSet() ?: emptySet())
         private set
 
+    /** The sound when you check something off (entities.md 11): on unless switched off, for this device only. */
+    var completionSound: Boolean by mutableStateOf(prefs.getBoolean(KEY_COMPLETION_SOUND, true))
+        private set
+
+    fun chooseCompletionSound(on: Boolean) {
+        completionSound = on
+        prefs.edit().putBoolean(KEY_COMPLETION_SOUND, on).apply()
+    }
+
     /** Whether the completed section of a project or area page is open (per device, as in the web app). */
     fun toggleCompleted(page: String) {
         shownCompleted = if (page in shownCompleted) shownCompleted - page else shownCompleted + page
@@ -55,6 +64,7 @@ class DevicePrefs(context: Context) {
 
     companion object {
         private const val KEY_DURATIONS = "durationFilter"
+        private const val KEY_COMPLETION_SOUND = "completionSound"
         private const val KEY_TODAY_AREA = "todayArea"
         private const val KEY_TODAY_GROUPED = "todayByProject"
         private const val KEY_COLLAPSED = "collapsedAreas"

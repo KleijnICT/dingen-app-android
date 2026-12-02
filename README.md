@@ -98,7 +98,7 @@ Everything of the web app that applies to a phone:
 - Sign-in at your own (self-hosted) server, or at Dingen's own server by
   invitation;
   two-step verification; registering (with an invitation), "Forgot
-  password?", "Request an invitation" where the server takes requests, and
+  password?" and "Request an invitation" where the server offers them, and
   demo accounts.
 - Offline use with a local replica and sync; English and Dutch; light and
   dark.
@@ -113,7 +113,8 @@ Everything of the web app that applies to a phone:
   selecting several tasks.
 - Review, calendar events from ICS feeds, search, reminders scheduled on
   the device, share to Dingen from other apps, links to tasks.
-- Settings: language and reminders, account (password, two-step),
+- A soft sound when you check something off (a setting per device).
+- Settings: language, sound and reminders, account (password, two-step),
   agents, tags, calendars, data (export, import), administration, about.
 
 Not in this app: web push (reminders are planned on the device instead),
