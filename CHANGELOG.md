@@ -1,6 +1,9 @@
 # Changelog
 
-The version follows the main app (Dingen, the server and web app).
+The first two numbers of a version are the feature set and are the same
+for the server and every app; the third counts the bugfix releases of this
+app alone (README, "Versioning"). The betas were numbered together with the
+main app.
 
 ## 1.0.0-beta.5
 

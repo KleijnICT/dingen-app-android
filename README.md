@@ -193,6 +193,30 @@ version is `versionName` in `app/build.gradle.kts`. Before merging `develop`
 into `main`, raise `versionName` and `versionCode` and add the version to
 `CHANGELOG.md`; the run fails when the tag exists or the entry is missing.
 
+### Versioning
+
+From 1.0.0 a version is `<major>.<minor>.<bugfix>`, by the rules in
+`CONTRIBUTING.md` of the main repository ("Versioning"):
+
+- `major.minor` is the feature set and is the same number for the server
+  and every app: this app carries 1.1 only when it has everything of 1.1.
+  New functions and changed behaviour go into a new minor.
+- The bugfix number belongs to this app alone and may differ from the
+  server's and the other apps': Android 1.0.1 next to server 1.0.3 is
+  normal. A bugfix release holds fixes only: no new function, no changed
+  behaviour, no change to the spec or the conformance set other than
+  corrections.
+- Pre-releases are `<version>-rc.N` (and `-beta.N`). The version of the
+  conformance set and of the sync protocol are separate numbers.
+
+Until 1.0.0 the apps are released together with the main app (1.0.0-rc.1 is
+too). A bugfix release of this app needs nothing from the other products:
+raise `versionName` (say 1.0.1) and `versionCode`, add the changelogs, merge
+into `main`. One limit: releases come from `main` only and `versionCode`
+only goes up, so a fix can be released for the newest minor only, not for
+an older one once a newer minor is out (Android would take 1.0.2 with a
+higher `versionCode` for newer than 1.1.0).
+
 `versionCode` is the number of the release: it goes up by exactly one with
 every release (1.0.0-beta.3 is 3, 1.0.0-beta.4 is 4, 1.0.0-beta.5 is 5, and
 so on, also after 1.0.0), and never follows a date. Android and Obtainium
