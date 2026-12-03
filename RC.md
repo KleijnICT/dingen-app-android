@@ -22,7 +22,15 @@ update the old one and there is no migration; signing in brings the data
 back from the server. Section 1 below is about the update between two
 betas with the old ID and no longer applies to rc.1.
 
-SIDE-BY-SIDE-PLACEHOLDER
+Seen on the emulator on 3 December 2026: 1.0.0-beta.5 (old ID, release
+build) and a build with the new ID installed side by side. Each has its own
+data: the new app started at the sign-in screen and knew neither the old
+app's server address nor its session; after signing in it showed the tasks
+from the server, but not a task the old app had completed offline and not
+yet sent. Once the old app was opened online it sent that change and the
+new app showed it within 18 seconds. While both are installed, a
+`dingen://task/...` link and "Share to" offer both apps; after the old one
+was removed only the new one is left, still signed in.
 
 Check by hand: open the old app once while online, remove it, install rc.1,
 sign in: your lists are there. Then switch reminders and the sound to how
