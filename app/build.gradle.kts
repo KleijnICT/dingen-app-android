@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.kleijnict.dingen"
+        applicationId = "app.dingen.client"
         minSdk = 26
         targetSdk = 36
         versionCode = 5

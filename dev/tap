@@ -7,7 +7,7 @@ if [ "$1" = "top" ]; then
     "$(dirname "$0")/ui" | grep -qE "'Open menu'|'Zijbalk openen'" && exit 0
     adb shell input keyevent BACK; sleep 0.8
   done
-  "$(dirname "$0")/ui" | grep -qE "'Open menu'|'Zijbalk openen'" || { adb shell am start -n io.github.kleijnict.dingen/app.dingen.android.MainActivity > /dev/null; sleep 2; }
+  "$(dirname "$0")/ui" | grep -qE "'Open menu'|'Zijbalk openen'" || { adb shell am start -n app.dingen.client/app.dingen.android.MainActivity > /dev/null; sleep 2; }
   exit 0
 fi
 point=$("$(dirname "$0")/ui" | grep -F -- "$1" | head -1 | cut -f1 | tr , ' ')

@@ -32,6 +32,16 @@ set, **version 5** (sync protocol 4). Where the spec is silent,
 
 ## Installing
 
+> **Had Dingen installed before 1.0.0-rc.1? Remove the old app first.**
+> From 1.0.0-rc.1 the app's ID is `app.dingen.client` (it was
+> `io.github.kleijnict.dingen`). For Android that is a different app: it
+> does not update the old one, and both would stand side by side. Remove the
+> old Dingen, install the new one and sign in: your tasks come back from the
+> server. Anything the old app had not yet sent is lost, so open it once
+> while online first. Settings on the phone (reminders, the sound, filters)
+> start at their defaults. In Obtainium, remove the old entry and add the
+> repository again.
+
 ### With Obtainium (recommended)
 
 [Obtainium](https://github.com/ImranR98/Obtainium) installs the app from

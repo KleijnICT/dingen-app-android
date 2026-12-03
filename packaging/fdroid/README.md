@@ -5,7 +5,7 @@
 > checked on 1 December 2026, the choices to make, and the exact steps to
 > take with your own GitLab account.
 
-`io.github.kleijnict.dingen.yml` in this folder is the metadata file as it
+`app.dingen.client.yml` in this folder is the metadata file as it
 would go into `metadata/` of
 [fdroiddata](https://gitlab.com/fdroid/fdroiddata), for 1.0.0-beta.5.
 
@@ -263,6 +263,12 @@ No output and exit code 0 means identical.
 
 ## Steps for the maintainer
 
+The app's ID became `app.dingen.client` on 3 December 2026 (it was
+`io.github.kleijnict.dingen` up to 1.0.0-beta.5). The build entry in the
+file still describes 1.0.0-beta.5, which builds the old ID: before
+submitting, point it at the first release with the new ID (1.0.0-rc.1 or
+later) and run `fdroid build` again to see that it reproduces.
+
 Before starting, bring the file up to date: `versionName`, `versionCode`,
 `commit` (the full hash of the tag), `CurrentVersion` and
 `CurrentVersionCode` must be those of the newest release, and only that one
@@ -271,20 +277,20 @@ build entry stays.
 1. Sign in at <https://gitlab.com> with your own account.
 2. Open <https://gitlab.com/fdroid/fdroiddata> and choose **Fork**. Keep
    the fork **public**.
-3. In the fork, make a new branch, for example `io.github.kleijnict.dingen`
+3. In the fork, make a new branch, for example `app.dingen.client`
    (**Code → Branches → New branch**). Do not work on `master`: it is
    protected, and a request from a protected branch is refused.
 4. On that branch, in the folder `metadata`, choose **+ → New file**, name
-   it `io.github.kleijnict.dingen.yml`, paste the content of the file in
+   it `app.dingen.client.yml`, paste the content of the file in
    this folder, and commit with the message `New app: Dingen`.
    Or from a terminal:
 
    ```sh
    git clone --depth 1 https://gitlab.com/<you>/fdroiddata.git && cd fdroiddata
-   git switch -c io.github.kleijnict.dingen
-   cp <this repo>/packaging/fdroid/io.github.kleijnict.dingen.yml metadata/
-   git add metadata/io.github.kleijnict.dingen.yml
-   git commit -m "New app: Dingen" && git push -u origin io.github.kleijnict.dingen
+   git switch -c app.dingen.client
+   cp <this repo>/packaging/fdroid/app.dingen.client.yml metadata/
+   git add metadata/app.dingen.client.yml
+   git commit -m "New app: Dingen" && git push -u origin app.dingen.client
    ```
 
 5. Wait for the pipeline of the branch in your fork (**Build → Pipelines**)

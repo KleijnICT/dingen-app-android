@@ -63,7 +63,7 @@ Read the current text of the policy before deciding; it may have changed.
 | Fastlane metadata in the source repository, `en-US` as the fallback         | `fastlane/metadata/android/{en-US,nl-NL}`: `title.txt` (max 30), `short_description.txt` (max 80), `full_description.txt` (max 4000), `changelogs/<versionCode>.txt` (max 500 bytes, plain ASCII).   |
 | Icon and screenshots                                                        | `en-US/images/icon.png` (512×512) and `en-US/images/phoneScreenshots/` (PNG, light and dark, made with demo data on a local test server).                                                            |
 | The changelog exists before the tag is made                                 | The release run fails when `changelogs/<versionCode>.txt` is missing.                                                                                                                                |
-| Unique package name and name; the repository has a description              | `io.github.kleijnict.dingen`, "Dingen"; description, homepage and topics are set.                                                                                                                    |
+| Unique package name and name; the repository has a description              | `app.dingen.client`, "Dingen"; description, homepage and topics are set.                                                                                                                    |
 | Needs a server: say so                                                      | The descriptions and the README say first that a self-hosted Dingen server is needed. In F-Droid terms the server is free software too (`KleijnICT/dingen-app`, GPL-3.0), so no "NonFreeNet".        |
 
 Reproducible builds are not required. What helps is in place: the release
@@ -93,11 +93,11 @@ first.
 
 ## The request
 
-Title: `Dingen (io.github.kleijnict.dingen)`
+Title: `Dingen (app.dingen.client)`
 
 ```
 App name: Dingen
-Package: io.github.kleijnict.dingen
+Package: app.dingen.client
 Source: https://github.com/KleijnICT/dingen-app-android
 Releases (APK): https://github.com/KleijnICT/dingen-app-android/releases
 License: GPL-3.0-only

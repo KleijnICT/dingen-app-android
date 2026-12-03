@@ -14,6 +14,20 @@ To check: install the APK, sign in at a server of your own (Settings →
 About shows the version). A second device or the web app next to the phone
 helps for everything about sync.
 
+## 0. The new app ID
+
+From 1.0.0-rc.1 the app is `app.dingen.client`; up to 1.0.0-beta.5 it was
+`io.github.kleijnict.dingen`. That is a new app for Android: it does not
+update the old one and there is no migration; signing in brings the data
+back from the server. Section 1 below is about the update between two
+betas with the old ID and no longer applies to rc.1.
+
+SIDE-BY-SIDE-PLACEHOLDER
+
+Check by hand: open the old app once while online, remove it, install rc.1,
+sign in: your lists are there. Then switch reminders and the sound to how
+you want them again.
+
 ## 1. The update from 1.0.0-beta.4 to 1.0.0-beta.5 (release builds)
 
 Tried on 2 December 2026 with the release APKs from GitHub, on the

@@ -9,6 +9,14 @@ main app.
 
 For 1.0.0-rc.1.
 
+- **A new app ID: remove the old Dingen app first; your data comes back
+  from the server.** The app is now `app.dingen.client` (it was
+  `io.github.kleijnict.dingen`), under the dingen.app domain. Android treats
+  it as a different app, so it does not update the old one: open the old app
+  once while online so it sends everything, remove it, install this one and
+  sign in. Settings kept on the phone (reminders on or off, the sound,
+  filters) start at their defaults. The signing key is the same.
+
 - A soft sound when you check off a task or a project: once for a
   selection, never for changes that come in by sync. Settings → General has
   the switch "Sound when you check something off" (on by default, for this
