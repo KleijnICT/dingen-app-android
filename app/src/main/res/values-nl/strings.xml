@@ -193,6 +193,9 @@
     <string name="repeat_clear_until">Geen einddatum</string>
     <string name="repeat_deadline_days">Deadline, dagen erna</string>
     <string name="repeat_stop">Stop herhaling</string>
+    <string name="move_ask_one">“%1$s” naar %2$s verplaatsen?</string>
+    <string name="move_ask_many">%1$d taken naar %2$s verplaatsen?</string>
+    <string name="move_ask_move">Verplaatsen</string>
     <string name="move_title">Verplaatsen</string>
     <string name="move_none">Geen project of gebied</string>
     <string name="checklist_add">Nieuw item</string>

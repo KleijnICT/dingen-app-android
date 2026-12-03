@@ -4,6 +4,7 @@ import app.dingen.core.Account
 import app.dingen.core.Area
 import app.dingen.core.Entities
 import app.dingen.core.EntityTypes
+import app.dingen.core.MoveTarget
 import app.dingen.core.Project
 import app.dingen.core.Task
 import app.dingen.core.Views
@@ -30,5 +31,27 @@ class GroupingTest {
         assertEquals(listOf("none", "project:P1", "area:A", "project:P2"), groups.map { it.key })
         assertEquals(listOf("3", "5"), groups[0].tasks.map { it.id })
         assertEquals("A", Grouping.areaOf(tasks[0], account))
+    }
+
+    @Test
+    fun aDropOnAnotherProjectOrAreaAsksFirst() {
+        fun task(id: String, project: String? = null, areaId: String? = null) =
+            Task(Entities.new(EntityTypes.TASK, now, jsonObjectOf("title" to s(id), "order" to s("a0"), "projectId" to s(project), "areaId" to s(areaId)), id))
+        val inGarden = task("1", project = "P2")
+        val inHome = task("2", areaId = "A")
+        val loose = task("3")
+        // Within its own group (a heading of the same project counts as the same): only reorders.
+        assertEquals(emptyList<Task>(), Grouping.leaving(listOf(inGarden), MoveTarget.ToProject("P2", "H")))
+        assertEquals(emptyList<Task>(), Grouping.leaving(listOf(inHome), MoveTarget.ToArea("A")))
+        assertEquals(emptyList<Task>(), Grouping.leaving(listOf(loose), MoveTarget.None))
+        // No target (the same group, or Today's day and evening): nothing to ask.
+        assertEquals(emptyList<Task>(), Grouping.leaving(listOf(inGarden), null))
+        // Another project or area, or out of its project: asks.
+        assertEquals(listOf("1"), Grouping.leaving(listOf(inGarden), MoveTarget.ToArea("A")).map { it.id })
+        assertEquals(listOf("2"), Grouping.leaving(listOf(inHome), MoveTarget.ToProject("P2", null)).map { it.id })
+        assertEquals(listOf("1"), Grouping.leaving(listOf(inGarden), MoveTarget.None).map { it.id })
+        assertEquals(listOf("3"), Grouping.leaving(listOf(loose), MoveTarget.ToProject("P1", null)).map { it.id })
+        // A selection: asks when one of them leaves its place.
+        assertEquals(listOf("2"), Grouping.leaving(listOf(inGarden, inHome), MoveTarget.ToProject("P2", null)).map { it.id })
     }
 }

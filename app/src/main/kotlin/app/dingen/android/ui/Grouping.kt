@@ -53,6 +53,24 @@ object Grouping {
         return groups
     }
 
+    /** The group key a [target] leads to, as [keyOf] gives it; null for a target that is no container. */
+    fun keyOf(target: MoveTarget): String? = when (target) {
+        is MoveTarget.ToProject -> "project:" + target.projectId
+        is MoveTarget.ToArea -> "area:" + target.areaId
+        MoveTarget.None -> "none"
+        is MoveTarget.ToWhen -> null
+    }
+
+    /**
+     * The tasks a drop on a group with [target] would take out of their own
+     * project or area (hand round D1): such a drop asks first. A drop within
+     * the task's own group, or a target that is no container, only reorders.
+     */
+    fun leaving(tasks: List<Task>, target: MoveTarget?): List<Task> {
+        val key = target?.let(::keyOf) ?: return emptyList()
+        return tasks.filter { keyOf(it) != key }
+    }
+
     /** The area a task belongs to: its own, or its project's (the web app's `areaOfTask`). */
     fun areaOf(task: Task, account: Account): String? =
         if (task.projectId != null) account.projectsById[task.projectId]?.areaId else task.areaId

@@ -193,6 +193,9 @@
     <string name="repeat_clear_until">No end date</string>
     <string name="repeat_deadline_days">Deadline, days after</string>
     <string name="repeat_stop">Stop repeating</string>
+    <string name="move_ask_one">Move “%1$s” to %2$s?</string>
+    <string name="move_ask_many">Move %1$d tasks to %2$s?</string>
+    <string name="move_ask_move">Move</string>
     <string name="move_title">Move</string>
     <string name="move_none">No project or area</string>
     <string name="checklist_add">New item</string>
