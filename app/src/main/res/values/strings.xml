@@ -193,6 +193,11 @@
     <string name="repeat_clear_until">No end date</string>
     <string name="repeat_deadline_days">Deadline, days after</string>
     <string name="repeat_stop">Stop repeating</string>
+    <string name="move_ask_one">Move “%1$s” to %2$s?</string>
+    <string name="move_ask_many">Move %1$d tasks to %2$s?</string>
+    <string name="move_out_one">Move “%1$s” out of its project or area?</string>
+    <string name="move_out_many">Move %1$d tasks out of their project or area?</string>
+    <string name="move_ask_move">Move</string>
     <string name="move_title">Move</string>
     <string name="move_none">No project or area</string>
     <string name="checklist_add">New item</string>
@@ -374,6 +379,12 @@
     <string name="password_new">New password (at least 8 characters)</string>
     <string name="password_save">Save password</string>
     <string name="password_saved">Password saved.</string>
+    <plurals name="password_saved_signed_out">
+        <item quantity="one">Password saved. Signed out on %d other device.</item>
+        <item quantity="other">Password saved. Signed out on %d other devices.</item>
+    </plurals>
+    <string name="password_sign_out_others">Also sign out on your other devices</string>
+    <string name="password_sign_out_others_help">Other browsers and the apps on your phone and computer will ask for the new password. You stay signed in here. Agents and Claude connections keep working; you manage them under Agents.</string>
     <string name="password_wrong">The current password is not correct.</string>
     <string name="password_too_short">The new password needs at least 8 characters.</string>
     <string name="two_step_settings_title">Two-step verification</string>

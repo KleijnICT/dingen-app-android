@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CreateNewFolder
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
@@ -201,6 +203,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
     val scope = rememberCoroutineScope()
     val snackbars = remember { SnackbarHostState() }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var moveQuestion by remember { mutableStateOf<MoveQuestion?>(null) }
 
     fun open(route: String) {
         if (stack.lastOrNull() != route) stack.add(route)
@@ -284,6 +287,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             linger = linger,
             filter = pageFilter,
             prefs = prefs,
+            askMove = { moveQuestion = it },
         )
     }
 
@@ -434,6 +438,39 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         }
     }
     SelectionSheets(selectionSheet, selection, snapshot, editor, onDone = { selectionSheet = null })
+
+    moveQuestion?.let { question ->
+        val account = snapshot.account
+        val place = when (val target = question.target) {
+            is app.dingen.core.MoveTarget.ToProject -> account.projectsById[target.projectId]?.title?.ifBlank { null } ?: stringResource(R.string.project_untitled)
+            is app.dingen.core.MoveTarget.ToArea -> account.areasById[target.areaId]?.title?.ifBlank { null } ?: stringResource(R.string.untitled)
+            else -> null
+        }
+        val one = question.tasks.singleOrNull()
+        val oneTitle = one?.title?.ifBlank { null } ?: stringResource(R.string.untitled)
+        AlertDialog(
+            onDismissRequest = { moveQuestion = null },
+            title = {
+                Text(
+                    when {
+                        place == null && one != null -> stringResource(R.string.move_out_one, oneTitle)
+                        place == null -> stringResource(R.string.move_out_many, question.tasks.size)
+                        one != null -> stringResource(R.string.move_ask_one, oneTitle, place)
+                        else -> stringResource(R.string.move_ask_many, question.tasks.size, place)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    moveQuestion = null
+                    question.apply()
+                }, modifier = Modifier.testTag("move-confirm")) { Text(stringResource(R.string.move_ask_move)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { moveQuestion = null }, modifier = Modifier.testTag("move-cancel")) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
 
     if (confirmSignOut) {
         AlertDialog(
@@ -701,40 +738,49 @@ private fun Sidebar(
             Spacer(Modifier.height(Space.s4))
         }
         HorizontalDivider(color = colors.line)
-        Column(Modifier.padding(horizontal = Space.s4, vertical = Space.s3)) {
-            Text(session.email, style = Type.sm, color = colors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                session.serverUrl.removePrefix("https://").removePrefix("http://"),
-                style = Type.xs,
-                color = colors.muted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(Space.s1))
-            // As in the web app: the sync state, then the version of the app.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // The account, compact so it fits the narrowest phones and large text:
+        // each line on its own (shortened when it must be), the two actions as
+        // icons beside it, so it never wraps and takes little of the list.
+        Row(
+            Modifier.fillMaxWidth().padding(start = Space.s4, end = Space.s1, top = Space.s2, bottom = Space.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(session.email, style = Type.sm, color = colors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    session.serverUrl.removePrefix("https://").removePrefix("http://"),
+                    style = Type.xs,
+                    color = colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                // As in the web app: the sync state, then the version of the app.
                 Text(
                     syncLine(status, lastSyncedAt),
                     style = Type.xs,
                     color = colors.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).testTag("sync-line"),
+                    modifier = Modifier.testTag("sync-line"),
                 )
                 Text(
-                    " · " + stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+                    stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                     style = Type.xs,
                     color = colors.muted,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("app-version"),
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(top = Space.s1)) {
-                TextButton(onClick = onSync, enabled = status != SyncStatus.Syncing && status != SyncStatus.Outdated && status != SyncStatus.SignedOut) {
-                    Text(stringResource(R.string.sync_now))
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onSignOut) { Text(stringResource(R.string.sign_out), color = colors.muted) }
+            IconButton(
+                onClick = onSync,
+                enabled = status != SyncStatus.Syncing && status != SyncStatus.Outdated && status != SyncStatus.SignedOut,
+                modifier = Modifier.testTag("sync-now"),
+            ) {
+                Icon(Icons.Outlined.Sync, contentDescription = stringResource(R.string.sync_now), tint = colors.accent)
+            }
+            IconButton(onClick = onSignOut, modifier = Modifier.testTag("sign-out")) {
+                Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = stringResource(R.string.sign_out), tint = colors.muted)
             }
         }
     }

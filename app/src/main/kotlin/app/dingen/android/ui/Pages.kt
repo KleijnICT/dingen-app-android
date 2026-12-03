@@ -112,7 +112,12 @@ class PageActions(
     val linger: Lingering,
     val filter: PageFilter,
     val prefs: app.dingen.android.data.DevicePrefs,
+    /** Asks before a drop takes tasks into another project or area (hand round D1). */
+    val askMove: (MoveQuestion) -> Unit = { it.apply() },
 )
+
+/** A drop that would move [tasks] to [target]: [apply] does it, after the user said yes. */
+class MoveQuestion(val tasks: List<Task>, val target: MoveTarget, val apply: () -> Unit)
 
 private val BottomRoom = PaddingValues(bottom = 112.dp)
 
@@ -161,11 +166,21 @@ private fun LazyListScope.tasks(
                         // A selected task drags the selected ones of its group along.
                         val moving = if (selection.contains(task.id)) group!!.row.filter { selection.contains(it.id) }.map { it.id } else listOf(task.id)
                         val other = drop.group.key != group!!.key
-                        actions.editor.place(
-                            drop.group.row, moving, drop.index, drop.group.field,
-                            daypart = drop.group.daypart, today = drop.group.today,
-                            target = if (other) drop.group.target else null,
-                        )
+                        val target = if (other) drop.group.target else null
+                        val place = {
+                            actions.editor.place(
+                                drop.group.row, moving, drop.index, drop.group.field,
+                                daypart = drop.group.daypart, today = drop.group.today,
+                                target = target,
+                            )
+                        }
+                        // Into another project or area: ask first; Cancel leaves everything where it was.
+                        val movingTasks = moving.mapNotNull { snapshot.account.tasksById[it] }
+                        if (target != null && Grouping.leaving(movingTasks, target).isNotEmpty()) {
+                            actions.askMove(MoveQuestion(movingTasks, target) { place() })
+                        } else {
+                            place()
+                        }
                     },
                 )
             ,
