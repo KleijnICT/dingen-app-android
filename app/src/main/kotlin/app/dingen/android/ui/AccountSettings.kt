@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -111,7 +115,8 @@ private fun PasswordForm(repository: Repository, hasPassword: Boolean) {
     var next by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var saved by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf<Int?>(null) }
+    var signOutOthers by remember { mutableStateOf(true) }
     val colors = DingenTheme.colors
     SectionHeading(stringResource(if (hasPassword) R.string.password_change else R.string.password_set))
     if (hasPassword) {
@@ -129,7 +134,7 @@ private fun PasswordForm(repository: Repository, hasPassword: Boolean) {
         value = next,
         onValueChange = {
             next = it
-            saved = false
+            saved = null
         },
         label = { Text(stringResource(R.string.password_new)) },
         singleLine = true,
@@ -138,7 +143,21 @@ private fun PasswordForm(repository: Repository, hasPassword: Boolean) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.rowX, vertical = Space.s2).testTag("password-new"),
     )
     error?.let { Text(if (it == "too_short") stringResource(R.string.password_too_short) else apiErrorText(it), style = Type.sm, color = colors.red, modifier = Modifier.padding(horizontal = Space.rowX)) }
-    if (saved) Text(stringResource(R.string.password_saved), style = Type.sm, color = colors.ok, modifier = Modifier.padding(horizontal = Space.rowX))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+            .toggleable(value = signOutOthers, role = Role.Checkbox, onValueChange = { signOutOthers = it })
+            .padding(horizontal = Space.s2)
+            .testTag("password-sign-out-others"),
+    ) {
+        Checkbox(checked = signOutOthers, onCheckedChange = null, modifier = Modifier.padding(Space.s2))
+        Text(stringResource(R.string.password_sign_out_others), style = Type.md, color = colors.fg)
+    }
+    Text(stringResource(R.string.password_sign_out_others_help), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
+    saved?.let { count ->
+        val text = if (count == 0) stringResource(R.string.password_saved) else pluralStringResource(R.plurals.password_saved_signed_out, count, count)
+        Text(text, style = Type.sm, color = colors.ok, modifier = Modifier.padding(horizontal = Space.rowX).testTag("password-saved"))
+    }
     Button(
         enabled = !busy && next.isNotEmpty() && (!hasPassword || current.isNotEmpty()),
         onClick = {
@@ -149,10 +168,15 @@ private fun PasswordForm(repository: Repository, hasPassword: Boolean) {
             busy = true
             error = null
             scope.launch {
-                val body = if (hasPassword) jsonObjectOf("currentPassword" to JsonPrimitive(current), "password" to JsonPrimitive(next)) else jsonObjectOf("password" to JsonPrimitive(next))
-                val code = errorCode(repository.call("POST", "/api/auth/password", body))
+                val fields = buildList {
+                    if (hasPassword) add("currentPassword" to JsonPrimitive(current))
+                    add("password" to JsonPrimitive(next))
+                    add("signOutOthers" to JsonPrimitive(signOutOthers))
+                }
+                val result = repository.call("POST", "/api/auth/password", jsonObjectOf(*fields.toTypedArray()))
+                val code = errorCode(result)
                 if (code == null) {
-                    saved = true
+                    saved = (result as? ApiResult.Ok)?.value?.get("signedOut").asIntOrNull() ?: 0
                     current = ""
                     next = ""
                     repository.refreshUser()

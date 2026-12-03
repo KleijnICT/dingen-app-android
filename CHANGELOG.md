@@ -36,6 +36,9 @@ For 1.0.0-rc.1.
   project", Anytime, Someday) asks first: "Move “task” to project?", with
   Move and Cancel. Cancel leaves it where it was; within its own group a
   drag only reorders.
+- Changing the password offers "Also sign out on your other devices", on
+  by default. The message after saving says on how many devices you were
+  signed out (an older server ignores the choice and signs out nowhere).
 - While the app is open it syncs every 15 seconds, and at once when the
   phone is back online. Before, it synced only when opened or after an
   edit, so changes made elsewhere did not show while it stayed open, and

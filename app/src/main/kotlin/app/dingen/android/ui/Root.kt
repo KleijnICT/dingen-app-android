@@ -444,15 +444,20 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         val place = when (val target = question.target) {
             is app.dingen.core.MoveTarget.ToProject -> account.projectsById[target.projectId]?.title?.ifBlank { null } ?: stringResource(R.string.project_untitled)
             is app.dingen.core.MoveTarget.ToArea -> account.areasById[target.areaId]?.title?.ifBlank { null } ?: stringResource(R.string.untitled)
-            else -> stringResource(R.string.move_none)
+            else -> null
         }
         val one = question.tasks.singleOrNull()
+        val oneTitle = one?.title?.ifBlank { null } ?: stringResource(R.string.untitled)
         AlertDialog(
             onDismissRequest = { moveQuestion = null },
             title = {
                 Text(
-                    if (one != null) stringResource(R.string.move_ask_one, one.title.ifBlank { stringResource(R.string.untitled) }, place)
-                    else stringResource(R.string.move_ask_many, question.tasks.size, place),
+                    when {
+                        place == null && one != null -> stringResource(R.string.move_out_one, oneTitle)
+                        place == null -> stringResource(R.string.move_out_many, question.tasks.size)
+                        one != null -> stringResource(R.string.move_ask_one, oneTitle, place)
+                        else -> stringResource(R.string.move_ask_many, question.tasks.size, place)
+                    },
                 )
             },
             confirmButton = {

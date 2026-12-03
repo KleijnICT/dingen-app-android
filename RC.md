@@ -74,6 +74,10 @@ play (`dumpsys audio`: a `SoundPool` player of the app with usage
 | "Register" only where it is possible | Seen: absent with registration closed, present by invitation | Sign out; on a server with registration closed there is no "No account yet? Register". |
 | Syncing every 15 s while open, and at once when back online (protocol.md 8.8; missing until now) | Seen: a change on the server showed within 10 s; back online, within 4 s (twice) | Keep the app open on Today, rename a task in the web app: the phone follows within 15 s. Airplane mode on and off: "Offline" goes at once. |
 | A selection completed from the bar stays 4 s | Seen: both showed as Done, then went | Select two tasks in Today, tap the check: both show as done for about four seconds, then go. |
+| The account at the bottom of the menu on a narrow phone (hand round A1) | Seen on 3 December 2026 at 1080x1200 (320 dpi) and 480x854 (240 dpi), English and Dutch, text size 1.0, 1.3 and 2.0: nothing wraps; at 2.0 the lines end in "…" without overlapping | On the Titan and the Jelly Star, open the menu in Dutch with large text: four short lines and two icons, the list above scrolls. |
+| Text sizes follow the system setting (hand round W1) | Seen at 1080x1200 (320 dpi), text size 1.0 and 1.3: Today, a task page and the When sheet grow and nothing is cut off | Set the phone's font size to large and look at Today, a task and When. |
+| Asking before a drag moves a task to another project or area (hand round D1) | Seen in Today "By project", English and Dutch: the question for another area and for "out of its project or area"; Cancel and BACK leave the task, Move moves it; inside its own group only reordering, no question. Not seen in Anytime and Someday, and not with a selection | In Anytime, drag a task under another project: the question comes; Cancel puts it back. |
+| "Also sign out on your other devices" when changing the password (hand round D2) | Seen in Dutch against a server without it: on by default, "Password saved." only. The count of devices signed out needs the server of dingen-app PR #26 | On a server with D2, change the password with the box on: the other phone or browser asks for the new password; the message says how many devices. |
 
 ## 3. Never seen working
 
@@ -141,7 +145,7 @@ emulator or a device.
 | No way to cancel a task (the core can; there is no button). Decided on 2 December 2026: no button in rc.1 or 1.0, as in the web app; no new functions before 1.0 | Nothing to check: a task's menu has Complete and Delete, no Cancel. |
 | "Done" on a reminder notification makes no sound | Tap Done on a reminder: the task is completed silently (SPEC-GAPS 30). |
 | The sound uses the system volume and is silent on vibrate; many phones live on vibrate | Expected by the spec; check that it does not surprise you. |
-| Calendar events can show a day off when the phone and the server are in different time zones | Only when travelling: compare an event near midnight with the web app (SPEC-GAPS 16). |
+| Calendar events can show a day off when the phone and the server are in different time zones. Kept for 1.0 (hand round D3, 3 December 2026) | Only when travelling: compare an event near midnight with the web app (SPEC-GAPS 16). |
 | A reset link and an invitation link open the web app, not this app | Tap such a link from a mail on the phone: the browser opens (SPEC-GAPS 22, 23). |
 | The store screenshots show a Wi-Fi icon with an exclamation mark | Look at `fastlane/.../phoneScreenshots/1.png`. |
 | No notification when an agent assigns you a task | The server does not say who made a change (SPEC-GAPS 27). |

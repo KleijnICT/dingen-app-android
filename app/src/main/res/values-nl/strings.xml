@@ -195,6 +195,8 @@
     <string name="repeat_stop">Stop herhaling</string>
     <string name="move_ask_one">“%1$s” naar %2$s verplaatsen?</string>
     <string name="move_ask_many">%1$d taken naar %2$s verplaatsen?</string>
+    <string name="move_out_one">“%1$s” uit zijn project of gebied halen?</string>
+    <string name="move_out_many">%1$d taken uit hun project of gebied halen?</string>
     <string name="move_ask_move">Verplaatsen</string>
     <string name="move_title">Verplaatsen</string>
     <string name="move_none">Geen project of gebied</string>
@@ -377,6 +379,12 @@
     <string name="password_new">Nieuw wachtwoord (minstens 8 tekens)</string>
     <string name="password_save">Wachtwoord opslaan</string>
     <string name="password_saved">Wachtwoord opgeslagen.</string>
+    <plurals name="password_saved_signed_out">
+        <item quantity="one">Wachtwoord opgeslagen. Uitgelogd op %d ander apparaat.</item>
+        <item quantity="other">Wachtwoord opgeslagen. Uitgelogd op %d andere apparaten.</item>
+    </plurals>
+    <string name="password_sign_out_others">Ook uitloggen op je andere apparaten</string>
+    <string name="password_sign_out_others_help">Andere browsers en de apps op je telefoon en computer vragen dan om het nieuwe wachtwoord. Hier blijf je ingelogd. Agents en verbindingen met Claude blijven werken; die beheer je onder Agents.</string>
     <string name="password_wrong">Het huidige wachtwoord klopt niet.</string>
     <string name="password_too_short">Het nieuwe wachtwoord moet minstens 8 tekens hebben.</string>
     <string name="two_step_settings_title">Tweestapsverificatie</string>
