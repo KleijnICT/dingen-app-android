@@ -1,0 +1,6 @@
+1.0.0-rc.1, the release candidate for 1.0
+- New app ID: remove the old Dingen app first, then install this one and sign in. Your data comes back from the server.
+- A soft sound when you check something off (Settings > General).
+- Changing the password can sign you out on your other devices.
+- Dragging a task to another project asks first.
+- Syncs every 15 s while open and at once when back online.

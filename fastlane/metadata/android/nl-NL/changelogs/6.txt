@@ -1,0 +1,6 @@
+1.0.0-rc.1, de release candidate voor 1.0
+- Nieuwe app-ID: verwijder eerst de oude Dingen-app, installeer dan deze en log in. Je gegevens komen terug van de server.
+- Een zacht geluid bij afvinken (Instellingen > Algemeen).
+- Bij een nieuw wachtwoord kun je uitloggen op je andere apparaten.
+- Een taak naar een ander project slepen vraagt eerst.
+- Synchroniseert elke 15 s zolang de app open is, en meteen weer online.
