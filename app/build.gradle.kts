@@ -13,8 +13,8 @@ android {
         applicationId = "app.dingen.client"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.0-beta.5"
+        versionCode = 6
+        versionName = "1.0.0-rc.1"
     }
 
     // The release key comes from the environment (the release workflow sets

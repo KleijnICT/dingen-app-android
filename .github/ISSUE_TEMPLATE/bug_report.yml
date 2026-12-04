@@ -28,7 +28,7 @@ body:
     attributes:
       label: App version
       description: The version at the foot of the menu, or in Settings → About.
-      placeholder: 1.0.0-beta.5
+      placeholder: 1.0.0-rc.1
     validations:
       required: true
   - type: input

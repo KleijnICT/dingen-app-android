@@ -24,8 +24,8 @@ needs Android 8.0 or newer.
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Today, dark">
 </p>
 
-Status: version **1.0.0-beta.5** (`CHANGELOG.md`), at parity with the web
-app 1.0.0-beta.5 for everything that applies to a phone (the Android column
+Status: version **1.0.0-rc.1** (`CHANGELOG.md`), the release candidate for
+1.0, at parity with the web app 1.0.0-rc.1 for everything that applies to a phone (the Android column
 of `PARITY.md` in `dingen-app-linux`). The core passes the conformance test
 set, **version 5** (sync protocol 4). Where the spec is silent,
 `SPEC-GAPS.md` says what this client does.
@@ -229,7 +229,8 @@ an older one once a newer minor is out (Android would take 1.0.2 with a
 higher `versionCode` for newer than 1.1.0).
 
 `versionCode` is the number of the release: it goes up by exactly one with
-every release (1.0.0-beta.3 is 3, 1.0.0-beta.4 is 4, 1.0.0-beta.5 is 5, and
+every release (1.0.0-beta.3 is 3, 1.0.0-beta.4 is 4, 1.0.0-beta.5 is 5,
+1.0.0-rc.1 is 6, and
 so on, also after 1.0.0), and never follows a date. Android and Obtainium
 update only to a higher number, and the changelogs for app catalogues are
 named after it (`fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`,

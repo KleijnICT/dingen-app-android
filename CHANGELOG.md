@@ -5,44 +5,75 @@ for the server and every app; the third counts the bugfix releases of this
 app alone (README, "Versioning"). The betas were numbered together with the
 main app.
 
-## Unreleased
+## 1.0.0-rc.1
 
-For 1.0.0-rc.1.
+The release candidate for 1.0: the feature set 1.0, the same as the web
+app and the Linux app 1.0.0-rc.1. A pre-release. It works with any Dingen
+server from 1.0.0-beta.1 (sync protocol 4, unchanged); "Also sign out on
+your other devices" needs a server from 1.0.0-rc.1. The core passes
+conformance set version 5, feature set 1.0.
 
-- **A new app ID: remove the old Dingen app first; your data comes back
-  from the server.** The app is now `app.dingen.client` (it was
-  `io.github.kleijnict.dingen`), under the dingen.app domain. Android treats
-  it as a different app, so it does not update the old one: open the old app
-  once while online so it sends everything, remove it, install this one and
-  sign in. Settings kept on the phone (reminders on or off, the sound,
-  filters) start at their defaults. The signing key is the same.
+### Upgrading
+
+**Remove the old Dingen app first; your data comes back from the server.**
+The app is now `app.dingen.client` (it was `io.github.kleijnict.dingen`),
+under the dingen.app domain. Android treats it as a different app, so it
+does not update the old one:
+
+1. Open the old app once while online, so it sends everything it still
+   holds.
+2. Remove it.
+3. Install this one and sign in.
+
+Settings kept on the phone (reminders on or off, the sound, filters) start
+at their defaults. The signing key is the same. In Obtainium, remove the
+old entry and add the repository again.
+
+### Added
 
 - A soft sound when you check off a task or a project: once for a
-  selection, never for changes that come in by sync. Settings → General has
-  the switch "Sound when you check something off" (on by default, for this
-  device only) and a button to hear it. It is a system sound: silent when
-  the phone is on silent or vibrate, in Do Not Disturb, or with system
-  sounds muted, and it never pauses or lowers music.
-- The sign-in screen offers "Forgot password?" and "Register" only when the
-  chosen server does: no reset link on a server without outgoing mail, no
-  registering where registration is closed.
-- Tasks completed together through the selection bar stay in place for a
-  moment, like a single checked task.
-- The account at the bottom of the menu fits narrow phones and large text:
-  the sync state and the version each on their own line, "Sync now" and
-  "Sign out" as icons beside them, so nothing wraps and the menu keeps
-  more room for its lists.
+  selection, never for changes that come in by sync, and not for "Done" on
+  a reminder. Settings → General has the switch "Sound when you check
+  something off" (on by default, for this device only) and a button to
+  hear it. It is a system sound: silent when the phone is on silent or
+  vibrate, in Do Not Disturb, or with system sounds muted, and it never
+  pauses or lowers music.
+- Changing the password offers "Also sign out on your other devices", on
+  by default: other browsers and apps ask for the new password, this phone
+  stays signed in, and agents and Claude connections keep working. The
+  message after saving says on how many devices you were signed out. An
+  older server ignores the choice and signs out nowhere.
 - Dragging a task onto the group of another project or area (Today "By
-  project", Anytime, Someday) asks first: "Move “task” to project?", with
+  project", Anytime, Someday) asks first: "Move "task" to Project?", with
   Move and Cancel. Cancel leaves it where it was; within its own group a
   drag only reorders.
-- Changing the password offers "Also sign out on your other devices", on
-  by default. The message after saving says on how many devices you were
-  signed out (an older server ignores the choice and signs out nowhere).
+
+### Changed
+
+- The new app ID, see Upgrading.
+- The account at the bottom of the menu: the sync state and the version
+  each on their own line, "Sync now" and "Sign out" as icons beside them.
+
+### Fixed
+
 - While the app is open it syncs every 15 seconds, and at once when the
   phone is back online. Before, it synced only when opened or after an
   edit, so changes made elsewhere did not show while it stayed open, and
   "Offline" stayed until it was opened again.
+- The sign-in screen offered "Forgot password?" and "Register" on every
+  server. Now only when the chosen server does: no reset link on a server
+  without outgoing mail, no registering where registration is closed.
+- Tasks completed together through the selection bar vanished at once;
+  they now stay in place for a moment, like a single checked task.
+- On narrow phones and with large text the bottom of the menu wrapped
+  "Sign out", cut off the sync state and covered the list above it.
+
+### Known limits
+
+- Calendar appointments show in the server's time zone (`DINGEN_TIMEZONE`)
+  for 1.0, as in the web app; on a trip an event near midnight can show on
+  the wrong day.
+- There is no way to cancel a task in 1.0, as in the web app.
 
 ## 1.0.0-beta.5
 

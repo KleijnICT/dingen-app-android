@@ -2,7 +2,8 @@
 
 What has not been seen working, what is known to be wrong and where this
 app differs from the spec, each with one line on how to check it by hand on
-a phone. Written on 2 December 2026 for the state of `develop`.
+a phone. Written on 2 December 2026, brought up to date on 4 December
+2026 for `develop` at version 1.0.0-rc.1 (versionCode 6).
 
 "Seen" means: done on the headless emulator against a local test server,
 and the screen or the server's data looked at. Nothing here was ever tried
@@ -54,8 +55,9 @@ task completed online and one offline (not yet sent), then
 - Not tried: reminders across the update (the test account had none), an
   update through Obtainium, and a real phone.
 
-Check by hand: when rc.1 is out, let the phone update over beta.5 and see
-that you are still signed in and your lists are the same.
+Not for rc.1: with the new ID it does not update beta.5 (section 0). Check
+by hand at the next release (rc.2 or 1.0.0, same ID): let the phone update
+over rc.1 and see that you are still signed in and your lists are the same.
 
 ## 2. New since 1.0.0-beta.5
 
@@ -78,6 +80,14 @@ play (`dumpsys audio`: a `SoundPool` player of the app with usage
 | Text sizes follow the system setting (hand round W1) | Seen at 1080x1200 (320 dpi), text size 1.0 and 1.3: Today, a task page and the When sheet grow and nothing is cut off | Set the phone's font size to large and look at Today, a task and When. |
 | Asking before a drag moves a task to another project or area (hand round D1) | Seen in Today "By project", English and Dutch: the question for another area and for "out of its project or area"; Cancel and BACK leave the task, Move moves it; inside its own group only reordering, no question. Not seen in Anytime and Someday, and not with a selection | In Anytime, drag a task under another project: the question comes; Cancel puts it back. |
 | "Also sign out on your other devices" when changing the password (hand round D2) | Seen in Dutch against a server without it: on by default, "Password saved." only. The count of devices signed out needs the server of dingen-app PR #26 | On a server with D2, change the password with the box on: the other phone or browser asks for the new password; the message says how many devices. |
+
+Still to see, and only possible once rc.1 is released or with a newer
+server than the test server of 3 December:
+
+- "Signed out on n other devices" after a password change, against a server
+  with dingen-app ee3145d or rc.1.
+- rc.1 on a real phone (the Titan and the Jelly Star): everything in
+  section 3, by hand.
 
 ## 3. Never seen working
 
