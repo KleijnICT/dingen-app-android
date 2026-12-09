@@ -123,6 +123,9 @@ class DragState(val list: LazyListState, private val scope: CoroutineScope) {
 
     fun wasLongPressOnly(): Boolean = moved <= 8f
 
+    /** True once the finger moved far enough to make the long press a drag. */
+    fun isMoving(): Boolean = moved > 8f
+
     private var longPressEndedAt = 0L
 
     /**
@@ -160,13 +163,20 @@ fun Modifier.dragged(state: DragState?, key: Any): Modifier =
     }
 
 /**
- * Long press starts a drag; releasing it without moving selects the row.
- * [onDrop] gets the drop place of a real drag.
+ * Long press: the moment it registers, with the finger still down, the row
+ * is selected ([select] returns true when it added the row) and the phone
+ * ticks, so the selection shows before the finger lifts. When the finger
+ * then moves, the long press becomes a drag: a row selected by this press
+ * is unselected again ([unselect]) and it is dragged as before; [onDrop]
+ * gets the drop place. Released without moving, a row that was already
+ * selected is unselected ([onLongPress]).
  */
 fun Modifier.longPressDrag(
     state: DragState?,
     key: Any,
     haptics: HapticFeedback,
+    select: () -> Boolean,
+    unselect: () -> Unit,
     onLongPress: () -> Unit,
     onDrop: (Drop) -> Unit,
 ): Modifier =
@@ -174,19 +184,30 @@ fun Modifier.longPressDrag(
         this
     } else {
         this.pointerInput(key) {
+            var added = false
+            val end = {
+                val provisional = added
+                added = false
+                finish(state, onLongPress = { if (!provisional) onLongPress() }, onDrop)
+            }
             detectDragGesturesAfterLongPress(
                 onDragStart = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     state.start(key)
+                    added = select()
                 },
                 onDrag = { change, amount ->
                     change.consume()
                     state.drag(amount.y)
+                    if (added && state.isMoving()) {
+                        added = false
+                        unselect()
+                    }
                 },
                 // The row's own click handler takes the release, which the
                 // detector then reports as a cancel: both end the gesture.
-                onDragEnd = { finish(state, onLongPress, onDrop) },
-                onDragCancel = { finish(state, onLongPress, onDrop) },
+                onDragEnd = { end() },
+                onDragCancel = { end() },
             )
         }
     }

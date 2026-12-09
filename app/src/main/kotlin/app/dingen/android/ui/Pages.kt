@@ -1,6 +1,8 @@
 package app.dingen.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import app.dingen.android.R
 import app.dingen.android.data.Snapshot
@@ -161,6 +164,12 @@ private fun LazyListScope.tasks(
                     if (group != null) drag else null,
                     key,
                     haptics,
+                    select = {
+                        val add = !selection.contains(task.id)
+                        if (add) selection.toggle(task.id)
+                        add
+                    },
+                    unselect = { if (selection.contains(task.id)) selection.toggle(task.id) },
                     onLongPress = { selection.toggle(task.id) },
                     onDrop = { drop ->
                         // A selected task drags the selected ones of its group along.
@@ -308,10 +317,20 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
         }
         if (newIds.isNotEmpty()) {
             item(key = "new-in-today") {
+                // As the web's .today-new-banner: Today's yellow mixed 9% into
+                // the surface, a 28% border and a yellow dot.
+                val colors = DingenTheme.colors
+                val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Space.rowX, vertical = Space.s1),
+                    Modifier.fillMaxWidth()
+                        .padding(start = Space.rowX, end = Space.rowX, top = Space.s1, bottom = Space.s3)
+                        .background(colors.today.copy(alpha = 0.09f).compositeOver(colors.surface), shape)
+                        .border(1.dp, colors.today.copy(alpha = 0.28f), shape)
+                        .padding(start = Space.s3, end = Space.s2, top = Space.s1, bottom = Space.s1)
+                        .testTag("today-new-banner"),
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
+                    Box(Modifier.padding(end = Space.s2).size(8.dp).background(colors.today, androidx.compose.foundation.shape.CircleShape))
                     Text(
                         androidx.compose.ui.res.pluralStringResource(R.plurals.today_new, newIds.size, newIds.size),
                         style = Type.sm,

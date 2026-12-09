@@ -274,7 +274,7 @@ fun TaskRow(
         Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = if (isNew) "$spoken, $newText" else spoken }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isNew) {
-                    Box(Modifier.padding(end = Space.s1).size(8.dp).background(colors.accent, androidx.compose.foundation.shape.CircleShape))
+                    Box(Modifier.padding(end = Space.s1).size(8.dp).background(colors.today, androidx.compose.foundation.shape.CircleShape))
                 }
                 Text(
                     title,

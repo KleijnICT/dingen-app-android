@@ -56,6 +56,13 @@ old entry and add the repository again.
 
 ### Fixed
 
+- "New in Today" stood in Today as plain text. It is now a box as in the
+  web app: a pale yellow background, a yellow border and a yellow dot, in
+  light and dark; the dot of a new task is yellow too.
+- A long press showed the selection only when the finger was lifted. Now
+  the task is selected, the selection bar shows and the phone ticks the
+  moment the press registers. When the finger moves on, it becomes a drag
+  as before and that task is not selected.
 - While the app is open it syncs every 15 seconds, and at once when the
   phone is back online. Before, it synced only when opened or after an
   edit, so changes made elsewhere did not show while it stayed open, and
