@@ -8,7 +8,7 @@ a phone. Written on 2 December 2026, brought up to date on 4 December
 "Seen" means: done on the headless emulator against a local test server,
 and the screen or the server's data looked at. Nothing here was ever tried
 on a real phone, with real data, or by ear. Unit tests and the conformance
-set (661 cases) cover the logic of most items below; that is not the same
+set (665 cases) cover the logic of most items below; that is not the same
 as having seen them.
 
 To check: install the APK, sign in at a server of your own (Settings →

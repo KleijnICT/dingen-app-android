@@ -12,11 +12,13 @@ so the spec can settle it and both clients can follow.
 ## Known differences between the two cores
 
 1. ~~**Moving an open instance of a repeating task.**~~ Settled by
-   `spec/entities.md` §9 and conformance version 6 ("move a repeating
+   `spec/entities.md` §9 and conformance versions 6 and 7 ("move a repeating
    task: …" in `actions.json`): moving an open instance to a project, area
    or heading moves its template along, moving it to the Inbox or out of
    every place takes the template out too, and a completed or canceled
-   instance never touches the template. This core does so now, as the web
+   instance never touches the template. To the Inbox, Anytime or Someday
+   the instance loses its daypart and reminder, the template keeps them
+   (version 7). This core does so now, as the web
    and Linux cores; changing an instance's place in any other way mirrors
    it to the template as well.
 

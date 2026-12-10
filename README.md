@@ -27,7 +27,7 @@ needs Android 8.0 or newer.
 Status: version **1.0.0-rc.1** (`CHANGELOG.md`), the release candidate for
 1.0, at parity with the web app 1.0.0-rc.1 for everything that applies to a phone (the Android column
 of `PARITY.md` in `dingen-app-linux`). The core passes the conformance test
-set, **version 6** (sync protocol 4). Where the spec is silent,
+set, **version 7** (sync protocol 4). Where the spec is silent,
 `SPEC-GAPS.md` says what this client does.
 
 ## Installing
@@ -170,8 +170,8 @@ and back, so fields and entity types from a newer server survive.
 ## Conformance
 
 `spec/conformance/` is a copy of the test set in the main repository. This
-client passes **version 6** of it: every case of every suite in
-`manifest.json` (661 cases in 17 suites), run by
+client passes **version 7** of it: every case of every suite in
+`manifest.json` (665 cases in 17 suites), run by
 `core/src/test/kotlin/app/dingen/core/ConformanceTest.kt`.
 
 To take over a newer test set:
