@@ -11,12 +11,14 @@ so the spec can settle it and both clients can follow.
 
 ## Known differences between the two cores
 
-1. **Moving an open instance of a repeating task.** When an open instance
-   is moved to another project or area, the Linux core also moves its
-   template, so later instances appear in the new place. This core moves
-   only the instance; the template stays, and the next instance comes back
-   in the old place. `conformance/actions.json` has no case for it. Left as
-   it is here until the spec decides.
+1. ~~**Moving an open instance of a repeating task.**~~ Settled by
+   `spec/entities.md` §9 and conformance version 6 ("move a repeating
+   task: …" in `actions.json`): moving an open instance to a project, area
+   or heading moves its template along, moving it to the Inbox or out of
+   every place takes the template out too, and a completed or canceled
+   instance never touches the template. This core does so now, as the web
+   and Linux cores; changing an instance's place in any other way mirrors
+   it to the template as well.
 
 ## Settled by conformance version 2
 

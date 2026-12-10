@@ -5,6 +5,17 @@ for the server and every app; the third counts the bugfix releases of this
 app alone (README, "Versioning"). The betas were numbered together with the
 main app.
 
+## Unreleased
+
+### Changed
+
+- Moving an open task of a repeating series to another project, area or
+  heading moves the whole series: the next one comes in the new place too.
+  Moving it to the Inbox, or out of every project and area, takes the
+  series out as well. A completed or canceled one never changes the
+  series. As decided in `spec/entities.md` §9; the core passes conformance
+  set version 6.
+
 ## 1.0.0-rc.1
 
 The release candidate for 1.0: the feature set 1.0, the same as the web
