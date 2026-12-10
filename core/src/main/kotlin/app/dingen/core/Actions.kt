@@ -272,9 +272,25 @@ class Actions(
         return writes
     }
 
-    /** Move a task to a list, a project, an area, or out of every container. */
+    /**
+     * Move a task to a list, a project, an area, or out of every container.
+     * An open instance of a repeating task takes its template along: the
+     * place fields and the daypart go to the template too, so the whole
+     * series moves (entities.md 9); its `when`, `order` and reminder stay.
+     * A completed or canceled instance never touches the template.
+     */
     fun moveTask(taskId: String, target: MoveTarget): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
+        val writes = moveOwn(task, target)
+        if (task.status != Status.OPEN) return writes
+        val template = templateOf(task) ?: return writes
+        val own = writes.firstOrNull { it is Write.Update && it.entityId == taskId } as Write.Update? ?: return writes
+        val mirrored = own.fields.filterKeys { it in MIRRORED_FIELDS && it != "reminder" }
+        return if (mirrored.isEmpty()) writes else writes + Write.Update(EntityTypes.TASK, template.id, JsonObject(mirrored))
+    }
+
+    private fun moveOwn(task: Task, target: MoveTarget): List<Write> {
+        val taskId = task.id
         val except = setOf(taskId)
         return when (target) {
             is MoveTarget.ToProject -> {
@@ -541,7 +557,7 @@ class Actions(
 
     companion object {
         /** The fields an open instance shares with its template. */
-        val MIRRORED_FIELDS: Set<String> = setOf("title", "notes", "daypart", "duration", "reminder", "tagIds")
+        val MIRRORED_FIELDS: Set<String> = setOf("title", "notes", "tagIds", "projectId", "headingId", "areaId", "daypart", "duration", "reminder")
     }
 }
 

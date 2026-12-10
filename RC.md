@@ -8,7 +8,7 @@ a phone. Written on 2 December 2026, brought up to date on 4 December
 "Seen" means: done on the headless emulator against a local test server,
 and the screen or the server's data looked at. Nothing here was ever tried
 on a real phone, with real data, or by ear. Unit tests and the conformance
-set (655 cases) cover the logic of most items below; that is not the same
+set (661 cases) cover the logic of most items below; that is not the same
 as having seen them.
 
 To check: install the APK, sign in at a server of your own (Settings →
@@ -168,7 +168,7 @@ emulator or a device.
 
 | No. | What this app does | Check by hand |
 | --- | ------------------ | ------------- |
-| 1 | Moving an open instance of a repeating task: the two cores differ in a corner | Move an instance to another project in the app and in the web app; compare. |
+| 1 | Settled by conformance version 6: moving an open instance moves the whole series (entities.md 9) | Move an open instance of a repeating task to another project, complete it: the next one comes in the new project. |
 | 3 | A new task from a list goes to the Inbox; on a project or area page it is Anytime | Add a task from Today, and one on a project page. |
 | 4, 5 | Several tasks moved or planned at once each keep their own order and daypart rules | Select two tasks, move them to a project: they arrive in their old order. |
 | 6 | "Next week" is the Monday of next week | When → Next week on any day. |
