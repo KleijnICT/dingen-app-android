@@ -14,9 +14,9 @@ Repo: https://github.com/KleijnICT/dingen-app-android.git
 Binaries: https://github.com/KleijnICT/dingen-app-android/releases/download/v%v/dingen-android-%v.apk
 
 Builds:
-  - versionName: 1.0.0-beta.5
-    versionCode: 5
-    commit: 6779af2f29362cd36864afd5a67d9e63c6ae2f70
+  - versionName: 1.0.0-rc.1
+    versionCode: 6
+    commit: 9f88a018e20f122fe732fe9db61fb52cddbfe313
     subdir: app
     gradle:
       - yes
@@ -25,5 +25,5 @@ AllowedAPKSigningKeys: 06ccb3865344d8f28971940e8cf9dc83002e9d911e472d2de2497da7d
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.0-beta.5
-CurrentVersionCode: 5
+CurrentVersion: 1.0.0-rc.1
+CurrentVersionCode: 6
