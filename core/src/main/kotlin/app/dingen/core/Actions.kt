@@ -265,7 +265,7 @@ class Actions(
         val writes = mutableListOf<Write>(Write.Update(EntityTypes.TASK, taskId, JsonObject(own)))
         if (task.status == Status.OPEN) {
             templateOf(task)?.let { template ->
-                val mirrored = fields.filterKeys { it in MIRRORED_FIELDS }
+                val mirrored = mirroredFields(fields)
                 if (mirrored.isNotEmpty()) writes += Write.Update(EntityTypes.TASK, template.id, JsonObject(mirrored))
             }
         }
@@ -276,8 +276,10 @@ class Actions(
      * Move a task to a list, a project, an area, or out of every container.
      * An open instance of a repeating task takes its template along: the
      * place fields and the daypart go to the template too, so the whole
-     * series moves (entities.md 9); its `when`, `order` and reminder stay.
-     * A completed or canceled instance never touches the template.
+     * series moves (entities.md 9); its `when` and `order` stay. To the
+     * Inbox, Anytime or Someday the instance loses its daypart and reminder
+     * but the template keeps them ([mirroredFields]). A completed or
+     * canceled instance never touches the template.
      */
     fun moveTask(taskId: String, target: MoveTarget): List<Write> {
         val task = account.tasksById[taskId] ?: return emptyList()
@@ -285,8 +287,20 @@ class Actions(
         if (task.status != Status.OPEN) return writes
         val template = templateOf(task) ?: return writes
         val own = writes.firstOrNull { it is Write.Update && it.entityId == taskId } as Write.Update? ?: return writes
-        val mirrored = own.fields.filterKeys { it in MIRRORED_FIELDS && it != "reminder" }
+        val mirrored = mirroredFields(own.fields)
         return if (mirrored.isEmpty()) writes else writes + Write.Update(EntityTypes.TASK, template.id, JsonObject(mirrored))
+    }
+
+    /**
+     * The fields of a change to an open instance that its template gets too.
+     * A `when` without a date clears the instance's daypart and reminder
+     * (there is no day for them), but the series keeps its own: later
+     * instances that do get a date start with them (entities.md 9).
+     */
+    private fun mirroredFields(fields: JsonObject): JsonObject {
+        val newWhen = fields["when"]
+        val keepsSchedule = newWhen is JsonObject && newWhen.string("kind") != "date"
+        return JsonObject(fields.filterKeys { it in MIRRORED_FIELDS && !(keepsSchedule && (it == "daypart" || it == "reminder")) })
     }
 
     private fun moveOwn(task: Task, target: MoveTarget): List<Write> {

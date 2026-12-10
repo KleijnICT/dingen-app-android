@@ -13,8 +13,10 @@ main app.
   heading moves the whole series: the next one comes in the new place too.
   Moving it to the Inbox, or out of every project and area, takes the
   series out as well. A completed or canceled one never changes the
-  series. As decided in `spec/entities.md` §9; the core passes conformance
-  set version 6.
+  series. Moving it to the Inbox, Anytime or Someday clears its own
+  evening and reminder, but the series keeps them: the next one with a
+  date has them again. As decided in `spec/entities.md` §9; the core
+  passes conformance set version 7.
 
 ## 1.0.0-rc.1
 
