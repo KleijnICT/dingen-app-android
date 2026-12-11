@@ -7,6 +7,23 @@ main app.
 
 ## Unreleased
 
+### Added
+
+- Ticking off a checklist item plays the sound of checking something off,
+  two semitones higher, so it sounds different from a whole task. Only
+  for your own tap from open to done, only with the sound switched on,
+  never for a change that comes in by sync; the same rules for silent
+  mode and Do Not Disturb as for a task.
+
+### Fixed
+
+- On a narrow phone (such as a 3-inch one, 320 dp wide) the bar for
+  selected tasks put its title and every button in one row: with one task
+  selected the title and the close button got no room, the title broke
+  letter by letter and the bar grew to half the screen. Now the close
+  button always shows, the title stays on one line (only the number when
+  space is short) and the buttons that do not fit are under ⋮.
+
 ### Changed
 
 - Moving an open task of a repeating series to another project, area or

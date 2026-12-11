@@ -13,14 +13,15 @@ import app.dingen.android.R
  * mutes in silent and vibrate mode. A SoundPool never asks for the audio
  * focus, so music and other audio keep playing at their own level.
  *
- * The file is `res/raw/complete.wav`, the same file as in every client,
- * played as it is: full volume of the stream on both channels, rate 1.
+ * The file is `res/raw/complete.wav`, the same file as in every client:
+ * full volume of the stream on both channels, at rate 1, or a little faster
+ * for a checklist item (a higher tone, see [CompletionSound.CHECKLIST_RATE]).
  */
 class SoundPoolOutput(private val context: Context) : SoundOutput {
     private var pool: SoundPool? = null
     private var sound = 0
     private var loaded = false
-    private var waiting = false
+    private var waiting: Float? = null
 
     /** Loads the file, so the first check has no delay. Safe to call again. */
     @Synchronized
@@ -35,8 +36,9 @@ class SoundPoolOutput(private val context: Context) : SoundOutput {
             made.setOnLoadCompleteListener { _, _, status ->
                 synchronized(this) {
                     loaded = status == 0
-                    if (loaded && waiting) start()
-                    waiting = false
+                    val rate = waiting
+                    if (loaded && rate != null) start(rate)
+                    waiting = null
                 }
             }
             pool = made
@@ -45,14 +47,14 @@ class SoundPoolOutput(private val context: Context) : SoundOutput {
     }
 
     @Synchronized
-    override fun play() {
+    override fun play(rate: Float) {
         prepare()
         // Asked before the file was read (the very first sound): it plays when it is.
-        if (loaded) start() else waiting = true
+        if (loaded) start(rate) else waiting = rate
     }
 
-    private fun start() {
-        runCatching { pool?.play(sound, 1f, 1f, 1, 0, 1f) }
+    private fun start(rate: Float) {
+        runCatching { pool?.play(sound, 1f, 1f, 1, 0, rate) }
     }
 
     companion object {

@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 6
         versionName = "1.0.0-rc.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // The release key comes from the environment (the release workflow sets
@@ -80,4 +81,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
+    // Compose tests on a device or the emulator (connectedDebugAndroidTest); CI does not run them.
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

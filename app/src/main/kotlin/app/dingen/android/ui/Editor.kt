@@ -150,8 +150,16 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
 
     fun addChecklistItem(taskId: String, title: String) = edit { it.edits.addChecklistItem(taskId, title) }
 
-    fun setChecklistDone(itemId: String, done: Boolean) =
-        edit { it.edits.changeChecklistItem(itemId, jsonObjectOf("done" to JsonPrimitive(done))) }
+    /** Ticking an open item off is a toggle for the sound (a higher tone); unticking is not. */
+    fun setChecklistDone(itemId: String, done: Boolean): List<Write> {
+        var ticked = false
+        val writes = edit { c ->
+            ticked = done && c.account.checklist.any { it.id == itemId && !it.deleted && !it.done }
+            c.edits.changeChecklistItem(itemId, jsonObjectOf("done" to JsonPrimitive(done)))
+        }
+        if (ticked) completed(writes)
+        return writes
+    }
 
     fun renameChecklistItem(itemId: String, title: String) =
         edit { it.edits.changeChecklistItem(itemId, jsonObjectOf("title" to JsonPrimitive(title))) }
