@@ -411,3 +411,17 @@ fun Hairline(modifier: Modifier = Modifier) {
         androidx.compose.material3.HorizontalDivider(color = DingenTheme.colors.line, thickness = 1.dp)
     }
 }
+
+/**
+ * The app icon next to the name "Dingen" (the web app's AppMark): in the
+ * menu's head and on the sign-in screen. Decorative: the name beside it
+ * says what it is.
+ */
+@Composable
+fun AppMark(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_app_mark),
+        contentDescription = null,
+        modifier = modifier.size(size).testTag("app-mark"),
+    )
+}

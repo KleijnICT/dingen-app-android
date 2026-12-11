@@ -1,18 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Dingen mark (a rounded square with a check), from the web app's maskable icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="512"
-    android:viewportHeight="512">
-    <path
-        android:pathData="M211,172h90a39,39 0,0 1,39 39v90a39,39 0,0 1,-39 39h-90a39,39 0,0 1,-39 -39v-90a39,39 0,0 1,39 -39z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="20" />
-    <path
-        android:pathData="M217,260l28,28 56,-67"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="21" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="128" android:viewportHeight="128">
+    <group android:pivotX="64" android:pivotY="64" android:scaleX="0.72" android:scaleY="0.72">
+        <group android:pivotX="64" android:pivotY="58" android:rotation="-8">
+            <path android:fillColor="#fffef9" android:pathData="M42 24h44a6 6 0 0 1 6 6v53a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6V30a6 6 0 0 1 6-6z" />
+            <path android:fillColor="#243c35" android:pathData="M47 54c5 1 9 4 14 9 6-9 13-17 23-25-7 11-14 22-20 33-1 2-4 3-6 0-3-5-7-11-11-17Z" />
+        </group>
+        <path android:fillColor="#bbd1b9" android:strokeColor="#243c35" android:strokeWidth="4"
+            android:strokeLineJoin="round" android:pathData="M22 76h22c4 0 6 1 8 4l3 4c1 2 3 3 6 3h7c3 0 5-1 6-3l3-4c2-3 4-4 8-4h21l-4 16c-1 6-5 10-12 10H38c-7 0-11-4-12-10Z" />
+    </group>
 </vector>

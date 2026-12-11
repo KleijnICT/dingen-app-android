@@ -1,20 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Dingen mark for the status bar: white on transparent, 24dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="216"
-    android:viewportHeight="216">
-    <group android:translateX="-148" android:translateY="-148">
-        <path
-            android:pathData="M211,172h90a39,39 0,0 1,39 39v90a39,39 0,0 1,-39 39h-90a39,39 0,0 1,-39 -39v-90a39,39 0,0 1,39 -39z"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="20" />
-        <path
-            android:pathData="M217,260l28,28 56,-67"
-            android:strokeColor="#FFFFFF"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeWidth="21" />
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <group android:translateX="-16" android:translateY="-14">
+        <path android:fillColor="#ffffff" android:fillType="evenOdd"
+            android:pathData="M31.8 35.2Q30.9 28.7 37.6 27.8L80.7 21.7Q87.3 20.8 88.2 27.4L94.1 70H85Q77 70 73 76L70 80Q68.8 82 66 82H62Q60 82 58 79L55 75Q51.8 70 45 70H36.8Z M46 57C52 58 57 60 61 64C67 53 73 43 82 35C77 47 71 60 66 72C65 75 62 76 60 73C55 66 51 61 46 57Z M22 76H44Q48 76 50 80L54 85Q57 89 61 89H67Q72 89 75 85L79 80Q81 76 85 76H106L102 92Q100 102 90 102H38Q28 102 26 92Z" />
     </group>
 </vector>

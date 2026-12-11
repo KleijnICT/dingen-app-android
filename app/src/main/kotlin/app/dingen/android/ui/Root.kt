@@ -643,12 +643,13 @@ private fun Sidebar(
     val containers = snapshot.containers
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(
-                stringResource(R.string.app_name),
-                style = Type.section,
-                color = colors.fg,
-                modifier = Modifier.padding(horizontal = Space.s5 - Space.s1, vertical = Space.s4),
-            )
+            Row(
+                Modifier.padding(horizontal = Space.s5 - Space.s1, vertical = Space.s4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppMark(20.dp, Modifier.padding(end = Space.s2))
+                Text(stringResource(R.string.app_name), style = Type.section, color = colors.fg)
+            }
             for (kind in ListKind.entries) {
                 val count = when (kind) {
                     ListKind.INBOX -> snapshot.lists.tasks.inbox.size

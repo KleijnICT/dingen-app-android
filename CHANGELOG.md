@@ -26,6 +26,12 @@ main app.
 
 ### Changed
 
+- A new app icon, "the inbox": a card with a check dropping into a tray,
+  on pine green. On the home screen (with a one-colour version for
+  themed icons on Android 13 and later), in notifications, in the store
+  listing, and in the app itself next to the name "Dingen": at the top of
+  the menu and on the sign-in screen, as in the web app.
+
 - Moving an open task of a repeating series to another project, area or
   heading moves the whole series: the next one comes in the new place too.
   Moving it to the Inbox, or out of every project and area, takes the
