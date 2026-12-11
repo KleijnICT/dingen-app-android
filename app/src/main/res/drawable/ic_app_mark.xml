@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon as the web app shows it next to the name (apps/web/public/icon.svg of
+     dingen-app): the inbox on its rounded pine tile. Used beside "Dingen" in the menu's head
+     and on the sign-in screen; the launcher uses ic_launcher_foreground on the same colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp"
+    android:viewportWidth="128" android:viewportHeight="128">
+    <path android:fillColor="#243c35"
+        android:pathData="M28 0h72a28 28 0 0 1 28 28v72a28 28 0 0 1-28 28H28A28 28 0 0 1 0 100V28A28 28 0 0 1 28 0z" />
+    <group android:pivotX="64" android:pivotY="58" android:rotation="-8">
+        <path android:fillColor="#fffef9" android:pathData="M42 24h44a6 6 0 0 1 6 6v53a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6V30a6 6 0 0 1 6-6z" />
+        <path android:fillColor="#243c35" android:pathData="M47 54c5 1 9 4 14 9 6-9 13-17 23-25-7 11-14 22-20 33-1 2-4 3-6 0-3-5-7-11-11-17Z" />
+    </group>
+    <path android:fillColor="#bbd1b9" android:strokeColor="#243c35" android:strokeWidth="4"
+        android:strokeLineJoin="round"
+        android:pathData="M22 76h22c4 0 6 1 8 4l3 4c1 2 3 3 6 3h7c3 0 5-1 6-3l3-4c2-3 4-4 8-4h21l-4 16c-1 6-5 10-12 10H38c-7 0-11-4-12-10Z" />
+</vector>

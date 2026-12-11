@@ -127,7 +127,10 @@ fun SignInScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
-            Text(stringResource(R.string.app_name), style = Type.xl, color = colors.fg)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppMark(32.dp, Modifier.padding(end = Space.s3))
+                Text(stringResource(R.string.app_name), style = Type.xl, color = colors.fg)
+            }
             Spacer(Modifier.height(Space.s1))
             val step = state.step
             if (step == SignInState.Step.REQUEST) {
