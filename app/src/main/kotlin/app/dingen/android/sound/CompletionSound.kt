@@ -14,9 +14,9 @@ data class DeviceSound(
     val systemVolume: Int,
 )
 
-/** Plays the file once. Whatever goes wrong is silence. */
+/** Plays the file once, at [rate] (1 as it is; higher is a higher tone). Whatever goes wrong is silence. */
 fun interface SoundOutput {
-    fun play()
+    fun play(rate: Float)
 }
 
 /**
@@ -25,10 +25,12 @@ fun interface SoundOutput {
  * is the part that makes sound.
  *
  * It plays for the user's own completing of a task or project in this app,
- * once for a selection, and not for reopening, canceling, deleting, a
- * checklist item or anything that arrives by sync: those never come here,
- * since only [app.dingen.android.ui.Editor] calls [edited], with the writes
- * of a toggle.
+ * once for a selection, and not for reopening, canceling, deleting or
+ * anything that arrives by sync: those never come here, since only
+ * [app.dingen.android.ui.Editor] calls [edited], with the writes of a
+ * toggle. Ticking off a checklist item plays the same sound two semitones
+ * higher ([CHECKLIST_RATE]), so it differs from a whole task; the Editor
+ * sends only a tick from open to done.
  */
 class CompletionSound(
     private val enabled: () -> Boolean,
@@ -40,24 +42,32 @@ class CompletionSound(
 
     /** The writes of one action of the user: one sound when they complete something. */
     fun edited(writes: List<Write>) {
-        if (completes(writes) && enabled()) play()
+        val rate = when {
+            completes(writes) -> 1f
+            ticksChecklistItem(writes) -> CHECKLIST_RATE
+            else -> return
+        }
+        if (enabled()) play(rate)
     }
 
     /** The button in Settings: plays whatever the setting says, but still follows the device. */
-    fun preview() = play()
+    fun preview() = play(1f)
 
-    private fun play() {
+    private fun play(rate: Float) {
         val time = now()
         // A burst (two taps at once) is one sound, as in the web app.
         val last = lastPlayed
         if (last != null && time - last < GAP_MS) return
         if (!audible(runCatching(device).getOrNull() ?: return)) return
         lastPlayed = time
-        runCatching { output.play() }
+        runCatching { output.play(rate) }
     }
 
     companion object {
         const val GAP_MS = 150L
+
+        /** A checklist item: two semitones higher (2^(2/12)), as in the web and Linux apps. */
+        const val CHECKLIST_RATE = 1.122f
         private const val COMPLETED = "completed"
 
         /** True when these writes complete a task or a project. */
@@ -65,6 +75,12 @@ class CompletionSound(
             write is Write.Update &&
                 (write.entityType == EntityTypes.TASK || write.entityType == EntityTypes.PROJECT) &&
                 write.fields.string("status") == COMPLETED
+        }
+
+        /** True when these writes tick a checklist item off. */
+        fun ticksChecklistItem(writes: List<Write>): Boolean = writes.any { write ->
+            write is Write.Update && write.entityType == EntityTypes.CHECKLIST_ITEM &&
+                write.fields["done"]?.let { it is kotlinx.serialization.json.JsonPrimitive && it.content == "true" } == true
         }
 
         /** Silent in silent or vibrate mode, in do not disturb, and with system sounds muted. */
