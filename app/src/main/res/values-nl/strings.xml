@@ -280,7 +280,7 @@
     <!-- Reminders -->
     <string name="sound_title">Geluid</string>
     <string name="sound_device">Geluid als je iets afvinkt</string>
-    <string name="sound_help">Een zachte toon als je een taak of een project afrondt. Alleen voor dit apparaat.</string>
+    <string name="sound_help">Een zachte toon als je een taak of een project afrondt, iets hoger bij een checklistpunt. Alleen voor dit apparaat.</string>
     <string name="sound_test">Laat horen</string>
     <string name="reminders_title">Herinneringen</string>
     <string name="reminders_device">Herinneringen op dit apparaat</string>

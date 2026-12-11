@@ -186,6 +186,12 @@ is said below each entry.
     spec names the lists, the task's page, menus and shortcuts. Asked
     before the file is read (the very first sound after a cold start with
     the setting just switched on), it plays as soon as it is.
+    Ticking off a checklist item (open to done, by the user's own tap)
+    plays the same file at rate 1.122, two semitones higher, as the lead
+    asked on 11 December 2026 for every client; `spec/entities.md` §11
+    still says no sound for a checklist item. A SoundPool rate raises the
+    tone by playing faster, so this sound is about 11% shorter (the
+    sample is not stretched).
 31. **What the sign-in screen offers** [api.md 5.1, 5.2, 5.5]. "Forgot
     password?", "Register" and "Request an invitation" show only after the
     chosen server's `GET /api/auth/status` said so; until it answered, or

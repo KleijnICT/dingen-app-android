@@ -280,7 +280,7 @@
     <!-- Reminders -->
     <string name="sound_title">Sound</string>
     <string name="sound_device">Sound when you check something off</string>
-    <string name="sound_help">A soft tone when you complete a task or a project. For this device only.</string>
+    <string name="sound_help">A soft tone when you complete a task or a project, a little higher for a checklist item. For this device only.</string>
     <string name="sound_test">Hear it</string>
     <string name="reminders_title">Reminders</string>
     <string name="reminders_device">Reminders on this device</string>

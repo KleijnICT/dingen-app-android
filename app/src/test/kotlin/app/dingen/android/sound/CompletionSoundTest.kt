@@ -17,8 +17,9 @@ class CompletionSoundTest {
     private val loud = DeviceSound(ringerNormal = true, undisturbed = true, systemVolume = 5)
 
     private class Fixture(var on: Boolean = true, var device: DeviceSound, var time: Long = 1_000) {
-        var played = 0
-        val sound = CompletionSound({ on }, { device }, { played++ }, { time })
+        val rates = mutableListOf<Float>()
+        val played get() = rates.size
+        val sound = CompletionSound({ on }, { device }, { rates += it }, { time })
     }
 
     private fun status(type: String, id: String, status: String) =
@@ -58,12 +59,38 @@ class CompletionSoundTest {
         f.sound.edited(listOf(reopened("t1")))
         f.sound.edited(listOf(status(EntityTypes.TASK, "t1", "canceled")))
         f.sound.edited(listOf(Write.Update(EntityTypes.TASK, "t1", JsonObject(mapOf("deleted" to JsonPrimitive(true))))))
-        f.sound.edited(listOf(Write.Update(EntityTypes.CHECKLIST_ITEM, "c1", JsonObject(mapOf("done" to JsonPrimitive(true))))))
+        f.sound.edited(listOf(Write.Update(EntityTypes.CHECKLIST_ITEM, "c1", JsonObject(mapOf("done" to JsonPrimitive(false))))))
+        f.sound.edited(listOf(Write.Update(EntityTypes.CHECKLIST_ITEM, "c1", JsonObject(mapOf("title" to JsonPrimitive("done"))))))
         f.sound.edited(listOf(Write.Update(EntityTypes.TASK, "t1", JsonObject(mapOf("title" to JsonPrimitive("completed"))))))
         // A task made already completed is not the user checking something off.
         f.sound.edited(listOf(Write.Create(EntityTypes.TASK, JsonObject(mapOf("id" to JsonPrimitive("t3"), "status" to JsonPrimitive("completed"))))))
         f.sound.edited(emptyList())
         assertEquals(0, f.played)
+    }
+
+    @Test
+    fun aChecklistItemPlaysTwoSemitonesHigher() {
+        val f = Fixture(device = loud)
+        val tick = Write.Update(EntityTypes.CHECKLIST_ITEM, "c1", JsonObject(mapOf("done" to JsonPrimitive(true))))
+        f.sound.edited(listOf(tick))
+        assertEquals(listOf(CompletionSound.CHECKLIST_RATE), f.rates)
+        assertEquals(1.122f, CompletionSound.CHECKLIST_RATE, 0.0005f)
+        // The same gap: a task right after is not a second sound.
+        f.time += CompletionSound.GAP_MS - 1
+        f.sound.edited(listOf(status(EntityTypes.TASK, "t1", "completed")))
+        assertEquals(1, f.played)
+        // A task completed together with a checklist write is the task's tone.
+        f.time += 5_000
+        f.sound.edited(listOf(tick, status(EntityTypes.TASK, "t2", "completed")))
+        assertEquals(listOf(CompletionSound.CHECKLIST_RATE, 1f), f.rates)
+        // Off is off; a quiet device is silent.
+        f.on = false
+        f.time += 5_000
+        f.sound.edited(listOf(tick))
+        f.on = true
+        f.device = loud.copy(ringerNormal = false)
+        f.sound.edited(listOf(tick))
+        assertEquals(2, f.played)
     }
 
     @Test

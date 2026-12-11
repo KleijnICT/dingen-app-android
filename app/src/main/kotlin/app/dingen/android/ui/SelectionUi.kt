@@ -1,6 +1,13 @@
 package app.dingen.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,61 +56,115 @@ import app.dingen.core.EntityTypes
 import app.dingen.core.OrderKeys
 import app.dingen.core.Status
 
+/** One button of the selection bar. */
+private class BarAction(val tag: String, val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/**
+ * How the selection bar uses its width. Beside the close button (always
+ * there) come as many buttons as fit while the title keeps room for at
+ * least the number; the rest go into a ⋮ menu. The title is the full text
+ * ("2 selected") when it fits on one line, else only the number.
+ */
+internal data class BarPlan(val shown: Int, val overflow: Boolean, val fullTitle: Boolean)
+
+internal object SelectionBarLayout {
+    /** An icon button. */
+    const val BUTTON = 48f
+
+    /** The close button with the bar's padding at both ends and the gap before the title. */
+    const val FIXED = 4f + BUTTON + 4f + 4f
+
+    /** All widths in dp. */
+    fun plan(width: Float, buttons: Int, fullTitle: Float, numberTitle: Float): BarPlan {
+        val room = width - FIXED
+        val (shown, overflow) = if (room - buttons * BUTTON >= numberTitle) {
+            buttons to false
+        } else {
+            // One place goes to the ⋮ button.
+            (((room - numberTitle) / BUTTON).toInt() - 1).coerceIn(0, buttons) to true
+        }
+        val titleRoom = room - (shown + if (overflow) 1 else 0) * BUTTON
+        return BarPlan(shown, overflow, fullTitle <= titleRoom)
+    }
+}
+
 /**
  * The top bar while tasks are selected: Cancel, how many, and what can be
- * done with them (the web app's phone toolbar: Done, When, Move, Tags,
- * Delete). Assigning needs the members of a space and comes with Phase B.
+ * done with them (the web app's phone toolbar: Done, When, Move, Tags, and
+ * for one task Reminder and Assign, then Delete). On a narrow phone the
+ * buttons that do not fit go into a ⋮ menu, the title shows only the
+ * number, and the bar stays one row high.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectionBar(selection: Selection, onSheet: (String) -> Unit, onComplete: () -> Unit) {
     val colors = DingenTheme.colors
-    TopAppBar(
-        title = {
-            Text(
-                pluralStringResource(R.plurals.selection_count, selection.ids.size, selection.ids.size),
-                style = Type.lg,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        },
-        navigationIcon = {
-            IconButton(onClick = selection::clear, modifier = Modifier.testTag("selection-cancel")) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.cancel))
-            }
-        },
-        actions = {
-            IconButton(onClick = onComplete, modifier = Modifier.testTag("selection-done")) {
-                Icon(Icons.Outlined.CheckCircleOutline, contentDescription = stringResource(R.string.selection_complete))
-            }
-            IconButton(onClick = { onSheet("when") }, modifier = Modifier.testTag("selection-when")) {
-                Icon(Icons.Outlined.CalendarMonth, contentDescription = stringResource(R.string.field_when))
-            }
-            IconButton(onClick = { onSheet("move") }, modifier = Modifier.testTag("selection-move")) {
-                Icon(Icons.Outlined.DriveFileMove, contentDescription = stringResource(R.string.move_title))
-            }
-            IconButton(onClick = { onSheet("tags") }, modifier = Modifier.testTag("selection-tags")) {
-                Icon(Icons.Outlined.Sell, contentDescription = stringResource(R.string.field_tags))
-            }
-            if (selection.ids.size == 1) {
-                // A reminder needs a date; the sheet says nothing when the task has none.
-                IconButton(onClick = { onSheet("reminder") }, modifier = Modifier.testTag("selection-reminder")) {
-                    Icon(Icons.Outlined.NotificationsNone, contentDescription = stringResource(R.string.field_reminder))
+    val count = selection.ids.size
+    val actions = buildList {
+        add(BarAction("selection-done", Icons.Outlined.CheckCircleOutline, stringResource(R.string.selection_complete), onComplete))
+        add(BarAction("selection-when", Icons.Outlined.CalendarMonth, stringResource(R.string.field_when)) { onSheet("when") })
+        add(BarAction("selection-move", Icons.Outlined.DriveFileMove, stringResource(R.string.move_title)) { onSheet("move") })
+        add(BarAction("selection-tags", Icons.Outlined.Sell, stringResource(R.string.field_tags)) { onSheet("tags") })
+        if (count == 1) {
+            // A reminder needs a date; the sheet says nothing when the task has none.
+            add(BarAction("selection-reminder", Icons.Outlined.NotificationsNone, stringResource(R.string.field_reminder)) { onSheet("reminder") })
+            add(BarAction("selection-assign", Icons.Outlined.PersonAddAlt, stringResource(R.string.assign)) { onSheet("assign") })
+        }
+        add(BarAction("selection-delete", Icons.Outlined.DeleteOutline, stringResource(R.string.selection_delete)) { onSheet("delete") })
+    }
+    val full = pluralStringResource(R.plurals.selection_count, count, count)
+    val number = count.toString()
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    androidx.compose.material3.Surface(color = colors.tint, contentColor = colors.fg) {
+        BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(TopAppBarDefaults.windowInsets)) {
+            val widthOf = { text: String -> with(density) { measurer.measure(text, Type.lg).size.width.toDp().value } }
+            val plan = SelectionBarLayout.plan(maxWidth.value, actions.size, widthOf(full), widthOf(number))
+            var menu by remember { mutableStateOf(false) }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp).testTag("selection-bar"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = selection::clear, modifier = Modifier.testTag("selection-cancel")) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.cancel))
                 }
-                IconButton(onClick = { onSheet("assign") }, modifier = Modifier.testTag("selection-assign")) {
-                    Icon(Icons.Outlined.PersonAddAlt, contentDescription = stringResource(R.string.assign))
+                Text(
+                    if (plan.fullTitle) full else number,
+                    style = Type.lg,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp).testTag("selection-title")
+                        .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = full },
+                )
+                for (action in actions.take(plan.shown)) {
+                    IconButton(onClick = action.onClick, modifier = Modifier.testTag(action.tag)) {
+                        Icon(action.icon, contentDescription = action.label)
+                    }
+                }
+                if (plan.overflow) {
+                    androidx.compose.foundation.layout.Box {
+                        IconButton(onClick = { menu = true }, modifier = Modifier.testTag("selection-more")) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.more))
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            for (action in actions.drop(plan.shown)) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(action.label) },
+                                    leadingIcon = { Icon(action.icon, contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        action.onClick()
+                                    },
+                                    modifier = Modifier.testTag(action.tag),
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            IconButton(onClick = { onSheet("delete") }, modifier = Modifier.testTag("selection-delete")) {
-                Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.selection_delete))
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.tint,
-            titleContentColor = colors.fg,
-            navigationIconContentColor = colors.fg,
-            actionIconContentColor = colors.fg,
-        ),
-    )
+        }
+    }
 }
 
 /** The sheets of the selection bar. When, Move and Tags act on the open tasks among the selection. */
