@@ -43,7 +43,8 @@ class SelectionBarLayoutTest {
 
     @Test
     fun buttonsGoOneByOneAssignFirst() {
-        assertEquals(listOf(WHEN, MOVE, TAGS, DELETE) to listOf(ASSIGN), SelectionBarLayout.split(all, 5, extras = false))
+        assertEquals(all to emptyList<BarButton>(), SelectionBarLayout.split(all, 5, extras = false))
+        // One place short: ⋮ takes a place too, so Assign and Tags go.
         assertEquals(listOf(WHEN, MOVE, DELETE) to listOf(TAGS, ASSIGN), SelectionBarLayout.split(all, 4, extras = false))
         assertEquals(listOf(WHEN, DELETE) to listOf(MOVE, TAGS, ASSIGN), SelectionBarLayout.split(all, 3, extras = false))
         assertEquals(listOf(WHEN) to listOf(MOVE, TAGS, ASSIGN, DELETE), SelectionBarLayout.split(all, 2, extras = false))
