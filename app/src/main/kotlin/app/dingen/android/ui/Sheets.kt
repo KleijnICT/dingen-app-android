@@ -37,7 +37,6 @@ import androidx.compose.material.icons.outlined.WbTwilight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,6 +74,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import app.dingen.android.R
 import app.dingen.android.data.Snapshot
 import app.dingen.android.ui.theme.DingenTheme
@@ -221,24 +222,74 @@ private fun epochMillis(date: String): Long =
 
 private fun dateOf(millis: Long): String = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
 
-/** The platform date picker; [onPick] gets an ISO date. */
+/**
+ * The date picker; [onPick] gets an ISO date.
+ *
+ * Material's DatePicker is at least 360 dp wide with 40 dp day cells, and
+ * its DatePickerDialog forces that width. On a phone 320 dp wide (the Jelly
+ * Star) the dialog ran 20 dp off each side: the first column of days and the
+ * OK button were cut off, and the height did not fit either. So the picker
+ * sits in a dialog of our own, laid out at its own size and scaled down to
+ * fit ([fitScale]); taps are scaled with it, so a day is where it shows.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateDialog(initial: String?, today: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = epochMillis(initial ?: today))
-    DatePickerDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                state.selectedDateMillis?.let { onPick(dateOf(it)) }
-            }, modifier = Modifier.testTag("date-ok")) { Text(stringResource(R.string.ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        DatePicker(state = state)
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.material3.DatePickerDefaults.shape,
+            color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = androidx.compose.material3.DatePickerDefaults.TonalElevation,
+            modifier = Modifier.padding(Space.s3).shrinkToFit(PICKER_WIDTH, PICKER_HEIGHT).testTag("date-dialog"),
+        ) {
+            Column {
+                DatePicker(state = state)
+                Row(Modifier.align(Alignment.End).padding(start = Space.s3, end = Space.s3, bottom = Space.s2)) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = {
+                        onDismiss()
+                        state.selectedDateMillis?.let { onPick(dateOf(it)) }
+                    }, modifier = Modifier.testTag("date-ok")) { Text(stringResource(R.string.ok)) }
+                }
+            }
+        }
     }
 }
+
+/** The size Material lays its date picker dialog out at. */
+private val PICKER_WIDTH = 360.dp
+private val PICKER_HEIGHT = 568.dp
+
+/** How much content of [width] x [height] is scaled down to fit [maxWidth] x [maxHeight]: never up. */
+internal fun fitScale(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Float {
+    if (width <= 0 || height <= 0) return 1f
+    val byWidth = if (maxWidth == androidx.compose.ui.unit.Constraints.Infinity) 1f else maxWidth.toFloat() / width
+    val byHeight = if (maxHeight == androidx.compose.ui.unit.Constraints.Infinity) 1f else maxHeight.toFloat() / height
+    return minOf(1f, byWidth, byHeight)
+}
+
+/**
+ * Lays the content out at most [width] x [height] (its own size, not the
+ * screen's) and scales it down when that is more than there is room for.
+ */
+private fun Modifier.shrinkToFit(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp): Modifier =
+    this.layout { measurable, constraints ->
+        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints(maxWidth = width.roundToPx(), maxHeight = height.roundToPx()))
+        val scale = fitScale(placeable.width, placeable.height, constraints.maxWidth, constraints.maxHeight)
+        val w = (placeable.width * scale).roundToInt()
+        val h = (placeable.height * scale).roundToInt()
+        layout(w, h) {
+            // Scaled about its centre, so shift it to fill the smaller box.
+            placeable.placeWithLayer((w - placeable.width) / 2, (h - placeable.height) / 2) {
+                scaleX = scale
+                scaleY = scale
+            }
+        }
+    }
 
 /** The platform time picker; [onPick] gets `HH:mm`. */
 @OptIn(ExperimentalMaterial3Api::class)
