@@ -327,14 +327,20 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         Scaffold(
             containerColor = DingenTheme.colors.bg,
             contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(snackbars) },
+            snackbarHost = {
+                androidx.compose.foundation.layout.Column {
+                    // Undo after an action on a selection (entities.md §11).
+                    UndoNoticeBar(onUndo = editor::undoLatest)
+                    SnackbarHost(snackbars)
+                }
+            },
             topBar = {
                 if (selection.active) {
                     SelectionBar(selection, onSheet = { selectionSheet = it }, onComplete = {
                         // They stay in place for a moment, as a single checked task does (entities.md 11).
                         val open = selection.ids.filter { id -> snapshot.account.tasksById[id]?.status == app.dingen.core.Status.OPEN }
                         open.forEach(linger::hold)
-                        editor.toggleTasks(open)
+                        editor.completeTasks(open)
                         selection.clear()
                     })
                 } else {

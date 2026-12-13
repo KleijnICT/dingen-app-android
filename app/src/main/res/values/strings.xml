@@ -233,7 +233,16 @@
     <string name="area_delete">Delete area</string>
     <string name="area_delete_question">Delete this area with all projects and tasks in it?</string>
     <string name="selection_complete">Complete</string>
-    <string name="selection_delete">Delete selected tasks</string>
+    <string name="selection_delete">Delete</string>
+    <!-- The notice after an action on two or more selected tasks (entities.md §11). -->
+    <string name="undo_completed">%1$d tasks completed</string>
+    <string name="undo_canceled">%1$d tasks canceled</string>
+    <string name="undo_reopened">%1$d tasks reopened</string>
+    <string name="undo_deleted">%1$d tasks deleted</string>
+    <string name="undo_moved">%1$d tasks moved</string>
+    <string name="undo_rescheduled">%1$d tasks rescheduled</string>
+    <string name="undo">Undo</string>
+    <string name="undo_dismiss">Close</string>
     <plurals name="reminder_days">
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>

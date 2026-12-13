@@ -1,6 +1,7 @@
 1.0.0-rc.2, de tweede release candidate voor 1.0
 - Nieuw app-icoon: het postvak, ook naast de naam in de app.
+- Ongedaan maken na afvinken, verwijderen, verplaatsen of verzetten van meerdere taken.
+- Selectiebalk: vaste volgorde, Afvinken als laatste, los van Wanneer.
 - Een checklistpunt afvinken geeft een iets hogere toon.
-- Lange checklistpunten lopen door op meer regels.
+- Lange checklistpunten lopen door; de datumkiezer past op smalle telefoons.
 - Een herhalende taak naar een ander project verplaatsen neemt de hele reeks mee.
-- De selectiebalk past op smalle telefoons: extra knoppen onder het menu.

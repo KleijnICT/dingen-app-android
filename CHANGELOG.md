@@ -22,8 +22,22 @@ in place, with your session and data.
   from a whole task. Only for your own tap from open to done, only with
   the sound switched on, never for a change that comes in by sync; the
   same rules for silent mode and Do Not Disturb as for a task.
+- Completing, deleting, moving or rescheduling two or more selected tasks
+  can be undone: a notice at the bottom says what happened ("9 tasks
+  completed · Undo") for 8 seconds (counted while the app is in front and
+  your finger is not on it); swipe it away or close it. Undo puts back
+  every field the action changed, also the repeating task and the
+  neighbours whose order changed, deletes the next instance a completion
+  made and brings deleted tasks back. Only the latest action can be
+  undone. As in `spec/entities.md` §11.
 
 ### Changed
+
+- The bar for selected tasks has one order, as in every Dingen app: When,
+  Move, Tags, Assign, Delete, then after a gap Complete, so a slip of the
+  finger next to When no longer completes the selection. On a narrow phone
+  Assign, Tags, Move and Delete go under ⋮ in that order; When and
+  Complete always stay. Complete is called "Afvinken" in Dutch.
 
 - A new app icon, "the inbox": a card with a check dropping into a tray,
   on pine green. On the home screen (with a one-colour version for
@@ -37,6 +51,9 @@ in place, with your session and data.
   series. As decided in `spec/entities.md` §9 (conformance version 6).
 
 ### Fixed
+
+- The date picker fits a phone 320 dp wide: it ran off both sides, so the
+  Mondays and the OK button were cut off. It now shrinks to fit the screen.
 
 - Long checklist items run onto more lines on the task page instead of
   scrolling out of sight at the right edge, also while you edit one and in

@@ -42,27 +42,40 @@ class SelectionBarTest {
         assertTrue("bar is $height high", height <= 72.dp)
     }
 
+    /** Complete is last, after a gap: never next to When or any other button (entities.md §11). */
+    private fun assertCompleteStandsApart() {
+        val done = rule.onNodeWithTag("selection-done").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val before = rule.onNodeWithTag("selection-more").getUnclippedBoundsInRoot()
+        assertTrue("gap is ${done.left - before.right}", done.left - before.right >= 16.dp)
+        val whenButton = rule.onNodeWithTag("selection-when").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(whenButton.right < done.left)
+    }
+
     @Test
     fun oneTaskOnANarrowPhone() {
         val opened = show(320, 1)
         assertOneRow()
         rule.onNodeWithTag("selection-cancel").assertIsDisplayed().assertWidthIsAtLeast(40.dp)
         rule.onNodeWithTag("selection-title").assertIsDisplayed().assertTextEquals("1")
-        rule.onNodeWithTag("selection-done").assertIsDisplayed()
-        rule.onNodeWithTag("selection-delete").assertDoesNotExist()
-        rule.onNodeWithTag("selection-more").assertIsDisplayed().performClick()
-        rule.onNodeWithTag("selection-delete").assertIsDisplayed().performClick()
-        assertEquals(listOf("delete"), opened)
+        assertCompleteStandsApart()
+        rule.onNodeWithTag("selection-delete").assertIsDisplayed()
+        rule.onNodeWithTag("selection-move").assertDoesNotExist()
+        rule.onNodeWithTag("selection-more").performClick()
+        rule.onNodeWithTag("selection-move").assertIsDisplayed()
+        rule.onNodeWithTag("selection-reminder").assertIsDisplayed().performClick()
+        assertEquals(listOf("reminder"), opened)
     }
 
     @Test
     fun twoTasksOnANarrowPhone() {
-        show(320, 2)
+        val opened = show(320, 2)
         assertOneRow()
         rule.onNodeWithTag("selection-cancel").assertIsDisplayed().assertWidthIsAtLeast(40.dp)
         rule.onNodeWithTag("selection-title").assertIsDisplayed().assertTextEquals("2")
+        assertCompleteStandsApart()
         rule.onNodeWithTag("selection-delete").assertIsDisplayed()
-        rule.onNodeWithTag("selection-more").assertDoesNotExist()
+        rule.onNodeWithTag("selection-done").performClick()
+        assertEquals(listOf("done"), opened)
     }
 
     // A wide bar is checked by SelectionBarLayoutTest: the emulator profile is 320 dp wide.
