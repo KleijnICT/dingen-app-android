@@ -121,8 +121,13 @@ fun InlineText(
             value = text,
             onValueChange = {
                 if (enterCommits && it.contains('\n')) {
-                    text = it.replace("\n", "")
-                    focusManager.clearFocus()
+                    if (typedEnter(text, it)) {
+                        text = it.replace("\n", "")
+                        focusManager.clearFocus()
+                    } else {
+                        // A pasted line break becomes a space.
+                        text = it.replace("\n", " ")
+                    }
                 } else {
                     text = it
                 }
@@ -148,6 +153,10 @@ fun InlineText(
         if (text.isEmpty()) Text(placeholder, style = style, color = DingenTheme.colors.muted)
     }
 }
+
+/** True when [after] is [before] with one line break typed into it: Enter, not a paste. */
+internal fun typedEnter(before: String, after: String): Boolean =
+    after.length == before.length + 1 && after.count { it == '\n' } == 1 && after.replace("\n", "") == before
 
 /** One line of the task page: an icon, what it is, and its value; tap to change it. */
 @Composable
@@ -459,6 +468,9 @@ private fun ChecklistRow(item: ChecklistItem, index: Int, count: Int, editor: Ed
             onCommit = { if (it.isBlank()) editor.removeChecklistItem(item.id) else editor.renameChecklistItem(item.id, it) },
             style = Type.md,
             placeholder = stringResource(R.string.checklist_item),
+            // A long item runs onto more lines; Enter still ends the edit.
+            singleLine = false,
+            enterCommits = true,
             color = if (item.done) colors.muted else colors.fg,
             textDecoration = if (item.done) TextDecoration.LineThrough else null,
             modifier = Modifier.weight(1f),
@@ -504,9 +516,18 @@ private fun NewChecklistItem(focus: Boolean, onAdd: (String) -> Unit) {
         Box(Modifier.weight(1f)) {
             BasicTextField(
                 value = text,
-                onValueChange = { text = it.replace("\n", " ") },
+                onValueChange = {
+                    if (typedEnter(text, it)) {
+                        // Enter adds the item, as the keyboard's Done does.
+                        if (text.isNotBlank()) onAdd(text.trim())
+                        text = ""
+                    } else {
+                        text = it.replace("\n", " ")
+                    }
+                },
                 textStyle = Type.md.copy(color = DingenTheme.colors.fg),
-                singleLine = true,
+                // A long item runs onto more lines while it is typed.
+                singleLine = false,
                 cursorBrush = SolidColor(DingenTheme.colors.accent),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = {
