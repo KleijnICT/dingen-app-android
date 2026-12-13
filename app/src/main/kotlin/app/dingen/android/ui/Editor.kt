@@ -26,6 +26,26 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
 
     private fun edit(build: (Repository.EditContext) -> List<Write>): List<Write> = repository.edit(build)
 
+    /**
+     * An action on [count] selected tasks (entities.md §11): with two or more
+     * it offers Undo, which puts back what the writes changed. [sound] for a
+     * completion by the user, as [toggled].
+     */
+    private fun bulk(kind: BulkKind, count: Int, sound: Boolean = false, build: (Repository.EditContext) -> List<Write>): List<Write> {
+        if (count < 2) return if (sound) toggled(build) else edit(build)
+        var undo = emptyList<Write>()
+        val writes = edit { c -> build(c).also { undo = app.dingen.core.Undo.inverse(c.account, it) } }
+        if (sound) completed(writes)
+        if (writes.isNotEmpty() && undo.isNotEmpty()) UndoNotices.show(kind, count, undo)
+        return writes
+    }
+
+    /** Undo for the notice that shows: no sound, no notice of its own. */
+    fun undoLatest() {
+        val notice = UndoNotices.take() ?: return
+        edit { notice.undo }
+    }
+
     private fun createdId(writes: List<Write>, type: String): String? =
         writes.filterIsInstance<Write.Create>().firstOrNull { it.entityType == type }?.id
 
@@ -41,10 +61,11 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
 
     fun toggleTask(id: String) = toggled { it.actions.toggleTask(id) }
 
-    fun toggleTasks(ids: List<String>) = toggled { it.actions.toggleTasks(ids) }
+    /** Completes the open tasks of a selection (all of [ids] are open). */
+    fun completeTasks(ids: List<String>) = bulk(BulkKind.COMPLETED, ids.size, sound = true) { it.actions.toggleTasks(ids) }
 
     /** One edit for all; the core keeps a repeating task going when all its open instances go at once. */
-    fun deleteTasks(ids: List<String>) = edit { it.actions.deleteTasks(ids) }
+    fun deleteTasks(ids: List<String>) = bulk(BulkKind.DELETED, ids.size) { it.actions.deleteTasks(ids) }
 
     fun duplicateTask(id: String): String? = createdId(edit { it.actions.duplicateTask(id) }, EntityTypes.TASK)
 
@@ -80,11 +101,11 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
      * When for one or more tasks. With [keepOwnDaypart] (several tasks and
      * only a date chosen) each task keeps its own daypart, as in the web app.
      */
-    fun setWhen(ids: List<String>, whenValue: JsonObject, daypart: String?, keepOwnDaypart: Boolean = false) = edit { c ->
+    fun setWhen(ids: List<String>, whenValue: JsonObject, daypart: String?, keepOwnDaypart: Boolean = false) = bulk(BulkKind.RESCHEDULED, ids.size) { c ->
         c.edits.moveTasks(ids, MoveTarget.ToWhen(whenValue, daypart, keepOwnDaypart))
     }
 
-    fun move(ids: List<String>, target: MoveTarget) = edit { it.edits.moveTasks(ids, target) }
+    fun move(ids: List<String>, target: MoveTarget) = bulk(BulkKind.MOVED, ids.size) { it.edits.moveTasks(ids, target) }
 
     fun setTags(id: String, tagIds: List<String>) =
         changeTask(id, jsonObjectOf("tagIds" to JsonArray(tagIds.distinct().map { JsonPrimitive(it) })))
@@ -134,7 +155,7 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
         daypart: String? = null,
         today: Boolean = false,
         target: MoveTarget? = null,
-    ) = edit { c ->
+    ) = bulk(BulkKind.MOVED, moving.size) { c ->
         val writes = mutableListOf<Write>()
         // From another group: the task takes on what the group means first.
         if (target != null) writes += c.edits.moveTasks(moving, target)
