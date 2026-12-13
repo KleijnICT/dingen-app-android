@@ -7,7 +7,7 @@
 
 `app.dingen.client.yml` in this folder is the metadata file as it
 would go into `metadata/` of
-[fdroiddata](https://gitlab.com/fdroid/fdroiddata), for 1.0.0-rc.1.
+[fdroiddata](https://gitlab.com/fdroid/fdroiddata), for 1.0.0-rc.2.
 
 ## In short
 
@@ -264,11 +264,11 @@ No output and exit code 0 means identical.
 ## Steps for the maintainer
 
 The app's ID became `app.dingen.client` on 3 December 2026 (it was
-`io.github.kleijnict.dingen` up to 1.0.0-beta.5). Since 10 December 2026
-the build entry describes 1.0.0-rc.1 (tag `v1.0.0-rc.1`, commit
-`9f88a018`), the first release with the new ID. It was not built the
-F-Droid way since: run `fdroid build` again before submitting to see that
-it reproduces.
+`io.github.kleijnict.dingen` up to 1.0.0-beta.5). The first release with
+the new ID is 1.0.0-rc.1. Since 13 December 2026 the build entry
+describes 1.0.0-rc.2 (tag `v1.0.0-rc.2`, commit `7746aec0`). It was not
+built the F-Droid way: run `fdroid build` again before submitting to see
+that it reproduces.
 
 Before starting, bring the file up to date: `versionName`, `versionCode`,
 `commit` (the full hash of the tag), `CurrentVersion` and
