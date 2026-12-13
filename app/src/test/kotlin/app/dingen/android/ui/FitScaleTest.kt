@@ -15,7 +15,8 @@ class FitScaleTest {
     fun theJellyStarShrinksItToItsWidthOrHeight() {
         // 320 dp wide less 12 dp margin each side; about 497 dp high less the margins.
         assertEquals(296f / 360f, fitScale(360, 520, 296, 800), 0.0001f)
-        assertEquals(473f / 568f, fitScale(360, 568, 296, 473), 0.0001f)
+        // Landscape or a short window: the height is the limit.
+        assertEquals(473f / 568f, fitScale(360, 568, 340, 473), 0.0001f)
     }
 
     @Test
