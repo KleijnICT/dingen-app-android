@@ -1,0 +1,6 @@
+1.0.0-rc.2, the second release candidate for 1.0
+- New app icon: the inbox, also next to the name in the app.
+- Ticking a checklist item plays a slightly higher tone.
+- Long checklist items wrap onto more lines.
+- Moving a repeating task to another project moves the whole series.
+- The selection bar fits narrow phones: extra buttons under the menu.

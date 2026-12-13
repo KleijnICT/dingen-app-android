@@ -1,0 +1,6 @@
+1.0.0-rc.2, de tweede release candidate voor 1.0
+- Nieuw app-icoon: het postvak, ook naast de naam in de app.
+- Een checklistpunt afvinken geeft een iets hogere toon.
+- Lange checklistpunten lopen door op meer regels.
+- Een herhalende taak naar een ander project verplaatsen neemt de hele reeks mee.
+- De selectiebalk past op smalle telefoons: extra knoppen onder het menu.

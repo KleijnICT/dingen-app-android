@@ -7,22 +7,21 @@ main app.
 
 ## Unreleased
 
+## 1.0.0-rc.2 - 2026-12-13
+
+The second release candidate for 1.0, with the web app and the Linux app
+1.0.0-rc.2. A pre-release. It works with any Dingen server from
+1.0.0-beta.1 (sync protocol 4, unchanged). The core passes conformance
+set version 7. The app ID stays `app.dingen.client`: rc.2 updates rc.1
+in place, with your session and data.
+
 ### Added
 
 - Ticking off a checklist item plays the sound of checking something off,
-  two semitones higher, so it sounds different from a whole task. Only
-  for your own tap from open to done, only with the sound switched on,
-  never for a change that comes in by sync; the same rules for silent
-  mode and Do Not Disturb as for a task.
-
-### Fixed
-
-- On a narrow phone (such as a 3-inch one, 320 dp wide) the bar for
-  selected tasks put its title and every button in one row: with one task
-  selected the title and the close button got no room, the title broke
-  letter by letter and the bar grew to half the screen. Now the close
-  button always shows, the title stays on one line (only the number when
-  space is short) and the buttons that do not fit are under ⋮.
+  two semitones higher (and so a little shorter), so it sounds different
+  from a whole task. Only for your own tap from open to done, only with
+  the sound switched on, never for a change that comes in by sync; the
+  same rules for silent mode and Do Not Disturb as for a task.
 
 ### Changed
 
@@ -31,15 +30,28 @@ main app.
   themed icons on Android 13 and later), in notifications, in the store
   listing, and in the app itself next to the name "Dingen": at the top of
   the menu and on the sign-in screen, as in the web app.
-
 - Moving an open task of a repeating series to another project, area or
   heading moves the whole series: the next one comes in the new place too.
   Moving it to the Inbox, or out of every project and area, takes the
   series out as well. A completed or canceled one never changes the
-  series. Moving it to the Inbox, Anytime or Someday clears its own
-  evening and reminder, but the series keeps them: the next one with a
-  date has them again. As decided in `spec/entities.md` §9; the core
-  passes conformance set version 7.
+  series. As decided in `spec/entities.md` §9 (conformance version 6).
+
+### Fixed
+
+- Long checklist items run onto more lines on the task page instead of
+  scrolling out of sight at the right edge, also while you edit one and in
+  the field for a new item. Enter still ends the edit (or adds the item);
+  a line break pasted into an item or a title becomes a space.
+- Moving an open task of a repeating series to the Inbox, Anytime or
+  Someday no longer takes the evening and the reminder away from the whole
+  series: the task itself loses them (it has no date), the next one with a
+  date has them again (conformance version 7).
+- On a narrow phone (such as a 3-inch one, 320 dp wide) the bar for
+  selected tasks put its title and every button in one row: with one task
+  selected the title and the close button got no room, the title broke
+  letter by letter and the bar grew to half the screen. Now the close
+  button always shows, the title stays on one line (only the number when
+  space is short) and the buttons that do not fit are under ⋮.
 
 ## 1.0.0-rc.1
 
