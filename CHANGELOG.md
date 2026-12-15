@@ -7,6 +7,12 @@ main app.
 
 ## Unreleased
 
+### Fixed
+
+- A long title of an area (and of the other pages with a big title) runs
+  onto as many lines as it needs: it was cut off with "…" after three
+  lines. A project's title already did.
+
 ## 1.0.0-rc.2 - 2026-12-13
 
 The second release candidate for 1.0, with the web app and the Linux app
