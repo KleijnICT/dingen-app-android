@@ -161,14 +161,19 @@ fun CheckCircle(status: Status, someday: Boolean, modifier: Modifier = Modifier)
     }
 }
 
-/** How far a project is: a small ring that fills clockwise. */
+/** How far a project is: a small ring that fills clockwise; [dotted] for a project on Someday. */
 @Composable
-fun ProgressRing(progress: Double, color: Color, modifier: Modifier = Modifier, size: Dp = Space.check) {
+fun ProgressRing(progress: Double, color: Color, modifier: Modifier = Modifier, size: Dp = Space.check, dotted: Boolean = false) {
     val track = DingenTheme.colors.check
     Canvas(modifier.size(size)) {
         val stroke = 1.5.dp.toPx()
         val inset = stroke / 2
-        drawCircle(track, (this.size.minDimension - stroke) / 2, style = Stroke(stroke))
+        val dots = if (dotted) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(stroke, 2 * stroke)) else null
+        drawCircle(
+            if (dotted) color else track,
+            (this.size.minDimension - stroke) / 2,
+            style = Stroke(stroke, cap = if (dotted) androidx.compose.ui.graphics.StrokeCap.Round else androidx.compose.ui.graphics.StrokeCap.Butt, pathEffect = dots),
+        )
         val gap = 3.dp.toPx()
         if (progress > 0) {
             drawArc(

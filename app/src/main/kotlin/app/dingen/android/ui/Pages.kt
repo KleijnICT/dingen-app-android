@@ -502,7 +502,12 @@ private fun LazyListScope.containerHeading(group: ContainerGroup, snapshot: Snap
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             if (group.projectId != null) {
-                ProgressRing(snapshot.containers.progressByProject[group.projectId] ?: 0.0, colors.area[area?.color] ?: colors.accent, size = 16.dp)
+                ProgressRing(
+                    snapshot.containers.progressByProject[group.projectId] ?: 0.0,
+                    colors.area[area?.color] ?: colors.accent,
+                    size = 16.dp,
+                    dotted = project?.whenValue == app.dingen.core.When.Someday,
+                )
             } else if (area != null) {
                 AreaMark(area, colors.area[area.color] ?: colors.muted, 16.dp)
             }

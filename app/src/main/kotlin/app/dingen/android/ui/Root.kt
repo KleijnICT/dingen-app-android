@@ -686,7 +686,7 @@ private fun Sidebar(
                         selected = current == Route.project(project.id),
                         onClick = { if (!menuDrag.swallowClick()) onOpen(Route.project(project.id)) },
                         modifier = Modifier.menuDraggable(menuDrag, "p:" + project.id, haptics),
-                    ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.accent, size = 16.dp) }
+                    ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.accent, size = 16.dp, dotted = project.whenValue == app.dingen.core.When.Someday) }
                 }
             }
             for (area in containers.areas) {
@@ -720,7 +720,7 @@ private fun Sidebar(
                         onClick = { if (!menuDrag.swallowClick()) onOpen(Route.project(project.id)) },
                         modifier = Modifier.menuDraggable(menuDrag, "p:" + project.id, haptics),
                         indent = true,
-                    ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.area[area.color] ?: colors.accent, size = 16.dp) }
+                    ) { ProgressRing(containers.progressByProject[project.id] ?: 0.0, colors.area[area.color] ?: colors.accent, size = 16.dp, dotted = project.whenValue == app.dingen.core.When.Someday) }
                 }
             }
             Spacer(Modifier.height(Space.s4))
