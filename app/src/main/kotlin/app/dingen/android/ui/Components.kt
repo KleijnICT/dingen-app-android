@@ -81,7 +81,8 @@ fun PageTitle(
             icon()
             Spacer(Modifier.width(Space.rowGap))
         }
-        Text(title, style = Type.xl, color = DingenTheme.colors.fg, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = if (menu != null) Modifier.weight(1f, fill = false) else Modifier)
+        // A title is always readable in full: it runs onto as many lines as it needs.
+        Text(title, style = Type.xl, color = DingenTheme.colors.fg, modifier = if (menu != null) Modifier.weight(1f, fill = false) else Modifier)
         if (trailing != null) {
             Text(
                 " · $trailing",
