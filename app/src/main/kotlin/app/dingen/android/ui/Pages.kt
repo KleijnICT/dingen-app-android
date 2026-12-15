@@ -485,11 +485,30 @@ private fun LazyListScope.containerHeading(group: ContainerGroup, snapshot: Snap
         val title = group.projectId?.let { account.projectsById[it]?.title?.ifBlank { stringResource(R.string.project_untitled) } }
             ?: group.areaId?.let { account.areasById[it]?.title?.ifBlank { stringResource(R.string.untitled) } }
             ?: ""
-        Box(
-            Modifier.fillMaxWidth().clickable {
-                if (group.projectId != null) actions.openProject(group.projectId) else group.areaId?.let(actions.openArea)
-            },
-        ) { SectionHeading(title, strong = true) }
+        val colors = DingenTheme.colors
+        val project = group.projectId?.let { account.projectsById[it] }
+        val area = (project?.areaId ?: group.areaId)?.let { account.areasById[it] }?.takeIf { !it.deleted }
+        // As in the menu: an area with its icon in its colour, a project with
+        // its progress ring in the colour of its area.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable {
+                    if (group.projectId != null) actions.openProject(group.projectId) else group.areaId?.let(actions.openArea)
+                }
+                .padding(start = Space.rowX, end = Space.rowX, top = Space.s5, bottom = Space.s2)
+                .semantics { heading() }
+                .testTag("group-heading"),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            if (group.projectId != null) {
+                ProgressRing(snapshot.containers.progressByProject[group.projectId] ?: 0.0, colors.area[area?.color] ?: colors.accent, size = 16.dp)
+            } else if (area != null) {
+                AreaMark(area, colors.area[area.color] ?: colors.muted, 16.dp)
+            }
+            Spacer(Modifier.width(Space.s2))
+            Text(title, style = Type.section, color = colors.fg, modifier = Modifier.weight(1f))
+        }
     }
 }
 
