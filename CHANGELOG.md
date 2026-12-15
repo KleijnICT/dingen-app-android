@@ -7,6 +7,14 @@ main app.
 
 ## Unreleased
 
+### Changed
+
+- In Today "By project", Anytime and Someday the heading of a group shows
+  what the menu shows: an area its icon in the area's colour, a project its
+  progress ring in the colour of its area (dotted for a project on
+  Someday, in the menu too). It showed only the name. As in
+  `spec/entities.md` §10.1.
+
 ### Fixed
 
 - A long title of an area (and of the other pages with a big title) runs
