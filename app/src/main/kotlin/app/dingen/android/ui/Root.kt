@@ -213,28 +213,6 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         if (stack.lastOrNull() != route) stack.add(route)
     }
 
-    /** An empty task where the New task button would put one (with the page's tag filter); its id. */
-    fun newTaskHere(): String? {
-        val kind = current.substringBefore(':')
-        val id = current.substringAfter(':')
-        val tags = listOfNotNull(pageFilter.tagId)
-        return when (kind) {
-            "project" -> editor.newListTask("", projectId = id, areaId = null, tagIds = tags)
-            "area" -> editor.newListTask("", projectId = null, areaId = id, tagIds = tags)
-            else -> editor.newInboxTask("", tags)
-        }
-    }
-
-    // A new task closed without a title, notes or checklist is deleted
-    // (entities.md §6.3). After its page left: its title is saved by then.
-    val shownBefore = remember { arrayOf<List<String>>(emptyList()) }
-    LaunchedEffect(stack.toList()) {
-        val now = stack.toList()
-        for (route in shownBefore[0]) {
-            if (route.startsWith("newtask:") && route !in now) editor.deleteIfEmpty(route.substringAfter(':'))
-        }
-        shownBefore[0] = now
-    }
 
     /** From the menu: a new top-level place, with nothing behind it. */
     fun goTo(route: String) {
@@ -300,6 +278,29 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
     }
     fun goBack() {
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else stack[0] = Route.START
+    }
+
+    /** An empty task where the New task button would put one (with the page's tag filter); its id. */
+    fun newTaskHere(): String? {
+        val kind = current.substringBefore(':')
+        val id = current.substringAfter(':')
+        val tags = listOfNotNull(pageFilter.tagId)
+        return when (kind) {
+            "project" -> editor.newListTask("", projectId = id, areaId = null, tagIds = tags)
+            "area" -> editor.newListTask("", projectId = null, areaId = id, tagIds = tags)
+            else -> editor.newInboxTask("", tags)
+        }
+    }
+
+    // A new task closed without a title, notes or checklist is deleted
+    // (entities.md §6.3). After its page left: its title is saved by then.
+    val shownBefore = remember { arrayOf<List<String>>(emptyList()) }
+    LaunchedEffect(stack.toList()) {
+        val now = stack.toList()
+        for (route in shownBefore[0]) {
+            if (route.startsWith("newtask:") && route !in now) editor.deleteIfEmpty(route.substringAfter(':'))
+        }
+        shownBefore[0] = now
     }
 
     val actions = remember(stack, editor) {
