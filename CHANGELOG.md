@@ -7,6 +7,11 @@ main app.
 
 ## Unreleased
 
+### Changed
+
+- Quick entry no longer shows the line about holding + for a new task on
+  its own page. The long press itself and what TalkBack reads stay.
+
 ## 1.0.0-rc.4 - 2026-12-28
 
 A release candidate for 1.0, with the web app and the Linux app

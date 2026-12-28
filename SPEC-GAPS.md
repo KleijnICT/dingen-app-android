@@ -209,5 +209,5 @@ is said below each entry.
     the same place; Enter in an empty title closes; a new task closed
     without a title, notes or checklist is deleted. Martien decided this on
     28 December 2026. TalkBack reads both actions of + ("add tasks
-    quickly", "open a new task on its own page") and quick entry shows a
-    hint about the long press until the first task is added.
+    quickly", "open a new task on its own page"); quick entry shows no
+    hint about the long press (Martien, 28 December 2026).
