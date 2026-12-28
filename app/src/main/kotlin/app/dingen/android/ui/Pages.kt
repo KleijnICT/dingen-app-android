@@ -300,7 +300,7 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
             val total = if (kind == ListKind.TODAY) TodayGroups.openMinutes(shown) else 0
             PageTitle(
                 stringResource(kind.title),
-                icon = { Icon(kind.icon, contentDescription = null, tint = color, modifier = Modifier.size(26.dp)) },
+                icon = { Icon(kind.icon, contentDescription = null, tint = color, modifier = Modifier.size(titleMarkSize())) },
                 trailing = if (total > 0) formatDuration(total) else null,
                 trailingDescription = if (total > 0) stringResource(R.string.today_total, formatDuration(total)) else null,
             )
@@ -610,7 +610,7 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
         item(key = "title") {
             PageTitle(
                 area.title.ifBlank { stringResource(R.string.untitled) },
-                icon = { AreaMark(area, color, 26.dp) },
+                icon = { AreaMark(area, color, titleMarkSize()) },
                 modifier = Modifier.clickable { dialog = "rename" },
                 menu = {
                     OverflowMenu(
@@ -690,9 +690,9 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
                         if (isOpen) {
-                            ProgressRing(containers.progressByProject[project.id] ?: 0.0, color, size = 24.dp)
+                            ProgressRing(containers.progressByProject[project.id] ?: 0.0, color, size = titleMarkSize(), dotted = project.whenValue == app.dingen.core.When.Someday)
                         } else {
-                            CheckCircle(project.status, someday = false, modifier = Modifier.size(24.dp))
+                            CheckCircle(project.status, someday = false, modifier = Modifier.size(titleMarkSize()))
                         }
                         androidx.compose.foundation.layout.Spacer(Modifier.size(Space.rowGap))
                         InlineText(
