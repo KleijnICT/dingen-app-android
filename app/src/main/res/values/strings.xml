@@ -672,4 +672,25 @@
     <string name="data_import_not_json">this is not a JSON file</string>
     <string name="data_import_invalid">the file is not a valid Dingen export (%1$s)</string>
     <string name="data_import_old_format">this file is from an older Dingen; import it on a server</string>
+    <string name="link_title">Link to a server</string>
+    <string name="link_intro">Sign in or create an account. Your data on this device then moves to that account and syncs.</string>
+    <string name="link_has_data_title">This account already has data</string>
+    <string name="link_has_data_body">Your data on this device can be merged with the data in %1$s. Nothing is thrown away.</string>
+    <string name="link_has_data_merge">Merge</string>
+    <string name="link_has_data_account_only">Use the account only</string>
+    <string name="link_cancel">Cancel</string>
+    <string name="link_account_only_kept">The data on this device is kept in a back-up file: %1$s</string>
+    <string name="link_working">Linking…</string>
+    <string name="link_done">Linked to %1$s. Your data is now in %2$s.</string>
+    <string name="link_safety_copy">A back-up of this device was saved: %1$s</string>
+    <string name="link_failed">Linking did not work: %1$s. Your data is still on this device.</string>
+    <string name="link_failed_network">no connection to the server</string>
+    <string name="link_failed_too_large">your data is too large for one import (at most 50 MB)</string>
+    <string name="link_failed_invalid">the server did not accept the data (%1$s)</string>
+    <string name="link_failed_signed_out">you are no longer signed in</string>
+    <string name="sign_out_copy_title">Sign out</string>
+    <string name="sign_out_remove">Remove the data from this device</string>
+    <string name="sign_out_keep_copy">Continue without a server, with a copy</string>
+    <string name="sign_out_cancel">Cancel</string>
+    <string name="sign_out_unsent">Some changes had not reached the server yet. They are in the copy on this device, not on the server.</string>
 </resources>

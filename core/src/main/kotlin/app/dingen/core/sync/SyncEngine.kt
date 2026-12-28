@@ -126,6 +126,26 @@ class SyncEngine(
     /** Every record with its space, tombstones included (for a back-up file). */
     fun storedRecords(): List<StoredRecord> = store.transaction { records() }
 
+    /** Whether the replica holds any live entity (standalone.md §5.3, step 2). */
+    fun hasLiveData(): Boolean = store.transaction {
+        records().any { it.record.entityType in app.dingen.core.Backup.TYPES && it.record.data.boolean("deleted") != true }
+    }
+
+    /**
+     * New ids for a stand-alone copy (standalone.md §5.4): every live entity
+     * gets one, every reference follows, tombstones go. One transaction.
+     */
+    fun reIdLocal(newId: () -> String = { Ids.ulid(wallClock()) }) {
+        val space = checkNotNull(localSpaceId)
+        store.transaction {
+            val all = records()
+            val live = all.count { it.record.entityType in app.dingen.core.Backup.TYPES && it.record.data.boolean("deleted") != true }
+            val out = app.dingen.core.Backup.reId(all, List(live) { newId() })
+            for (r in all) removeRecord(r.record.entityType, r.record.id)
+            for (r in out) putRecord(StoredRecord(r.record, space))
+        }
+    }
+
     /**
      * Reads an export file into a stand-alone replica (standalone.md §4.2),
      * in one transaction: a refused file changes nothing. Afterwards the

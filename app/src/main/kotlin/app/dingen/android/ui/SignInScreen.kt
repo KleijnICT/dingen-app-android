@@ -93,6 +93,8 @@ fun SignInScreen(
     onDemo: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
     /** "Use without a server" (standalone.md §2.1); null hides it. */
     onUseWithoutServer: (() -> Unit)? = null,
+    /** Linking the local profile to a server (standalone.md §5.1, texts of 12.3). */
+    linkMode: Boolean = false,
 ) {
     var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
     var server by rememberSaveable { mutableStateOf(defaults.address) }
@@ -153,8 +155,12 @@ fun SignInScreen(
                     },
                 )
             } else if (step == SignInState.Step.PASSWORD || step == SignInState.Step.REGISTER || step == SignInState.Step.FORGOT) {
+                if (linkMode) {
+                    Text(stringResource(R.string.link_title), style = Type.lg, color = colors.fg, modifier = Modifier.testTag("link-title"))
+                    Spacer(Modifier.height(Space.s1))
+                }
                 Text(
-                    stringResource(if (sessionEnded) R.string.sign_in_again else R.string.sign_in_intro),
+                    stringResource(if (linkMode) R.string.link_intro else if (sessionEnded) R.string.sign_in_again else R.string.sign_in_intro),
                     style = Type.sm,
                     color = colors.muted,
                 )

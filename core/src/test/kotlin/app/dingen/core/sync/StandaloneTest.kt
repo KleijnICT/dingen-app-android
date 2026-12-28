@@ -96,4 +96,40 @@ class StandaloneTest {
         }
         assertEquals("dingen-export-2026-12-28.json", Backup.fileName(today))
     }
+
+    @Test
+    fun anImportedFileIsMergedAndALaterEditWins() {
+        val engine = engine()
+        val create = Edits(engine.account(), today, now).newInboxTask("Mine")
+        engine.apply(listOf(create))
+        val file = Backup.exportFile(engine.storedRecords(), listOf(Backup.Space(space, "personal")), "x", now)
+        // The same file again changes nothing.
+        val again = engine.importFile(file) as Backup.ImportResult.Ok
+        assertEquals(1, again.total.unchanged)
+        // A file from far in the future: a later local edit still wins, as the clock moved past it.
+        val future = "009999999999999:00000:FUTURE"
+        val task = file.obj("entities")!!.array(EntityTypes.TASK)!!.single().jsonObject
+        val ts = JsonObject(task.obj("fieldTs")!!.mapValues { JsonPrimitive(future) })
+        val data = JsonObject(task.obj("data")!! + ("title" to JsonPrimitive("Theirs")))
+        val newer = JsonObject(file + ("entities" to JsonObject(file.obj("entities")!! + (EntityTypes.TASK to kotlinx.serialization.json.JsonArray(listOf(JsonObject(task + ("data" to data) + ("fieldTs" to ts)))))))
+        val result = engine.importFile(newer) as Backup.ImportResult.Ok
+        assertEquals(1, result.total.updated)
+        engine.apply(listOf(app.dingen.core.Write.Update(EntityTypes.TASK, create.id, JsonObject(mapOf("title" to JsonPrimitive("Mine again"))))))
+        assertEquals("Mine again", engine.storedRecords().single().record.data.string("title"))
+    }
+
+    @Test
+    fun newIdsForACopyKeepTheContentAndDropTombstones() {
+        val engine = engine()
+        val keep = Edits(engine.account(), today, now).newInboxTask("Keep").also { engine.apply(listOf(it)) }
+        val gone = Edits(engine.account(), today, now).newInboxTask("Gone").also { engine.apply(listOf(it)) }
+        engine.apply(Actions(engine.account(), today, now).deleteTask(gone.id))
+        engine.reIdLocal()
+        val after = engine.storedRecords()
+        assertEquals(1, after.size)
+        assertEquals("Keep", after.single().record.data.string("title"))
+        assertTrue(after.single().record.id != keep.id)
+        assertEquals(space, after.single().spaceId)
+        assertTrue(engine.hasLiveData())
+    }
 }

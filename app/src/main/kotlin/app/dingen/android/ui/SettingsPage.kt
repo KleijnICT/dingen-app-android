@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -71,7 +72,7 @@ enum class SettingsSection(val key: String, val title: Int, val icon: ImageVecto
 
 /** Settings: one row per section; Administration only for administrators. */
 @Composable
-fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit) {
+fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit, onLink: () -> Unit = {}) {
     val user by repository.user.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { repository.refreshUser() }
     val isAdmin = user?.boolean("isAdmin") == true
@@ -86,6 +87,7 @@ fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit) {
                 color = DingenTheme.colors.muted,
                 modifier = Modifier.padding(horizontal = Space.rowX).padding(bottom = Space.s2).testTag("only-here"),
             )
+            SheetRow(stringResource(R.string.standalone_link), onLink, icon = Icons.Outlined.CloudUpload, modifier = Modifier.testTag("link-server"))
         }
         for (section in SettingsSection.shown(isAdmin, repository.standalone)) {
             SheetRow(

@@ -43,6 +43,21 @@ class LocalProfileStore(context: Context) {
         prefs.edit().clear().apply()
     }
 
+    /**
+     * Where a copy came from (standalone.md §7): the server and user id, or
+     * null for a profile that was always stand-alone. A copy sends its
+     * tombstones when linked (§5.3).
+     */
+    var linkedFrom: Pair<String, String>?
+        get() {
+            val server = prefs.getString(KEY_FROM_SERVER, null) ?: return null
+            val user = prefs.getString(KEY_FROM_USER, null) ?: return null
+            return server to user
+        }
+        set(value) = prefs.edit().apply {
+            if (value == null) remove(KEY_FROM_SERVER).remove(KEY_FROM_USER) else putString(KEY_FROM_SERVER, value.first).putString(KEY_FROM_USER, value.second)
+        }.apply()
+
     /** Whether the no-back-up notice was shown for this profile (standalone.md §4.3): once, never again. */
     var noticeShown: Boolean
         get() = prefs.getBoolean(KEY_NOTICE, false)
@@ -54,16 +69,71 @@ class LocalProfileStore(context: Context) {
         private const val KEY_USER = "userId"
         private const val KEY_SPACE = "spaceId"
         private const val KEY_NOTICE = "noBackupNoticeShown"
+        private const val KEY_FROM_SERVER = "linkedFromServer"
+        private const val KEY_FROM_USER = "linkedFromUser"
+    }
+}
+
+/**
+ * The link state of standalone.md §5.3, next to the local replica: written
+ * before each step of a link, removed at the end. At start-up it means a
+ * link did not finish.
+ */
+data class LinkState(val server: String, val userId: String, val phase: String) {
+    companion object {
+        const val SIGNED_IN = "signed-in"
+        const val IMPORTING = "importing"
+        const val SWITCHING = "switching"
+    }
+}
+
+class LinkStateStore(context: Context) {
+    private val prefs = context.getSharedPreferences("link-state", Context.MODE_PRIVATE)
+
+    fun load(): LinkState? {
+        val server = prefs.getString("server", null) ?: return null
+        val user = prefs.getString("userId", null) ?: return null
+        val phase = prefs.getString("phase", null) ?: return null
+        return LinkState(server, user, phase)
+    }
+
+    /** Written at once (commit): a crash right after must find it. */
+    fun save(state: LinkState) {
+        prefs.edit().putString("server", state.server).putString("userId", state.userId).putString("phase", state.phase).commit()
+    }
+
+    fun clear() {
+        prefs.edit().clear().commit()
     }
 }
 
 /** Which profile opens at start-up: a server session always wins, so a user with a server notices nothing. */
 object Profiles {
-    enum class Start { SERVER, LOCAL, NONE }
+    enum class Start { SERVER, LOCAL, NONE, RESUME_LINK }
 
-    fun atStart(hasSession: Boolean, hasLocalProfile: Boolean): Start = when {
+    /**
+     * An unfinished link of a local profile comes first: during a link the
+     * account's session is already stored, but the local replica is still
+     * the app's data (standalone.md §5.3).
+     */
+    fun atStart(hasSession: Boolean, hasLocalProfile: Boolean, hasLinkState: Boolean = false): Start = when {
+        hasLinkState && hasLocalProfile -> Start.RESUME_LINK
         hasSession -> Start.SERVER
         hasLocalProfile -> Start.LOCAL
         else -> Start.NONE
     }
+
+    /** What an unfinished link does at start-up (§5.3): back to stand-alone, send the file again, or switch. */
+    enum class Resume { BACK_TO_STANDALONE, IMPORT_AGAIN, SWITCH }
+
+    fun resume(phase: String, hasSession: Boolean): Resume = when {
+        !hasSession -> Resume.BACK_TO_STANDALONE
+        phase == LinkState.IMPORTING -> Resume.IMPORT_AGAIN
+        phase == LinkState.SWITCHING -> Resume.SWITCH
+        else -> Resume.BACK_TO_STANDALONE
+    }
+
+    /** A copy linked to another account on its own server gets new ids first (§5.4). */
+    fun needsNewIds(linkedFrom: Pair<String, String>?, server: String, userId: String): Boolean =
+        linkedFrom != null && linkedFrom.first == server && linkedFrom.second != userId
 }

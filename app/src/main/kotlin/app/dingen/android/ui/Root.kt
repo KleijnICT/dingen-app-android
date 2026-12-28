@@ -125,6 +125,12 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
     var onboarded by rememberSaveable { mutableStateOf(onboardingDone(context)) }
     // After a session ended the user chooses when to sign in again.
     var signingInAgain by rememberSaveable { mutableStateOf(false) }
+    // Linking the local profile to a server (standalone.md §5).
+    val linking by repository.linking.collectAsStateWithLifecycle()
+    val linkWorking by repository.linkWorking.collectAsStateWithLifecycle()
+    val linkQuestion by repository.linkQuestion.collectAsStateWithLifecycle()
+    val linkNotice by repository.linkNotice.collectAsStateWithLifecycle()
+    val linkScope = rememberCoroutineScope()
 
     // Sync when the app comes to the foreground; the lists follow the day.
     val calendars = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).calendars
@@ -160,13 +166,26 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
         when {
             // Nothing is drawn until the stored session has been read, so the sign-in form never flashes.
             !loaded -> Unit
-            session == null || signingInAgain -> {
+            // While linking the app takes no edits (§5.1, step 4).
+            linkWorking || linkQuestion != null -> Column(
+                Modifier.fillMaxSize().padding(Space.s6),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(color = DingenTheme.colors.accent)
+                Spacer(Modifier.height(Space.s3))
+                Text(stringResource(R.string.link_working), style = Type.md, color = DingenTheme.colors.fg, modifier = Modifier.testTag("link-working"))
+            }
+            session == null || signingInAgain || linking -> {
                 val currentLanguage = currentLocale().language
-                BackHandler(enabled = signingInAgain && session != null) { signingInAgain = false }
+                BackHandler(enabled = (signingInAgain && session != null) || linking) {
+                    if (linking) repository.cancelLink() else signingInAgain = false
+                }
                 SignInScreen(
                     state = signIn,
                     defaults = remember(session) { repository.signInDefaults() },
-                    sessionEnded = session != null,
+                    sessionEnded = session != null && !linking,
+                    linkMode = linking,
                     onSubmitPassword = viewModel::submitPassword,
                     onSubmitCode = viewModel::submitCode,
                     onBackToPassword = viewModel::backToPassword,
@@ -205,6 +224,53 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
             }
+        }
+        // An account that already has data (§6, 12.3): Merge preselected.
+        linkQuestion?.let { account ->
+            AlertDialog(
+                onDismissRequest = {},
+                properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                title = { Text(stringResource(R.string.link_has_data_title)) },
+                text = { Text(stringResource(R.string.link_has_data_body, account)) },
+                confirmButton = {
+                    Column(horizontalAlignment = Alignment.End) {
+                        androidx.compose.material3.Button(
+                            onClick = { linkScope.launch { repository.continueLink(app.dingen.android.data.Repository.LinkChoice.MERGE) } },
+                            modifier = Modifier.testTag("link-merge"),
+                        ) { Text(stringResource(R.string.link_has_data_merge)) }
+                        TextButton(onClick = { linkScope.launch { repository.continueLink(app.dingen.android.data.Repository.LinkChoice.ACCOUNT_ONLY) } }, modifier = Modifier.testTag("link-account-only")) {
+                            Text(stringResource(R.string.link_has_data_account_only))
+                        }
+                        TextButton(onClick = { linkScope.launch { repository.continueLink(app.dingen.android.data.Repository.LinkChoice.CANCEL) } }, modifier = Modifier.testTag("link-cancel")) {
+                            Text(stringResource(R.string.link_cancel))
+                        }
+                    }
+                },
+            )
+        }
+        linkNotice?.let { notice ->
+            val text = when (notice) {
+                is app.dingen.android.data.LinkNotice.Done -> buildList {
+                    add(stringResource(R.string.link_done, notice.server.removePrefix("https://").removePrefix("http://"), notice.account))
+                    notice.copy?.let { add(stringResource(if (notice.accountOnly) R.string.link_account_only_kept else R.string.link_safety_copy, it)) }
+                }.joinToString("\n\n")
+                is app.dingen.android.data.LinkNotice.Failed -> stringResource(
+                    R.string.link_failed,
+                    when (notice.failure) {
+                        app.dingen.android.data.LinkFailure.NETWORK -> stringResource(R.string.link_failed_network)
+                        app.dingen.android.data.LinkFailure.TOO_LARGE -> stringResource(R.string.link_failed_too_large)
+                        app.dingen.android.data.LinkFailure.SIGNED_OUT -> stringResource(R.string.link_failed_signed_out)
+                        app.dingen.android.data.LinkFailure.INVALID -> stringResource(R.string.link_failed_invalid, notice.issue ?: "")
+                        app.dingen.android.data.LinkFailure.OTHER -> notice.issue ?: ""
+                    },
+                )
+            }
+            AlertDialog(
+                onDismissRequest = repository::linkNoticeShown,
+                title = { Text(stringResource(R.string.link_title)) },
+                text = { Text(text, modifier = Modifier.testTag("link-notice")) },
+                confirmButton = { TextButton(onClick = repository::linkNoticeShown) { Text(stringResource(R.string.ok)) } },
+            )
         }
     }
 }
@@ -555,18 +621,33 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         )
     }
 
+    // Signing out asks (standalone.md §7, 12.4); nothing is preselected.
+    var unsentInCopy by remember { mutableStateOf(false) }
+    val signOutScope = rememberCoroutineScope()
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text(stringResource(R.string.sign_out_title)) },
-            text = { Text(stringResource(R.string.sign_out_text)) },
+            title = { Text(stringResource(R.string.sign_out_copy_title)) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmSignOut = false
-                    viewModel.signOut()
-                }) { Text(stringResource(R.string.sign_out)) }
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = {
+                        confirmSignOut = false
+                        viewModel.signOut()
+                    }, modifier = Modifier.testTag("sign-out-remove")) { Text(stringResource(R.string.sign_out_remove)) }
+                    TextButton(onClick = {
+                        confirmSignOut = false
+                        signOutScope.launch { unsentInCopy = repository.signOutKeepingCopy() }
+                    }, modifier = Modifier.testTag("sign-out-keep-copy")) { Text(stringResource(R.string.sign_out_keep_copy)) }
+                    TextButton(onClick = { confirmSignOut = false }, modifier = Modifier.testTag("sign-out-cancel")) { Text(stringResource(R.string.sign_out_cancel)) }
+                }
             },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (unsentInCopy) {
+        AlertDialog(
+            onDismissRequest = { unsentInCopy = false },
+            text = { Text(stringResource(R.string.sign_out_unsent)) },
+            confirmButton = { TextButton(onClick = { unsentInCopy = false }) { Text(stringResource(R.string.ok)) } },
         )
     }
 }
@@ -628,7 +709,7 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
         "settings" -> {
             val section = SettingsSection.of(id)
             if (section == null) {
-                SettingsPage(repository, onOpen = { actions.openRoute(Route.settings(it.key)) })
+                SettingsPage(repository, onOpen = { actions.openRoute(Route.settings(it.key)) }, onLink = repository::startLink)
             } else {
                 SettingsSectionPage(section, repository, snapshot, actions.editor, onSignOut, onOnboarding = { actions.openRoute("onboarding:") })
             }
