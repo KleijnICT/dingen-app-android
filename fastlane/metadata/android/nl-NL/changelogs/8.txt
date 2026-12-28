@@ -1,0 +1,6 @@
+1.0.0-rc.4, een release candidate voor 1.0
+- Een project met een latere datum houdt zijn taken tot dan buiten Anytime.
+- Houd + ingedrukt voor een nieuwe taak op een eigen pagina; tikken blijft snelle invoer.
+- Groepskoppen tonen het icoon van het gebied en de ring van het project.
+- Nieuw in Today wegklikken werkt offline.
+- Lange gebiedstitels staan er helemaal.

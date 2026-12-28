@@ -1,9 +1,9 @@
-# Ready for 1.0.0-rc.2?
+# Ready for 1.0.0-rc.4?
 
 What has not been seen working, what is known to be wrong and where this
 app differs from the spec, each with one line on how to check it by hand on
-a phone. Written on 2 December 2026 for rc.1, brought up to date on 13
-December 2026 for `develop` at version 1.0.0-rc.2 (versionCode 7).
+a phone. Written on 2 December 2026 for rc.1, brought up to date on 28
+December 2026 for `develop` at version 1.0.0-rc.4 (versionCode 8).
 
 "Seen" means: done on the headless emulator against a local test server,
 and the screen or the server's data looked at. Nothing here was ever tried
