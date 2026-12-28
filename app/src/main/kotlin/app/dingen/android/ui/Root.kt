@@ -351,10 +351,11 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         }
     }
     // Text shared from another app: a new task in the Inbox, opened to finish it.
-    val shared by dingenApp.shared.collectAsStateWithLifecycle()
+    val shared by dingenApp.shared.first.collectAsStateWithLifecycle()
     LaunchedEffect(shared) {
-        val (subject, text) = shared ?: return@LaunchedEffect
-        dingenApp.shared.value = null
+        val item = shared ?: return@LaunchedEffect
+        val (subject, text) = item
+        dingenApp.shared.taken(item)
         // A shared link to a task this account has opens that task.
         TaskLinks.idOf(text)?.takeIf { snapshot.account.tasksById[it]?.deleted == false }?.let {
             open(Route.task(it))

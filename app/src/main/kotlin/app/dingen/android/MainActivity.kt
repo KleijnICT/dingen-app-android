@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_SEND) {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
             val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
-            if (text.isNotEmpty() || subject.isNotEmpty()) (application as DingenApplication).shared.value = subject to text
+            if (text.isNotEmpty() || subject.isNotEmpty()) (application as DingenApplication).shared.add(subject, text)
             return
         }
         if (intent?.action == Intent.ACTION_VIEW) {

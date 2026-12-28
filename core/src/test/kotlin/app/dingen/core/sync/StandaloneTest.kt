@@ -143,4 +143,39 @@ class StandaloneTest {
         assertEquals(2, ids.size)
         assertTrue(engine.hasLiveData())
     }
+
+    @Test
+    fun aRecordDeletedSinceAnEarlierAttemptGoesAsATombstoneUnderItsNewId() {
+        val engine = engine()
+        val project = Edits(engine.account(), today, now).newProject("Garden", null).also { engine.apply(listOf(it)) }
+        val task = Edits(engine.account(), today, now).newInboxTask("Mow").also { engine.apply(listOf(it)) }
+        engine.apply(Edits(engine.account(), today, now).change(EntityTypes.TASK, task.id, JsonObject(mapOf("projectId" to JsonPrimitive(project.id)))))
+        val ids = HashMap<String, String>()
+        var n = 0
+        val newId = { "0000000000000000000000NEW" + (++n) }
+        Backup.reIdForLink(engine.storedRecords(), ids, newId)
+        val newProject = ids.getValue("project:${project.id}")
+        val newTask = ids.getValue("task:${task.id}")
+        // The project, with its task, is deleted locally after that attempt;
+        // a record made since and deleted again was never sent and stays out.
+        val never = Edits(engine.account(), today, now).newInboxTask("Never").also { engine.apply(listOf(it)) }
+        engine.apply(Actions(engine.account(), today, now).deleteTask(never.id))
+        engine.apply(Actions(engine.account(), today, now).deleteProject(project.id))
+        val again = Backup.reIdForLink(engine.storedRecords(), ids, newId)
+        assertEquals(2, again.size)
+        val tombstone = again.single { it.record.entityType == EntityTypes.PROJECT }
+        assertEquals(newProject, tombstone.record.id)
+        assertEquals(newProject, tombstone.record.data.string("id"))
+        assertEquals("true", (tombstone.record.data["deleted"] as JsonPrimitive).content)
+        val taskTombstone = again.single { it.record.entityType == EntityTypes.TASK }
+        assertEquals(newTask, taskTombstone.record.id)
+        assertEquals(newProject, taskTombstone.record.data.string("projectId"))
+        // §6: the file names every id of the map, not the local ids.
+        val named = Backup.idsInLinkFile(engine.storedRecords(), ids, withTombstones = true)
+        assertTrue("project:$newProject" in named && "task:$newTask" in named)
+        assertFalse("task:${task.id}" in named)
+        // Without a map: the live local ids, and the tombstones only when asked.
+        assertFalse("project:${project.id}" in Backup.idsInLinkFile(engine.storedRecords(), null, withTombstones = false))
+        assertTrue("project:${project.id}" in Backup.idsInLinkFile(engine.storedRecords(), null, withTombstones = true))
+    }
 }

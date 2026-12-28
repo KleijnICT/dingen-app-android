@@ -737,13 +737,26 @@ class Repository(private val context: Context) {
                 return linkFailed(outcomeFailure(outcome), null)
             }
         }
-        if (t.engine.hasLiveData()) {
+        if (t.engine.hasLiveData() && !onlyOurData(t)) {
             _linkWorking.value = false
             _linkQuestion.value = session.email
             return SignInResult.SignedIn(login.recoveryCodesLeft)
         }
         continueLink(LinkChoice.MERGE)
         return SignInResult.SignedIn(login.recoveryCodesLeft)
+    }
+
+    /**
+     * Whether every live entity of the account has an id the link file will
+     * send (§6): the data of an earlier attempt that reached the server. Then
+     * the app merges without asking.
+     */
+    private fun onlyOurData(t: LinkTarget): Boolean {
+        val local = engine?.takeIf { it.standalone } ?: return false
+        val from = localProfiles.linkedFrom
+        val ids = if (Profiles.needsNewIds(from, t.session.serverUrl, t.session.userId)) localProfiles.ids(t.session.serverUrl, t.session.userId) else null
+        val ours = app.dingen.core.Backup.idsInLinkFile(local.storedRecords(), ids, withTombstones = from != null)
+        return t.engine.storedRecords().filter { it.record.data.boolean("deleted") != true }.all { "${it.record.entityType}:${it.record.id}" in ours }
     }
 
     enum class LinkChoice { MERGE, ACCOUNT_ONLY, CANCEL }
@@ -784,15 +797,18 @@ class Repository(private val context: Context) {
         val profile = localProfiles.load() ?: return LinkFailure.OTHER to "no local profile"
         var records = local.storedRecords()
         var linked = localProfiles.linkedFrom != null
-        val ids = HashMap(linkStates.load()?.ids.orEmpty())
         // A copy linked to another account on its own server: new ids, only in
-        // the file, the same on a retry (§5.4). The local replica keeps its ids.
+        // the file, from the map the profile keeps for that account, so every
+        // later link to it names the same entities (§5.4). The local replica
+        // keeps its ids; tombstones go only for entities in the map.
         if (Profiles.needsNewIds(localProfiles.linkedFrom, t.session.serverUrl, t.session.userId)) {
+            val ids = HashMap(localProfiles.ids(t.session.serverUrl, t.session.userId))
             records = app.dingen.core.Backup.reIdForLink(records, ids) { app.dingen.core.Ids.ulid() }
-            linked = false
+            // The map is on the device before the file is sent.
+            localProfiles.saveIds(t.session.serverUrl, t.session.userId, ids)
+            linked = true
         }
-        // The map goes into the link state before the file is sent.
-        linkStates.save(LinkState(t.session.serverUrl, t.session.userId, LinkState.IMPORTING, ids))
+        linkStates.save(LinkState(t.session.serverUrl, t.session.userId, LinkState.IMPORTING))
         val now = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now())
         val file = app.dingen.core.Backup.linkFile(
             records, listOf(app.dingen.core.Backup.Space(profile.spaceId, "personal")),

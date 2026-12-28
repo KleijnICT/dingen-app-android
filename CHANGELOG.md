@@ -23,7 +23,13 @@ main app.
   data, a safety copy in Download/Dingen, then one import. A link that is
   cut off picks up where it stopped at the next start, or leaves the
   device as it was. A copy linked to another account on the same server
-  gets new ids, so nothing is skipped.
+  gets new ids, so nothing is skipped; it keeps them per account, so a
+  link that reached the server without an answer is not doubled by the
+  next one, and an account holding only this device's data is merged
+  without asking.
+- Text shared to Dingen before there is a profile is kept on the device
+  and becomes an Inbox task once you use Dingen without a server or sign
+  in.
 - Signing out asks whether to remove the data or to continue without a
   server with a copy of the personal space and the shared spaces you own.
   Changes that were not sent yet stay in the copy, and the app says so.

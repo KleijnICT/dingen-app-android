@@ -317,15 +317,50 @@ object Backup {
     }
 
     /**
-     * The records of a link file with new ids (§5.4): [ids] maps
-     * `<entityType>:<old id>` to the new id. A live record not in it yet gets
-     * one from [newId], added to the map; the ids are passed to [reId] in file
-     * order. The replica itself keeps its ids.
+     * The records of a link file with new ids (§5.4): [ids] is the copy's map
+     * for one account, `<entityType>:<old id>` to the new id, kept in the
+     * profile for every later link to that account. A live record not in it
+     * yet gets one from [newId], added to the map; the ids go to [reId] in
+     * file order. A record in the map that is deleted locally since goes as
+     * its tombstone under the new id, so an entity that reached the account
+     * in an earlier attempt is deleted there too; other tombstones stay out.
+     * References follow the whole map. The replica itself keeps its ids.
+     * Send the result with tombstones ([linkFile] with `linked = true`).
      */
     fun reIdForLink(records: List<StoredRecord>, ids: MutableMap<String, String>, newId: () -> String): List<StoredRecord> {
-        val live = records.filter { it.record.entityType in TYPES }.sortedWith(fileOrder).filter { it.record.data.boolean("deleted") != true }
+        val ours = records.filter { it.record.entityType in TYPES }.sortedWith(fileOrder)
+        val live = ours.filter { it.record.data.boolean("deleted") != true }
         val inOrder = live.map { r -> ids.getOrPut(key(r.record.entityType, r.record.id)) { newId() } }
-        return reId(records, inOrder)
+        val renamed = reId(records, inOrder).map { renamedRefs(it, ids) }
+        val tombstones = ours.filter { it.record.data.boolean("deleted") == true }.mapNotNull { r ->
+            ids[key(r.record.entityType, r.record.id)]?.let { id -> renamedRefs(r.copy(record = r.record.copy(id = id, data = JsonObject(r.record.data + ("id" to JsonPrimitive(id))))), ids) }
+        }
+        return (renamed + tombstones).sortedWith(fileOrder)
+    }
+
+    /** [r] with every reference that is in [ids] changed to its new id. */
+    private fun renamedRefs(r: StoredRecord, ids: Map<String, String>): StoredRecord {
+        val data = LinkedHashMap<String, JsonElement>(r.record.data)
+        for (field in REFERENCES[r.record.entityType].orEmpty()) {
+            val ref = (data[field] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+            ids[key(TARGET.getValue(field), ref)]?.let { data[field] = JsonPrimitive(it) }
+        }
+        (data["tagIds"] as? JsonArray)?.let { list ->
+            data["tagIds"] = JsonArray(list.map { t -> t.asStringOrNull()?.let { old -> ids[key(EntityTypes.TAG, old)]?.let { JsonPrimitive(it) } } ?: t })
+        }
+        return r.copy(record = r.record.copy(data = JsonObject(data)))
+    }
+
+    /**
+     * The ids a link file of [records] names, as `<entityType>:<id>` (§6):
+     * with a map ([ids], a copy linked to another account) every new id in
+     * it plus one for each live record, else the live records' ids and, when
+     * [withTombstones], the deleted ones'.
+     */
+    fun idsInLinkFile(records: List<StoredRecord>, ids: Map<String, String>?, withTombstones: Boolean): Set<String> {
+        val ours = records.filter { it.record.entityType in TYPES }
+        if (ids != null) return ids.map { (k, v) -> k.substringBefore(':') + ":" + v }.toHashSet()
+        return ours.filter { withTombstones || it.record.data.boolean("deleted") != true }.mapTo(HashSet()) { key(it.record.entityType, it.record.id) }
     }
 
     /** A replica record as the conformance cases write it: `{entityType, id, spaceId, data, fieldTs}`. */

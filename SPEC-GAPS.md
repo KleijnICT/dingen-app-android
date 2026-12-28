@@ -224,8 +224,11 @@ is said below each entry.
       it goes to the app's own folder on shared storage
       (`Android/data/app.dingen.client/files/Dingen/`), which Android
       removes with the app, so there it does not stay "until the user
-      removes it".
+      removes it"; the spec settles that (5.3, step 3).
     - **The first page** of a new local profile is the Inbox, after the
       notice of 12.1.
     - **Text shared from another app** becomes an Inbox task in a local
-      profile as in a synced one.
+      profile as in a synced one. Texts shared before there is a profile
+      wait on the device, oldest first, each its own task once a profile
+      exists; Android shows no `capture.savedForLater` (that text is for
+      Apple's share extension).
