@@ -78,7 +78,16 @@ class SyncEngine(
     private val api: DingenApi,
     private val clientVersion: String,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    /**
+     * A stand-alone replica (standalone.md §2): the local personal space of
+     * every record. Edits are applied with their timestamps as with a
+     * server, but nothing is queued or sent, and [sync] does nothing.
+     */
+    val localSpaceId: String? = null,
 ) {
+    /** Whether this replica works without a server. */
+    val standalone: Boolean get() = localSpaceId != null
+
     val clientId: String
     private val clock: HlcClock
     private val roundLock = ReentrantLock()
@@ -113,6 +122,9 @@ class SyncEngine(
     }
 
     // --- Reading -----------------------------------------------------------
+
+    /** Every record with its space, tombstones included (for a back-up file). */
+    fun storedRecords(): List<StoredRecord> = store.transaction { records() }
 
     /**
      * The replica as the views and actions need it. Records that do not
@@ -205,6 +217,13 @@ class SyncEngine(
                 }
                 require(EntityTypes.isKnown(write.entityType)) { "unknown entity type: ${write.entityType}" }
                 var sent = normalize(write.entityType, fields)
+                if (localSpaceId != null) {
+                    // Stand-alone: the full state is the source, not a queue (standalone.md §2.3).
+                    val change = Change(Ids.ulid(wallClock()), write.entityType, entityId, sent, clock.now(), clientId)
+                    val existing = record(write.entityType, entityId)
+                    putRecord(StoredRecord(Changes.apply(existing?.record, change), existing?.spaceId ?: localSpaceId))
+                    return@map change
+                }
                 if (write is Write.Create && spaceId != null) {
                     sent = JsonObject(sent + ("spaceId" to JsonPrimitive(spaceId)))
                 }
@@ -234,6 +253,8 @@ class SyncEngine(
      * request while one runs makes that round run once more.
      */
     fun sync(): SyncOutcome {
+        // Stand-alone there is no server: nothing to send or fetch.
+        if (localSpaceId != null) return SyncOutcome.Synced
         if (!roundLock.tryLock()) {
             followUp = true
             return SyncOutcome.AlreadyRunning
