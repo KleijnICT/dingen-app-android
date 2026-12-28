@@ -9,6 +9,13 @@ main app.
 
 ### Changed
 
+- A project planned for a date works as in Things: its date is not copied
+  to its tasks. While the date is in the future the project is one row in
+  Upcoming and its tasks without a date are not in Anytime; from that date
+  on the project is a row in Today and those tasks are in Anytime again. A
+  task of the project with its own date or deadline stays on its own day.
+  As in `spec/entities.md` §4.2; the core passes conformance set version 8.
+
 - A long press on + opens a new task on its own page, as in the other
   apps: title ready to type, Notes, When and List open, the rest under
   Add. Back saves it; Enter in the title saves it and opens the next new

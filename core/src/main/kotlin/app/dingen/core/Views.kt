@@ -69,10 +69,20 @@ object Views {
         val todayTasks = byOrder(open.filter { inToday(it.whenDate, it.deadline) }, { it.todayKey }, { it.id })
         val upcoming = open.mapNotNull { task -> upcomingDate(task.whenDate, task.deadline)?.let { Dated(task, it) } }
             .sortedWith(compareBy<Dated<Task>> { it.date }.thenBy { it.item.order }.thenBy { it.item.id })
+        // A project that waits (on Someday, or planned for a later date) holds
+        // its anytime tasks back from Anytime; its date is not copied to them
+        // (entities.md §4.2). Its tasks with a date or deadline stay in Today
+        // and Upcoming as usual.
+        fun waits(project: Project?): Boolean = when (val w = project?.whenValue) {
+            null -> false
+            When.Someday -> true
+            is When.OnDate -> w.date > today
+            else -> false
+        }
         val anytime = byOrder(
             open.filter { task ->
                 task.whenValue == When.Anytime && !inToday(task.whenDate, task.deadline) &&
-                    task.projectId?.let { projects[it] }?.whenValue != When.Someday
+                    !waits(task.projectId?.let { projects[it] })
             },
             { it.order },
             { it.id },
