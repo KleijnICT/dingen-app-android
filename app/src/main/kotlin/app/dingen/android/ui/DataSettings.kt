@@ -58,7 +58,9 @@ fun DataSettings(repository: Repository) {
         busy = true
         error = null
         scope.launch {
-            val answer = repository.call("GET", "/api/export")
+            // Stand-alone the app writes the same file from its replica (standalone.md §4.1).
+            val local = if (repository.standalone) withContext(Dispatchers.IO) { repository.exportFile() } else null
+            val answer = if (local != null) ApiResult.Ok(local) else repository.call("GET", "/api/export")
             if (answer is ApiResult.Ok) {
                 withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(answer.value.toString().toByteArray()) } }
                 exported = true
@@ -96,11 +98,13 @@ fun DataSettings(repository: Repository) {
         PageTitle(stringResource(R.string.settings_data))
         SectionHeading(stringResource(R.string.data_export_title))
         Text(stringResource(R.string.data_export_intro), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
-        Button(enabled = !busy, onClick = { export.launch("dingen-export-${LocalDate.now()}.json") }, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-export")) {
+        Button(enabled = !busy, onClick = { export.launch(app.dingen.core.Backup.fileName(LocalDate.now().toString())) }, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-export")) {
             Text(stringResource(R.string.data_export_button))
         }
         if (exported) Text(stringResource(R.string.data_exported), style = Type.sm, color = colors.ok, modifier = Modifier.padding(horizontal = Space.rowX))
 
+        // Importing stand-alone comes with the import rules of standalone.md §4.2 (not yet).
+        if (!repository.standalone) {
         SectionHeading(stringResource(R.string.data_import_title))
         Text(stringResource(R.string.data_import_intro), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
         Row(Modifier.padding(horizontal = Space.rowX, vertical = Space.s2)) {
@@ -132,6 +136,7 @@ fun DataSettings(repository: Repository) {
                 color = colors.fg,
                 modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-imported"),
             )
+        }
         }
         SectionHeading(stringResource(R.string.data_importers_title))
         Text(stringResource(R.string.data_importers_text), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX).padding(bottom = Space.s6))
