@@ -702,6 +702,9 @@ fun QuickCaptureSheet(placeName: String, onAdd: (String) -> Unit, onOpenLast: ((
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.s4), verticalAlignment = Alignment.CenterVertically) {
             if (added > 0) {
                 Text(androidx.compose.ui.res.pluralStringResource(R.plurals.tasks_added, added, added), style = Type.sm, color = DingenTheme.colors.muted, modifier = Modifier.padding(start = Space.s1))
+            } else {
+                // So the long press on + can be found (entities.md §6.3 on Android, SPEC-GAPS.md).
+                Text(stringResource(R.string.new_task_long_press_hint), style = Type.sm, color = DingenTheme.colors.muted, modifier = Modifier.padding(start = Space.s1).weight(1f, fill = false).testTag("capture-hint"))
             }
             Spacer(Modifier.weight(1f))
             if (onOpenLast != null && added > 0) TextButton(onClick = onOpenLast) { Text(stringResource(R.string.open_last)) }

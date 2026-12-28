@@ -197,3 +197,17 @@ is said below each entry.
     chosen server's `GET /api/auth/status` said so; until it answered, or
     when it cannot be reached, none of them shows. "Register" shows for
     `registrationOpen: true` or `registration: "invite"`.
+32. **A new task on Android** [entities.md 6.3]. Unlike the other
+    platforms, a tap on + (the New task button) opens quick entry, a sheet
+    for typing one task after another; quick entry is outside §6.3. A
+    **long press** on + makes an empty task where a tap would put one and
+    opens it on its own page as §6.3 says: title focused, Notes, When and
+    List open (even while empty), the other fields under Add. "Open last"
+    in quick entry opens the last task the same way. Leaving the page
+    (back, or the arrow in the bar; Android has no OK or Escape there)
+    saves it; Enter in the title saves it and opens the next empty task in
+    the same place; Enter in an empty title closes; a new task closed
+    without a title, notes or checklist is deleted. Martien decided this on
+    28 December 2026. TalkBack reads both actions of + ("add tasks
+    quickly", "open a new task on its own page") and quick entry shows a
+    hint about the long press until the first task is added.

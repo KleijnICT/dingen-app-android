@@ -3,6 +3,7 @@ package app.dingen.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,6 +100,9 @@ private object Route {
     fun area(id: String) = "area:$id"
     fun project(id: String) = "project:$id"
     fun task(id: String) = "task:$id"
+
+    /** A task just made with the New task button, open as entities.md §6.3 says. */
+    fun newTask(id: String) = "newtask:$id"
     const val TAGS = "tags:"
     const val SEARCH = "search:"
     const val REMINDERS = "reminders:"
@@ -209,6 +213,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         if (stack.lastOrNull() != route) stack.add(route)
     }
 
+
     /** From the menu: a new top-level place, with nothing behind it. */
     fun goTo(route: String) {
         stack.clear()
@@ -275,6 +280,29 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
         if (stack.size > 1) stack.removeAt(stack.lastIndex) else stack[0] = Route.START
     }
 
+    /** An empty task where the New task button would put one (with the page's tag filter); its id. */
+    fun newTaskHere(): String? {
+        val kind = current.substringBefore(':')
+        val id = current.substringAfter(':')
+        val tags = listOfNotNull(pageFilter.tagId)
+        return when (kind) {
+            "project" -> editor.newListTask("", projectId = id, areaId = null, tagIds = tags)
+            "area" -> editor.newListTask("", projectId = null, areaId = id, tagIds = tags)
+            else -> editor.newInboxTask("", tags)
+        }
+    }
+
+    // A new task closed without a title, notes or checklist is deleted
+    // (entities.md §6.3). After its page left: its title is saved by then.
+    val shownBefore = remember { arrayOf<List<String>>(emptyList()) }
+    LaunchedEffect(stack.toList()) {
+        val now = stack.toList()
+        for (route in shownBefore[0]) {
+            if (route.startsWith("newtask:") && route !in now) editor.deleteIfEmpty(route.substringAfter(':'))
+        }
+        shownBefore[0] = now
+    }
+
     val actions = remember(stack, editor) {
         PageActions(
             openTask = { open(Route.task(it)) },
@@ -288,6 +316,13 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             filter = pageFilter,
             prefs = prefs,
             askMove = { moveQuestion = it },
+            nextNewTask = { task ->
+                // Enter in the title: the next new task in the same place, in this one's stead.
+                val next = editor.newListTask("", projectId = task.projectId, areaId = if (task.projectId == null) task.areaId else null, headingId = task.headingId, tagIds = task.tagIds)
+                    .takeIf { task.projectId != null || task.areaId != null }
+                    ?: editor.newInboxTask("", task.tagIds)
+                if (next != null && stack.isNotEmpty()) stack[stack.lastIndex] = Route.newTask(next)
+            },
         )
     }
 
@@ -376,13 +411,32 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             floatingActionButton = {
                 val kind = current.substringBefore(':')
                 if (!selection.active && kind in setOf("list", "area", "project")) {
-                    FloatingActionButton(
-                        onClick = { capturing = true },
-                        containerColor = DingenTheme.colors.accentFill,
+                    // Tap: quick entry. Long press: a new task on its own page
+                    // (entities.md §6.3; Martien, 28 December; SPEC-GAPS.md).
+                    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.material3.FloatingActionButtonDefaults.shape,
+                        color = DingenTheme.colors.accentFill,
                         contentColor = DingenTheme.colors.onAccent,
-                        modifier = Modifier.testTag("new-task"),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(androidx.compose.material3.FloatingActionButtonDefaults.shape)
+                            .combinedClickable(
+                                role = androidx.compose.ui.semantics.Role.Button,
+                                onClickLabel = stringResource(R.string.new_task_quick),
+                                onLongClickLabel = stringResource(R.string.new_task_full),
+                                onLongClick = {
+                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    newTaskHere()?.let { open(Route.newTask(it)) }
+                                },
+                                onClick = { capturing = true },
+                            )
+                            .testTag("new-task"),
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.new_task))
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.new_task))
+                        }
                     }
                 }
             },
@@ -424,7 +478,7 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
             },
             onOpenLast = {
                 capturing = false
-                last?.let { open(Route.task(it)) }
+                last?.let { open(Route.newTask(it)) }
             },
             onDismiss = { capturing = false },
         )
@@ -503,7 +557,7 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
         "list" -> ListPage(ListKind.of(id) ?: ListKind.TODAY, snapshot, actions)
         "area" -> account.areasById[id]?.takeIf { !it.deleted }?.let { AreaPage(it, snapshot, actions) } ?: NotFound()
         "project" -> account.projectsById[id]?.takeIf { !it.deleted }?.let { ProjectPage(it, snapshot, actions) } ?: NotFound()
-        "task" -> account.tasksById[id]?.takeIf { !it.deleted }?.let { task ->
+        "task", "newtask" -> account.tasksById[id]?.takeIf { !it.deleted }?.let { task ->
             // A page of its own that scrolls, so pull-to-refresh works here too.
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 TaskDetail(
@@ -517,6 +571,8 @@ private fun Page(route: String, snapshot: Snapshot, session: Session, actions: P
                         actions.openProject(it)
                     },
                     onClose = actions.goBack,
+                    isNew = kind == "newtask",
+                    onNext = { actions.nextNewTask(task) },
                 )
             }
         } ?: NotFound()

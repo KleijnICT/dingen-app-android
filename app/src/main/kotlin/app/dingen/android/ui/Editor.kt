@@ -67,6 +67,11 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
     /** One edit for all; the core keeps a repeating task going when all its open instances go at once. */
     fun deleteTasks(ids: List<String>) = bulk(BulkKind.DELETED, ids.size) { it.actions.deleteTasks(ids) }
 
+    /** Deletes a new task left without a title, notes or checklist (entities.md §6.3). */
+    fun deleteIfEmpty(id: String) = edit { c ->
+        if (isEmptyNewTask(id, c.account)) c.actions.deleteTasks(listOf(id)) else emptyList()
+    }
+
     fun duplicateTask(id: String): String? = createdId(edit { it.actions.duplicateTask(id) }, EntityTypes.TASK)
 
     /** Returns the id of the new project. */
@@ -232,4 +237,11 @@ class Editor(private val repository: Repository, private val completed: (List<Wr
     /** Puts a project, area or heading at [index] of its sorted row. */
     fun placeItem(entityType: String, id: String, row: List<Pair<String, String>>, index: Int) =
         edit { it.edits.placeItem(entityType, id, row, index) }
+}
+
+/** A task with no title, no notes and no checklist, not yet deleted: a new one left so is deleted (entities.md §6.3). */
+internal fun isEmptyNewTask(id: String, account: app.dingen.core.Account): Boolean {
+    val task = account.tasksById[id] ?: return false
+    return !task.deleted && task.title.isBlank() && task.notes.isBlank() &&
+        account.checklist.none { it.taskId == id && !it.deleted }
 }

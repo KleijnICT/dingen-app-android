@@ -97,6 +97,9 @@ fun InlineText(
     textDecoration: TextDecoration? = null,
     /** A title: it wraps, but Enter ends the edit instead of starting a new line. */
     enterCommits: Boolean = singleLine,
+    /** Instead of only ending the edit, Enter hands over the text (a new task's title, entities.md §6.3). */
+    onEnter: ((String) -> Unit)? = null,
+    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
     var text by remember(value) { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
@@ -123,7 +126,7 @@ fun InlineText(
                 if (enterCommits && it.contains('\n')) {
                     if (typedEnter(text, it)) {
                         text = it.replace("\n", "")
-                        focusManager.clearFocus()
+                        if (onEnter != null) onEnter(text) else focusManager.clearFocus()
                     } else {
                         // A pasted line break becomes a space.
                         text = it.replace("\n", " ")
@@ -140,11 +143,16 @@ fun InlineText(
                 imeAction = if (enterCommits) ImeAction.Done else ImeAction.Default,
             ),
             keyboardActions = KeyboardActions(onDone = {
-                save()
-                focusManager.clearFocus()
+                if (onEnter != null) {
+                    onEnter(latest)
+                } else {
+                    save()
+                    focusManager.clearFocus()
+                }
             }),
             modifier = Modifier
                 .fillMaxWidth()
+                .let { m -> focusRequester?.let { m.focusRequester(it) } ?: m }
                 .onFocusChanged {
                     if (focused && !it.isFocused) save()
                     focused = it.isFocused
@@ -208,8 +216,14 @@ fun TaskDetail(
     editor: Editor,
     onOpenProject: (String) -> Unit,
     onClose: () -> Unit,
+    /** Just made with the New task button: Notes, When and List open, the title focused (entities.md §6.3). */
+    isNew: Boolean = false,
+    /** Enter in a new task's title: save it and open the next new task in the same place. */
+    onNext: () -> Unit = {},
 ) {
     val colors = DingenTheme.colors
+    val titleFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(task.id, isNew) { if (isNew) runCatching { titleFocus.requestFocus() } }
     val today = snapshot.today
     val done = task.status != Status.OPEN
     val template = task.templateId?.let { snapshot.account.tasksById[it] }?.takeIf { !it.deleted }
@@ -245,6 +259,16 @@ fun TaskDetail(
                 enterCommits = true,
                 color = if (done) colors.muted else colors.fg,
                 textDecoration = if (done) TextDecoration.LineThrough else null,
+                onEnter = if (isNew) { text ->
+                    // Enter in an empty title closes; with a title the next new task opens.
+                    if (text.isBlank()) {
+                        onClose()
+                    } else {
+                        editor.setTitle(task.id, text)
+                        onNext()
+                    }
+                } else null,
+                focusRequester = titleFocus,
                 modifier = Modifier.weight(1f).padding(top = 2.dp).testTag("task-title"),
             )
             Box {
@@ -343,7 +367,9 @@ fun TaskDetail(
                 onClear = { editor.setDuration(ids, null) })
         }
         template?.repeat?.let { Field(Icons.Outlined.Repeat, stringResource(R.string.field_repeat), formatRepeat(it, today), { sheet = TaskSheet.REPEAT }) }
-        placeName(task, snapshot)?.let { Field(Icons.Outlined.Folder, stringResource(R.string.field_place), it, { sheet = TaskSheet.MOVE }, Modifier.testTag("field-place")) }
+        val place = placeName(task, snapshot)
+        // A new task shows List even while it has none, ready to be filled in.
+        if (place != null || isNew) Field(Icons.Outlined.Folder, stringResource(R.string.field_place), place, { sheet = TaskSheet.MOVE }, Modifier.testTag("field-place"))
         val tags = task.tagIds.mapNotNull { snapshot.account.tagsById[it]?.takeIf { tag -> !tag.deleted }?.title }
         if (tags.isNotEmpty()) Field(Icons.Outlined.Sell, stringResource(R.string.field_tags), tags.joinToString(", ") { "#$it" }, { sheet = TaskSheet.TAGS })
         task.assigneeId?.let { assignee ->
@@ -357,7 +383,7 @@ fun TaskDetail(
             if (task.deadline == null) add(Triple(R.string.field_deadline, Icons.Outlined.Flag, TaskSheet.DEADLINE))
             if (task.duration == null) add(Triple(R.string.field_duration, Icons.Outlined.Timer, TaskSheet.DURATION))
             if (template == null && !done) add(Triple(R.string.field_repeat, Icons.Outlined.Repeat, TaskSheet.REPEAT))
-            if (task.projectId == null && task.areaId == null) add(Triple(R.string.field_place, Icons.Outlined.Folder, TaskSheet.MOVE))
+            if (task.projectId == null && task.areaId == null && !isNew) add(Triple(R.string.field_place, Icons.Outlined.Folder, TaskSheet.MOVE))
             if (tags.isEmpty()) add(Triple(R.string.field_tags, Icons.Outlined.Sell, TaskSheet.TAGS))
             // Assigning is offered when there are agents (the web app's `useful`).
             if (task.assigneeId == null && hasAgents) add(Triple(R.string.field_assignee, Icons.Outlined.PersonOutline, TaskSheet.ASSIGNEE))
