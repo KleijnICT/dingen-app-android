@@ -7,8 +7,32 @@ main app.
 
 ## Unreleased
 
+### Added
+
+- Dingen works without a server. "Use without a server" on the first
+  screen makes a local profile on this device: everything that works with
+  the replica works the same (lists, projects, tags, repeats, review,
+  search, undo, reminders, capturing), and functions that need a server
+  (calendars, agents, members, activity, administration) are hidden. The
+  app says once that it makes no back-up of its own (`allowBackup` stays
+  off); Settings > Data exports a file in the export format and imports
+  one, checked first and merged field by field. As in
+  `spec/standalone.md`.
+- Link to a server moves a local profile to an account: sign in or create
+  an account, choose Merge or Use the account only when the account has
+  data, a safety copy in Download/Dingen, then one import. A link that is
+  cut off picks up where it stopped at the next start, or leaves the
+  device as it was. A copy linked to another account on the same server
+  gets new ids, so nothing is skipped.
+- Signing out asks whether to remove the data or to continue without a
+  server with a copy of the personal space and the shared spaces you own.
+  Changes that were not sent yet stay in the copy, and the app says so.
+
 ### Changed
 
+- The core passes conformance set version 9 (686 cases in 18 suites),
+  with the new suite `backup`.
+- Existing users notice nothing: an update keeps the session and the data.
 - Quick entry no longer shows the line about holding + for a new task on
   its own page. The long press itself and what TalkBack reads stay.
 
