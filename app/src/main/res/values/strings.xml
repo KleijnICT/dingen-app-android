@@ -660,5 +660,6 @@
     <string name="admin_requests_invalid">That is not an email address.</string>
     <!-- Stand-alone (standalone.md, dingen-app PR #45). PLACEHOLDER texts until the spec has the final ones; only here. -->
     <string name="standalone_use">Use without a server</string>
+    <string name="standalone_no_backup">Your tasks are kept only on this device; there is no back-up anywhere else. You can export them by hand in Settings &gt; Data.</string>
     <string name="standalone_no_server">No server</string>
 </resources>
