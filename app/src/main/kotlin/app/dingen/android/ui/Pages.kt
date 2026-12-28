@@ -256,8 +256,11 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     // "New in Today": tasks that came into Today by themselves since the day it was last dismissed.
     val repository = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.dingen.android.DingenApplication).repository
     val user by repository.user.collectAsStateWithLifecycle()
-    val newIds = if (kind == ListKind.TODAY && user != null) {
-        app.dingen.core.TodayRules.newInToday(lists.tasks.today, { snapshot.whenSetOn[it] }, snapshot.today, user?.string("todaySeenOn"))
+    val seenHere by repository.todaySeenHere.collectAsStateWithLifecycle()
+    // Dismissed here counts at once, also offline and after a restart.
+    val seen = app.dingen.android.data.TodaySeen.later(user?.string("todaySeenOn"), seenHere)
+    val newIds = if (kind == ListKind.TODAY && (user != null || seenHere != null)) {
+        app.dingen.core.TodayRules.newInToday(lists.tasks.today, { snapshot.whenSetOn[it] }, snapshot.today, seen)
             .mapTo(HashSet()) { it.id }
     } else {
         emptySet()
@@ -337,12 +340,7 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
                         color = DingenTheme.colors.fg,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = {
-                        newScope.launch {
-                            repository.call("POST", "/api/auth/today-seen", app.dingen.core.jsonObjectOf("date" to JsonPrimitive(snapshot.today)))
-                            repository.refreshUser()
-                        }
-                    }, modifier = Modifier.testTag("today-new-ok")) { Text(stringResource(R.string.today_new_ok)) }
+                    TextButton(onClick = { repository.dismissNewInToday(snapshot.today) }, modifier = Modifier.testTag("today-new-ok")) { Text(stringResource(R.string.today_new_ok)) }
                 }
             }
         }

@@ -110,6 +110,42 @@ class Repository(private val context: Context) {
     /** The signed-in account as `GET /api/auth/me` gives it (api.md 3.1); null until it is known. */
     val user: StateFlow<kotlinx.serialization.json.JsonObject?> = _user.asStateFlow()
 
+    // "New in Today" dismissed on this device, per account ([TodaySeen]).
+    private val seenPrefs = context.getSharedPreferences("today-seen", Context.MODE_PRIVATE)
+    private val _todaySeenHere = MutableStateFlow<String?>(null)
+
+    /** The day "New in Today" was dismissed on this device for this account, sent or not. */
+    val todaySeenHere: StateFlow<String?> = _todaySeenHere.asStateFlow()
+
+    private fun seenKey(): String? = _session.value?.let { TodaySeen.key(it.serverUrl, it.userId) }
+
+    /**
+     * Dismisses "New in Today" for [today]: at once here, kept over a
+     * restart, and on the account as soon as the server can be reached.
+     */
+    fun dismissNewInToday(today: String) {
+        val key = seenKey() ?: return
+        _todaySeenHere.value = TodaySeen.later(_todaySeenHere.value, today)
+        seenPrefs.edit().putString("seen:$key", _todaySeenHere.value).putString("pending:$key", today).apply()
+        scope.launch { sendTodaySeen() }
+    }
+
+    /** Sends a dismissal that has not reached the server yet; quiet when it cannot. */
+    private suspend fun sendTodaySeen() {
+        val key = seenKey() ?: return
+        val pending = seenPrefs.getString("pending:$key", null) ?: return
+        val client = api ?: return
+        val me = client.me() as? ApiResult.Ok ?: return
+        _user.value = me.value
+        if (TodaySeen.shouldSend(pending, me.value.string("todaySeenOn"))) {
+            val sent = call("POST", "/api/auth/today-seen", app.dingen.core.jsonObjectOf("date" to kotlinx.serialization.json.JsonPrimitive(pending)))
+            if (sent !is ApiResult.Ok) return
+            refreshUser()
+        }
+        // Only the day just sent: a newer dismissal in the meantime still goes.
+        if (seenKey() == key && seenPrefs.getString("pending:$key", null) == pending) seenPrefs.edit().remove("pending:$key").apply()
+    }
+
     /** False until the stored session and replica have been read. */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
     val session: StateFlow<Session?> = _session.asStateFlow()
@@ -157,6 +193,7 @@ class Repository(private val context: Context) {
         api = client
         engine = syncEngine
         _session.value = session
+        _todaySeenHere.value = seenPrefs.getString("seen:" + TodaySeen.key(session.serverUrl, session.userId), null)
         _lastSyncedAt.value = syncEngine.lastSyncedAt()
         _status.value = when {
             syncEngine.isOutdated() -> SyncStatus.Outdated
@@ -277,6 +314,8 @@ class Repository(private val context: Context) {
         if (engine !== syncEngine) return@withContext
         publish(syncEngine)
         _lastSyncedAt.value = syncEngine.lastSyncedAt()
+        // Back in touch: a dismissal of "New in Today" made offline goes now.
+        if (outcome == SyncOutcome.Synced) sendTodaySeen()
         _status.value = when (outcome) {
             SyncOutcome.Synced -> SyncStatus.Idle
             // The running round runs once more and reports itself.
@@ -531,6 +570,7 @@ class Repository(private val context: Context) {
             _session.value = null
             _snapshot.value = Snapshot.EMPTY
             _user.value = null
+            _todaySeenHere.value = null
             _status.value = SyncStatus.Idle
             _lastSyncedAt.value = null
         }

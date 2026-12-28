@@ -17,6 +17,10 @@ main app.
 
 ### Fixed
 
+- Dismissing "New in Today" works offline: the banner goes at once, stays
+  away after a restart, and the server gets the day as soon as it can be
+  reached (a later dismissal from another device is never taken back). It
+  waited for the server and did nothing without a connection.
 - A long title of an area (and of the other pages with a big title) runs
   onto as many lines as it needs: it was cut off with "…" after three
   lines. A project's title already did.
