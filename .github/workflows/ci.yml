@@ -26,6 +26,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # The debug signing key, the same for every run: a debug APK of a pull
+      # request then installs over one from develop (an upgrade test). Only
+      # the debug key that the Android Gradle plugin makes itself; no release
+      # key and no secrets. A fixed key name, so every branch reads the one
+      # develop saved (a pull request reads its base branch's cache); with an
+      # empty cache the build makes a new key, as before.
+      - name: Debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       # Unit tests of every module (the conformance test set runs in :core)
       # and a debug build of the app.
       - name: Test and build
