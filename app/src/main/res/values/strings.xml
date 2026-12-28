@@ -657,8 +657,19 @@
     <string name="admin_requests_off">The sign-in screen no longer offers “Request an invitation”.</string>
     <string name="admin_requests_no_mail">Email is not set up on this server, so the sign-in screen does not offer this yet.</string>
     <string name="admin_requests_invalid">That is not an email address.</string>
-    <!-- Stand-alone (standalone.md, dingen-app PR #45). PLACEHOLDER texts until the spec has the final ones; only here. -->
+    <!-- Stand-alone: the texts of standalone.md §12, word for word. -->
     <string name="standalone_use">Use without a server</string>
-    <string name="standalone_no_backup">Your tasks are kept only on this device; there is no back-up anywhere else. You can export them by hand in Settings &gt; Data.</string>
+    <string name="standalone_use_hint">Your data stays on this device. You can link a server later to sync.</string>
+    <string name="standalone_no_backup_title">Dingen makes no back-up outside this device</string>
+    <string name="standalone_no_backup_body">Dingen does not back up your data outside this device by itself. To keep a copy, export it by hand in Settings &gt; Data.</string>
     <string name="standalone_no_server">No server</string>
+    <string name="standalone_only_here">Your data is only on this device.</string>
+    <string name="standalone_link">Link to a server…</string>
+    <string name="standalone_export_intro">Save everything on this device as one JSON file: areas, projects, tasks, tags and checklists. Use it as a back-up or to move to another Dingen.</string>
+    <string name="data_import_confirm">Import “%1$s” and merge it with your current data?</string>
+    <string name="data_import_done">Import finished: %1$d new, %2$d updated, %3$d unchanged.</string>
+    <string name="data_import_failed">Import failed: %1$s</string>
+    <string name="data_import_not_json">this is not a JSON file</string>
+    <string name="data_import_invalid">the file is not a valid Dingen export (%1$s)</string>
+    <string name="data_import_old_format">this file is from an older Dingen; import it on a server</string>
 </resources>

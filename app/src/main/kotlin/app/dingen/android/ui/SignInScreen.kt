@@ -320,26 +320,17 @@ fun SignInScreen(
                     }
                     // A server is needed only to sync (standalone.md §2.1).
                     if (onUseWithoutServer != null) {
-                        // Once, when choosing it (Martien, 28 December 2026): there is no
-                        // back-up off the device; exporting by hand is in Settings > Data.
-                        var notice by rememberSaveable { mutableStateOf(false) }
-                        if (notice) {
-                            androidx.compose.material3.AlertDialog(
-                                onDismissRequest = { notice = false },
-                                title = { Text(stringResource(R.string.standalone_use)) },
-                                text = { Text(stringResource(R.string.standalone_no_backup)) },
-                                confirmButton = {
-                                    TextButton(onClick = { notice = false; onUseWithoutServer() }, modifier = Modifier.testTag("use-without-server-ok")) {
-                                        Text(stringResource(R.string.ok))
-                                    }
-                                },
-                                dismissButton = { TextButton(onClick = { notice = false }) { Text(stringResource(R.string.cancel)) } },
-                            )
-                        }
                         Spacer(Modifier.height(Space.s4))
-                        OutlinedButton(onClick = { notice = true }, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("use-without-server")) {
+                        OutlinedButton(onClick = onUseWithoutServer, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("use-without-server")) {
                             Text(stringResource(R.string.standalone_use))
                         }
+                        Text(
+                            stringResource(R.string.standalone_use_hint),
+                            style = Type.sm,
+                            color = colors.muted,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.s1).testTag("use-without-server-hint"),
+                        )
                     }
                 } else {
                     if (step == SignInState.Step.FORGOT) {

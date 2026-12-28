@@ -43,11 +43,17 @@ class LocalProfileStore(context: Context) {
         prefs.edit().clear().apply()
     }
 
+    /** Whether the no-back-up notice was shown for this profile (standalone.md §4.3): once, never again. */
+    var noticeShown: Boolean
+        get() = prefs.getBoolean(KEY_NOTICE, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTICE, value).apply()
+
     companion object {
         /** Not "session": a test holds that the two stores never share a file. */
         const val PREFS = "local-profile"
         private const val KEY_USER = "userId"
         private const val KEY_SPACE = "spaceId"
+        private const val KEY_NOTICE = "noBackupNoticeShown"
     }
 }
 

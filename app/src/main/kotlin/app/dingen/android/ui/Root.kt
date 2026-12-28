@@ -187,7 +187,24 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                 markOnboardingDone(context)
                 onboarded = true
             })
-            else -> Shell(viewModel, session!!, status, onSignInAgain = { signingInAgain = true })
+            else -> {
+                Shell(viewModel, session!!, status, onSignInAgain = { signingInAgain = true })
+                // Once for a new local profile, before the Inbox is used (standalone.md §4.3, 12.1).
+                val notice by repository.noBackupNotice.collectAsStateWithLifecycle()
+                if (session?.local == true && notice) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = {},
+                        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                        title = { Text(stringResource(R.string.standalone_no_backup_title)) },
+                        text = { Text(stringResource(R.string.standalone_no_backup_body)) },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(onClick = repository::noBackupNoticeSeen, modifier = Modifier.testTag("no-backup-ok")) {
+                                Text(stringResource(R.string.ok))
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }

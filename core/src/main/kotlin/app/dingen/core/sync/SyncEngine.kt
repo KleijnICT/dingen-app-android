@@ -127,6 +127,25 @@ class SyncEngine(
     fun storedRecords(): List<StoredRecord> = store.transaction { records() }
 
     /**
+     * Reads an export file into a stand-alone replica (standalone.md §4.2),
+     * in one transaction: a refused file changes nothing. Afterwards the
+     * clock is past every timestamp of the replica, so a later edit wins.
+     */
+    fun importFile(file: kotlinx.serialization.json.JsonElement?): app.dingen.core.Backup.ImportResult {
+        val space = checkNotNull(localSpaceId) { "import into a replica with a server goes through the server" }
+        return store.transaction {
+            val result = app.dingen.core.Backup.importFile(records(), file, space, clock::receive, clock::now)
+            if (result is app.dingen.core.Backup.ImportResult.Ok) {
+                for (stored in result.records) {
+                    receiveAll(stored.record)
+                    putRecord(stored)
+                }
+            }
+            result
+        }
+    }
+
+    /**
      * The replica as the views and actions need it. Records that do not
      * carry every required field of their type are left out: they are
      * fragments (changes to an entity this replica never received whole).

@@ -228,7 +228,19 @@ class Repository(private val context: Context) {
         _todaySeenHere.value = seenPrefs.getString("seen:" + TodaySeen.key(session.serverUrl, session.userId), null)
         _lastSyncedAt.value = null
         _status.value = SyncStatus.Idle
+        _noBackupNotice.value = !localProfiles.noticeShown
         publish(syncEngine)
+    }
+
+    private val _noBackupNotice = MutableStateFlow(false)
+
+    /** True until the no-back-up notice of this local profile has been shown (standalone.md §4.3). */
+    val noBackupNotice: StateFlow<Boolean> = _noBackupNotice.asStateFlow()
+
+    /** OK on the notice: it is not shown again for this profile. */
+    fun noBackupNoticeSeen() {
+        localProfiles.noticeShown = true
+        _noBackupNotice.value = false
     }
 
     /** Whether the app works without a server now. */
@@ -251,8 +263,18 @@ class Repository(private val context: Context) {
     fun exportFile(): kotlinx.serialization.json.JsonObject? {
         val syncEngine = engine ?: return null
         val space = syncEngine.localSpaceId ?: return null
-        val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString()
+        val now = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now())
         return app.dingen.core.Backup.exportFile(syncEngine.storedRecords(), listOf(app.dingen.core.Backup.Space(space, "personal")), BuildConfig.VERSION_NAME, now)
+    }
+
+    /** Reads an export file into the stand-alone replica (standalone.md §4.2) and shows the result. */
+    suspend fun importLocal(file: kotlinx.serialization.json.JsonElement?): app.dingen.core.Backup.ImportResult? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val syncEngine = engine?.takeIf { it.standalone } ?: return@withLock null
+            val result = synchronized(writeLock) { syncEngine.importFile(file) }
+            if (result is app.dingen.core.Backup.ImportResult.Ok) publish(syncEngine)
+            result
+        }
     }
 
     private fun close() {

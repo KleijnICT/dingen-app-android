@@ -656,8 +656,19 @@
     <string name="admin_requests_off">Het inlogscherm biedt ‘Vraag een uitnodiging aan’ niet meer.</string>
     <string name="admin_requests_no_mail">E-mail is op deze server niet ingesteld, dus het inlogscherm biedt dit nog niet.</string>
     <string name="admin_requests_invalid">Dat is geen e-mailadres.</string>
-    <!-- Stand-alone (standalone.md, dingen-app PR #45). PLACEHOLDER texts until the spec has the final ones; only here. -->
+    <!-- Stand-alone: the texts of standalone.md §12, word for word. -->
     <string name="standalone_use">Gebruik zonder server</string>
-    <string name="standalone_no_backup">Je taken staan alleen op dit toestel; er is nergens anders een back-up. Je kunt ze met de hand exporteren via Instellingen &gt; Gegevens.</string>
+    <string name="standalone_use_hint">Je gegevens blijven op dit toestel. Later kun je een server koppelen om te synchroniseren.</string>
+    <string name="standalone_no_backup_title">Dingen maakt geen back-up buiten dit toestel</string>
+    <string name="standalone_no_backup_body">Dingen maakt zelf geen back-up van je gegevens buiten dit toestel. Wil je een kopie, exporteer dan met de hand via Instellingen &gt; Gegevens.</string>
     <string name="standalone_no_server">Geen server</string>
+    <string name="standalone_only_here">Je gegevens staan alleen op dit toestel.</string>
+    <string name="standalone_link">Koppelen aan een server…</string>
+    <string name="standalone_export_intro">Bewaar alles op dit toestel als één JSON-bestand: gebieden, projecten, taken, tags en checklists. Gebruik het als back-up of om naar een andere Dingen te verhuizen.</string>
+    <string name="data_import_confirm">“%1$s” importeren en samenvoegen met je huidige gegevens?</string>
+    <string name="data_import_done">Import klaar: %1$d nieuw, %2$d bijgewerkt, %3$d ongewijzigd.</string>
+    <string name="data_import_failed">Import mislukt: %1$s</string>
+    <string name="data_import_not_json">dit is geen JSON-bestand</string>
+    <string name="data_import_invalid">het bestand is geen geldige Dingen-export (%1$s)</string>
+    <string name="data_import_old_format">dit bestand komt uit een oudere Dingen; importeer het op een server</string>
 </resources>

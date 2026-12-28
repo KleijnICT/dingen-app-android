@@ -77,6 +77,16 @@ fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit) {
     val isAdmin = user?.boolean("isAdmin") == true
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PageTitle(stringResource(R.string.settings_title))
+        if (repository.standalone) {
+            // In place of the account (standalone.md §2.1, 12.2).
+            SectionHeading(stringResource(R.string.standalone_no_server))
+            Text(
+                stringResource(R.string.standalone_only_here),
+                style = Type.sm,
+                color = DingenTheme.colors.muted,
+                modifier = Modifier.padding(horizontal = Space.rowX).padding(bottom = Space.s2).testTag("only-here"),
+            )
+        }
         for (section in SettingsSection.shown(isAdmin, repository.standalone)) {
             SheetRow(
                 stringResource(section.title),

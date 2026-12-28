@@ -27,7 +27,9 @@ import app.dingen.android.ui.theme.DingenTheme
 import app.dingen.android.ui.theme.Space
 import app.dingen.android.ui.theme.Type
 import app.dingen.core.obj
+import app.dingen.core.Backup
 import app.dingen.core.parseJsonOrNull
+import androidx.compose.material3.TextButton
 import app.dingen.core.sync.ApiResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +46,97 @@ import java.time.LocalDate
  */
 @Composable
 fun DataSettings(repository: Repository) {
+    if (repository.standalone) StandaloneData(repository) else ServerData(repository)
+}
+
+/**
+ * Data without a server (standalone.md §4, texts of 12.2): the app writes
+ * the export file from its replica and reads a file into it itself.
+ */
+@Composable
+private fun StandaloneData(repository: Repository) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var exported by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<Pair<android.net.Uri, String>?>(null) }
+    val colors = DingenTheme.colors
+    val notJson = stringResource(R.string.data_import_not_json)
+    val oldFormat = stringResource(R.string.data_import_old_format)
+
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                val file = repository.exportFile()
+                if (file != null) context.contentResolver.openOutputStream(uri)?.use { it.write(file.toString().toByteArray()) }
+            }
+            exported = true
+            busy = false
+        }
+    }
+    val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: uri.lastPathSegment ?: ""
+        pending = uri to name
+    }
+    pending?.let { (uri, name) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pending = null },
+            text = { Text(stringResource(R.string.data_import_confirm, name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pending = null
+                    busy = true
+                    message = null
+                    scope.launch {
+                        val text = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() }
+                        val json = text?.let { parseJsonOrNull(it) }
+                        val result = if (json == null) null else repository.importLocal(json)
+                        failed = result !is Backup.ImportResult.Ok
+                        message = when (result) {
+                            is Backup.ImportResult.Ok -> context.getString(R.string.data_import_done, result.total.created, result.total.updated, result.total.unchanged)
+                            is Backup.ImportResult.Refused -> context.getString(
+                                R.string.data_import_failed,
+                                if (result.oldFormat) oldFormat else context.getString(R.string.data_import_invalid, result.issues.take(3).joinToString("; ")),
+                            )
+                            null -> context.getString(R.string.data_import_failed, notJson)
+                        }
+                        busy = false
+                    }
+                }, modifier = Modifier.testTag("data-import-confirm")) { Text(stringResource(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        PageTitle(stringResource(R.string.settings_data))
+        SectionHeading(stringResource(R.string.data_export_title))
+        Text(stringResource(R.string.standalone_export_intro), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
+        Button(enabled = !busy, onClick = { export.launch(Backup.fileName(LocalDate.now().toString())) }, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-export")) {
+            Text(stringResource(R.string.data_export_button))
+        }
+        if (exported) Text(stringResource(R.string.data_exported), style = Type.sm, color = colors.ok, modifier = Modifier.padding(horizontal = Space.rowX))
+
+        SectionHeading(stringResource(R.string.data_import_title))
+        Text(stringResource(R.string.data_import_intro), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
+        Button(enabled = !busy, onClick = { choose.launch(arrayOf("application/json", "text/plain", "*/*")) }, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-import")) {
+            Text(stringResource(R.string.data_import_button))
+        }
+        message?.let {
+            Text(it, style = Type.sm, color = if (failed) colors.red else colors.fg, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-imported"))
+        }
+    }
+}
+
+@Composable
+private fun ServerData(repository: Repository) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -58,9 +151,7 @@ fun DataSettings(repository: Repository) {
         busy = true
         error = null
         scope.launch {
-            // Stand-alone the app writes the same file from its replica (standalone.md §4.1).
-            val local = if (repository.standalone) withContext(Dispatchers.IO) { repository.exportFile() } else null
-            val answer = if (local != null) ApiResult.Ok(local) else repository.call("GET", "/api/export")
+            val answer = repository.call("GET", "/api/export")
             if (answer is ApiResult.Ok) {
                 withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(answer.value.toString().toByteArray()) } }
                 exported = true
@@ -98,13 +189,11 @@ fun DataSettings(repository: Repository) {
         PageTitle(stringResource(R.string.settings_data))
         SectionHeading(stringResource(R.string.data_export_title))
         Text(stringResource(R.string.data_export_intro), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
-        Button(enabled = !busy, onClick = { export.launch(app.dingen.core.Backup.fileName(LocalDate.now().toString())) }, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-export")) {
+        Button(enabled = !busy, onClick = { export.launch(Backup.fileName(LocalDate.now().toString())) }, modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-export")) {
             Text(stringResource(R.string.data_export_button))
         }
         if (exported) Text(stringResource(R.string.data_exported), style = Type.sm, color = colors.ok, modifier = Modifier.padding(horizontal = Space.rowX))
 
-        // Importing stand-alone comes with the import rules of standalone.md §4.2 (not yet).
-        if (!repository.standalone) {
         SectionHeading(stringResource(R.string.data_import_title))
         Text(stringResource(R.string.data_import_intro), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX))
         Row(Modifier.padding(horizontal = Space.rowX, vertical = Space.s2)) {
@@ -136,7 +225,6 @@ fun DataSettings(repository: Repository) {
                 color = colors.fg,
                 modifier = Modifier.padding(horizontal = Space.rowX, vertical = Space.s2).testTag("data-imported"),
             )
-        }
         }
         SectionHeading(stringResource(R.string.data_importers_title))
         Text(stringResource(R.string.data_importers_text), style = Type.sm, color = colors.muted, modifier = Modifier.padding(horizontal = Space.rowX).padding(bottom = Space.s6))
