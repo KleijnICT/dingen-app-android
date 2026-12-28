@@ -63,6 +63,24 @@ class LocalProfileStore(context: Context) {
         get() = prefs.getBoolean(KEY_NOTICE, false)
         set(value) = prefs.edit().putBoolean(KEY_NOTICE, value).apply()
 
+    /**
+     * A copy's new ids for one account (standalone.md §5.4): `<entityType>:<old
+     * id>` to the new id, kept for every later link to that account, also
+     * after a link that stopped. Empty for an account it was never linked
+     * to. They go with the profile ([clear]).
+     */
+    fun ids(server: String, userId: String): Map<String, String> =
+        (prefs.getString(idsKey(server, userId), null)?.let { app.dingen.core.parseJsonOrNull(it) } as? kotlinx.serialization.json.JsonObject)
+            ?.mapNotNull { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { k to it } }?.toMap() ?: emptyMap()
+
+    /** Written at once (commit): the map must be on the device before the file is sent. */
+    fun saveIds(server: String, userId: String, ids: Map<String, String>) {
+        val json = kotlinx.serialization.json.JsonObject(ids.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) })
+        prefs.edit().putString(idsKey(server, userId), json.toString()).commit()
+    }
+
+    private fun idsKey(server: String, userId: String) = "ids:$server|$userId"
+
     companion object {
         /** Not "session": a test holds that the two stores never share a file. */
         const val PREFS = "local-profile"
@@ -79,13 +97,7 @@ class LocalProfileStore(context: Context) {
  * before each step of a link, removed at the end. At start-up it means a
  * link did not finish.
  */
-data class LinkState(
-    val server: String,
-    val userId: String,
-    val phase: String,
-    /** For a copy that gets new ids (§5.4): `<entityType>:<old id>` to the new id, the same on a retry. */
-    val ids: Map<String, String> = emptyMap(),
-) {
+data class LinkState(val server: String, val userId: String, val phase: String) {
     companion object {
         const val SIGNED_IN = "signed-in"
         const val IMPORTING = "importing"
@@ -100,16 +112,12 @@ class LinkStateStore(context: Context) {
         val server = prefs.getString("server", null) ?: return null
         val user = prefs.getString("userId", null) ?: return null
         val phase = prefs.getString("phase", null) ?: return null
-        val ids = (prefs.getString("ids", null)?.let { app.dingen.core.parseJsonOrNull(it) } as? kotlinx.serialization.json.JsonObject)
-            ?.mapNotNull { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { k to it } }?.toMap() ?: emptyMap()
-        return LinkState(server, user, phase, ids)
+        return LinkState(server, user, phase)
     }
 
     /** Written at once (commit): a crash right after must find it. */
     fun save(state: LinkState) {
-        val ids = kotlinx.serialization.json.JsonObject(state.ids.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) })
-        prefs.edit().putString("server", state.server).putString("userId", state.userId).putString("phase", state.phase)
-            .putString("ids", ids.toString()).commit()
+        prefs.edit().putString("server", state.server).putString("userId", state.userId).putString("phase", state.phase).remove("ids").commit()
     }
 
     fun clear() {
