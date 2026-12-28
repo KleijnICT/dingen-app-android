@@ -89,6 +89,7 @@ sealed interface SignInResult {
 class Repository(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val sessions = SessionStore(context)
+    private val localProfiles = LocalProfileStore(context)
     private val mutex = Mutex()
 
     private var api: DingenApi? = null
@@ -173,7 +174,13 @@ class Repository(private val context: Context) {
         scope.launch {
             withContext(Dispatchers.IO) {
                 mutex.withLock {
-                    sessions.load()?.let { (session, token) -> open(session, token) }
+                    val stored = sessions.load()
+                    val local = if (stored == null) localProfiles.load() else null
+                    when (Profiles.atStart(stored != null, local != null)) {
+                        Profiles.Start.SERVER -> stored?.let { (session, token) -> open(session, token) }
+                        Profiles.Start.LOCAL -> local?.let(::openLocal)
+                        Profiles.Start.NONE -> Unit
+                    }
                 }
             }
             _loaded.value = true
@@ -201,6 +208,51 @@ class Repository(private val context: Context) {
             else -> SyncStatus.Idle
         }
         publish(syncEngine)
+    }
+
+    /**
+     * Opens the replica of a local profile (standalone.md §2): no server, no
+     * session token, no sync. Edits are applied to the replica only.
+     */
+    private fun openLocal(profile: LocalProfile) {
+        close()
+        val session = profile.session()
+        val sqlDriver = AndroidSqliteDriver(SqlReplicaStore.Schema, context, replicaName(session))
+        // A transport that is never reached: a stand-alone engine sends nothing.
+        val noServer = app.dingen.core.sync.HttpTransport { throw java.io.IOException("no server") }
+        val syncEngine = SyncEngine(SqlReplicaStore(sqlDriver), DingenApi(noServer, null), BuildConfig.VERSION_NAME, localSpaceId = profile.spaceId)
+        driver = sqlDriver
+        api = null
+        engine = syncEngine
+        _session.value = session
+        _todaySeenHere.value = seenPrefs.getString("seen:" + TodaySeen.key(session.serverUrl, session.userId), null)
+        _lastSyncedAt.value = null
+        _status.value = SyncStatus.Idle
+        publish(syncEngine)
+    }
+
+    /** Whether the app works without a server now. */
+    val standalone: Boolean get() = _session.value?.local == true
+
+    /**
+     * "Use without a server" on the first screen (standalone.md §2.1): makes
+     * a local profile and opens it with an empty Inbox. Not while a server
+     * session exists.
+     */
+    suspend fun useWithoutServer() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (_session.value != null) return@withLock
+            val profile = localProfiles.load() ?: LocalProfile.create().also(localProfiles::save)
+            openLocal(profile)
+        }
+    }
+
+    /** The export file of the stand-alone replica (standalone.md §4.1, api.md §5.9); null with a server. */
+    fun exportFile(): kotlinx.serialization.json.JsonObject? {
+        val syncEngine = engine ?: return null
+        val space = syncEngine.localSpaceId ?: return null
+        val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString()
+        return app.dingen.core.Backup.exportFile(syncEngine.storedRecords(), space, BuildConfig.VERSION_NAME, now)
     }
 
     private fun close() {
@@ -304,6 +356,8 @@ class Repository(private val context: Context) {
 
     suspend fun syncNow() = withContext(Dispatchers.IO) {
         val syncEngine = engine ?: return@withContext
+        // Stand-alone there is nothing to sync, and no session to miss.
+        if (syncEngine.standalone) return@withContext
         if (api?.sessionToken == null || _status.value == SyncStatus.SignedOut) {
             _status.value = SyncStatus.SignedOut
             return@withContext
@@ -562,6 +616,8 @@ class Repository(private val context: Context) {
     suspend fun signOut() = withContext(Dispatchers.IO) {
         mutex.withLock {
             val session = _session.value
+            // A local profile has no account to sign out of; leaving it comes with linking.
+            if (session?.local == true) return@withLock
             val unsent = engine?.queueSize() ?: 0
             runCatching { api?.logout() }
             close()
@@ -585,8 +641,14 @@ class Repository(private val context: Context) {
         const val POLL_MS = 15_000L
     }
 
-    private fun replicaName(session: Session): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest("${session.serverUrl}\n${session.userId}".toByteArray())
-        return "replica-" + digest.take(12).joinToString("") { "%02x".format(it) } + ".db"
-    }
+    private fun replicaName(session: Session): String = replicaFileName(session.serverUrl, session.userId)
+}
+
+/**
+ * The database file of a replica, one per server and user (protocol.md
+ * 8.9). A test pins it: an update must never move an existing user's data.
+ */
+internal fun replicaFileName(serverUrl: String, userId: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest("$serverUrl\n$userId".toByteArray())
+    return "replica-" + digest.take(12).joinToString("") { "%02x".format(it) } + ".db"
 }
