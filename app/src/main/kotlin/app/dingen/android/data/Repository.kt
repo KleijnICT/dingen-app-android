@@ -252,7 +252,7 @@ class Repository(private val context: Context) {
         val syncEngine = engine ?: return null
         val space = syncEngine.localSpaceId ?: return null
         val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS).toString()
-        return app.dingen.core.Backup.exportFile(syncEngine.storedRecords(), space, BuildConfig.VERSION_NAME, now)
+        return app.dingen.core.Backup.exportFile(syncEngine.storedRecords(), listOf(app.dingen.core.Backup.Space(space, "personal")), BuildConfig.VERSION_NAME, now)
     }
 
     private fun close() {

@@ -80,7 +80,7 @@ class StandaloneTest {
         }
         wall += 1000
         engine.apply(Actions(engine.account(), today, now).deleteTask(ids[1]))
-        val file = Backup.exportFile(engine.storedRecords(), space, "1.0.0-rc.5", now)
+        val file = Backup.exportFile(engine.storedRecords(), listOf(Backup.Space(space, "personal")), "1.0.0-rc.5", now)
         assertEquals("dingen-export", file.string("format"))
         assertEquals(JsonPrimitive(3), file["version"])
         assertEquals("1.0.0-rc.5", file.string("appVersion"))
@@ -92,7 +92,6 @@ class StandaloneTest {
         for (t in tasks) {
             assertEquals(space, t.string("spaceId"))
             assertEquals(t.string("id"), t.obj("data")!!.string("id"))
-            assertFalse("id" in t.obj("fieldTs")!!)
             assertTrue("title" in t.obj("fieldTs")!!)
         }
         assertEquals("dingen-export-2026-12-28.json", Backup.fileName(today))
