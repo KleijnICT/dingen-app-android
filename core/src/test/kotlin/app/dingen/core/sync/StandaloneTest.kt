@@ -111,7 +111,9 @@ class StandaloneTest {
         val task = file.obj("entities")!!.array(EntityTypes.TASK)!!.single().jsonObject
         val ts = JsonObject(task.obj("fieldTs")!!.mapValues { JsonPrimitive(future) })
         val data = JsonObject(task.obj("data")!! + ("title" to JsonPrimitive("Theirs")))
-        val newer = JsonObject(file + ("entities" to JsonObject(file.obj("entities")!! + (EntityTypes.TASK to kotlinx.serialization.json.JsonArray(listOf(JsonObject(task + ("data" to data) + ("fieldTs" to ts)))))))
+        val newerTask = JsonObject(task + ("data" to data) + ("fieldTs" to ts))
+        val entities = JsonObject(file.obj("entities")!! + (EntityTypes.TASK to kotlinx.serialization.json.JsonArray(listOf(newerTask))))
+        val newer = JsonObject(file + ("entities" to entities))
         val result = engine.importFile(newer) as Backup.ImportResult.Ok
         assertEquals(1, result.total.updated)
         engine.apply(listOf(app.dingen.core.Write.Update(EntityTypes.TASK, create.id, JsonObject(mapOf("title" to JsonPrimitive("Mine again"))))))
