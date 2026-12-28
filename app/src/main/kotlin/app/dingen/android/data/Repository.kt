@@ -8,6 +8,8 @@ import app.dingen.core.Actions
 import app.dingen.core.Edits
 import app.dingen.core.Write
 import app.dingen.core.Views
+import app.dingen.core.array
+import app.dingen.core.asStringOrNull
 import app.dingen.core.string
 import app.dingen.core.sync.ApiError
 import app.dingen.core.sync.ApiResult
@@ -75,6 +77,16 @@ enum class SignInError {
     TOO_MANY_ATTEMPTS, INVALID_CODE, CHALLENGE_EXPIRED, UNEXPECTED,
 }
 
+/** Why a link stopped (standalone.md 12.3). */
+enum class LinkFailure { NETWORK, TOO_LARGE, INVALID, SIGNED_OUT, OTHER }
+
+/** What a link ended with, shown once. */
+sealed interface LinkNotice {
+    /** [server] as entered, [account] its e-mail, [copy] where the safety copy went. */
+    data class Done(val server: String, val account: String, val copy: String?, val accountOnly: Boolean) : LinkNotice
+    data class Failed(val failure: LinkFailure, val issue: String?) : LinkNotice
+}
+
 sealed interface SignInResult {
     data class SignedIn(val recoveryCodesLeft: Int?) : SignInResult
     data object NeedsCode : SignInResult
@@ -89,6 +101,8 @@ sealed interface SignInResult {
 class Repository(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val sessions = SessionStore(context)
+    private val localProfiles = LocalProfileStore(context)
+    private val linkStates = LinkStateStore(context)
     private val mutex = Mutex()
 
     private var api: DingenApi? = null
@@ -158,7 +172,8 @@ class Repository(private val context: Context) {
 
     /** What the sign-in form starts with: "Self-hosted" for someone new, else the choice and address from before. */
     fun signInDefaults(): SignInDefaults {
-        val session = _session.value
+        // A local profile has no server to start from.
+        val session = _session.value?.takeIf { !it.local }
         val last = session?.serverUrl ?: sessions.lastServerUrl
         val selfHosted = when {
             // Signing in again after a session ended: that session's server, whatever it is.
@@ -173,10 +188,22 @@ class Repository(private val context: Context) {
         scope.launch {
             withContext(Dispatchers.IO) {
                 mutex.withLock {
-                    sessions.load()?.let { (session, token) -> open(session, token) }
+                    val stored = sessions.load()
+                    val link = linkStates.load()
+                    val local = if (stored == null || link != null) localProfiles.load() else null
+                    when (Profiles.atStart(stored != null, local != null, link != null)) {
+                        Profiles.Start.SERVER -> stored?.let { (session, token) -> open(session, token) }
+                        Profiles.Start.LOCAL -> local?.let(::openLocal)
+                        Profiles.Start.RESUME_LINK -> {
+                            local?.let(::openLocal)
+                            resumeLink = link
+                        }
+                        Profiles.Start.NONE -> Unit
+                    }
                 }
             }
             _loaded.value = true
+            resumeLink?.let { resumeLink(it) }
             sync()
             refreshUser()
         }
@@ -201,6 +228,73 @@ class Repository(private val context: Context) {
             else -> SyncStatus.Idle
         }
         publish(syncEngine)
+    }
+
+    /**
+     * Opens the replica of a local profile (standalone.md §2): no server, no
+     * session token, no sync. Edits are applied to the replica only.
+     */
+    private fun openLocal(profile: LocalProfile) {
+        close()
+        val session = profile.session()
+        val sqlDriver = AndroidSqliteDriver(SqlReplicaStore.Schema, context, replicaName(session))
+        // A transport that is never reached: a stand-alone engine sends nothing.
+        val noServer = app.dingen.core.sync.HttpTransport { throw java.io.IOException("no server") }
+        val syncEngine = SyncEngine(SqlReplicaStore(sqlDriver), DingenApi(noServer, null), BuildConfig.VERSION_NAME, localSpaceId = profile.spaceId)
+        driver = sqlDriver
+        api = null
+        engine = syncEngine
+        _session.value = session
+        _todaySeenHere.value = seenPrefs.getString("seen:" + TodaySeen.key(session.serverUrl, session.userId), null)
+        _lastSyncedAt.value = null
+        _status.value = SyncStatus.Idle
+        _noBackupNotice.value = !localProfiles.noticeShown
+        publish(syncEngine)
+    }
+
+    private val _noBackupNotice = MutableStateFlow(false)
+
+    /** True until the no-back-up notice of this local profile has been shown (standalone.md §4.3). */
+    val noBackupNotice: StateFlow<Boolean> = _noBackupNotice.asStateFlow()
+
+    /** OK on the notice: it is not shown again for this profile. */
+    fun noBackupNoticeSeen() {
+        localProfiles.noticeShown = true
+        _noBackupNotice.value = false
+    }
+
+    /** Whether the app works without a server now. */
+    val standalone: Boolean get() = _session.value?.local == true
+
+    /**
+     * "Use without a server" on the first screen (standalone.md §2.1): makes
+     * a local profile and opens it with an empty Inbox. Not while a server
+     * session exists.
+     */
+    suspend fun useWithoutServer() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (_session.value != null) return@withLock
+            val profile = localProfiles.load() ?: LocalProfile.create().also(localProfiles::save)
+            openLocal(profile)
+        }
+    }
+
+    /** The export file of the stand-alone replica (standalone.md §4.1, api.md §5.9); null with a server. */
+    fun exportFile(): kotlinx.serialization.json.JsonObject? {
+        val syncEngine = engine ?: return null
+        val space = syncEngine.localSpaceId ?: return null
+        val now = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now())
+        return app.dingen.core.Backup.exportFile(syncEngine.storedRecords(), listOf(app.dingen.core.Backup.Space(space, "personal")), BuildConfig.VERSION_NAME, now)
+    }
+
+    /** Reads an export file into the stand-alone replica (standalone.md §4.2) and shows the result. */
+    suspend fun importLocal(file: kotlinx.serialization.json.JsonElement?): app.dingen.core.Backup.ImportResult? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val syncEngine = engine?.takeIf { it.standalone } ?: return@withLock null
+            val result = synchronized(writeLock) { syncEngine.importFile(file) }
+            if (result is app.dingen.core.Backup.ImportResult.Ok) publish(syncEngine)
+            result
+        }
     }
 
     private fun close() {
@@ -304,6 +398,8 @@ class Repository(private val context: Context) {
 
     suspend fun syncNow() = withContext(Dispatchers.IO) {
         val syncEngine = engine ?: return@withContext
+        // Stand-alone there is nothing to sync, and no session to miss.
+        if (syncEngine.standalone) return@withContext
         if (api?.sessionToken == null || _status.value == SyncStatus.SignedOut) {
             _status.value = SyncStatus.SignedOut
             return@withContext
@@ -530,6 +626,7 @@ class Repository(private val context: Context) {
 
     private suspend fun finishSignIn(url: String, client: DingenApi, login: LoginResult.SignedIn): SignInResult {
         val userId = login.user.string("id") ?: return SignInResult.Failed(SignInError.UNEXPECTED)
+        if (_linking.value && standalone) return beginLink(url, client, login, userId)
         val session = Session(url, userId, login.user.string("email") ?: "")
         mutex.withLock {
             sessions.save(session, login.token)
@@ -562,6 +659,8 @@ class Repository(private val context: Context) {
     suspend fun signOut() = withContext(Dispatchers.IO) {
         mutex.withLock {
             val session = _session.value
+            // A local profile has no account to sign out of; leaving it comes with linking.
+            if (session?.local == true) return@withLock
             val unsent = engine?.queueSize() ?: 0
             runCatching { api?.logout() }
             close()
@@ -577,6 +676,259 @@ class Repository(private val context: Context) {
     }
 
 
+    // --- Linking to a server (standalone.md §5, §6) --------------------------
+
+    private var resumeLink: LinkState? = null
+    private val _linking = MutableStateFlow(false)
+    private val _linkWorking = MutableStateFlow(false)
+    private val _linkQuestion = MutableStateFlow<String?>(null)
+    private val _linkNotice = MutableStateFlow<LinkNotice?>(null)
+
+    /** True while the sign-in form is shown to link the local profile. */
+    val linking: StateFlow<Boolean> = _linking.asStateFlow()
+
+    /** True while the link runs; the app takes no edits then ("Linking…"). */
+    val linkWorking: StateFlow<Boolean> = _linkWorking.asStateFlow()
+
+    /** The account (its e-mail) that already has data: the app asks (§6). */
+    val linkQuestion: StateFlow<String?> = _linkQuestion.asStateFlow()
+
+    /** What the link ended with, shown once. */
+    val linkNotice: StateFlow<LinkNotice?> = _linkNotice.asStateFlow()
+
+    fun linkNoticeShown() {
+        _linkNotice.value = null
+    }
+
+    /** "Link to a server…" in Settings: the sign-in form, to link. */
+    fun startLink() {
+        if (standalone) _linking.value = true
+    }
+
+    /** Back on the form before signing in: nothing happened. */
+    fun cancelLink() {
+        if (!_linkWorking.value && _linkQuestion.value == null) _linking.value = false
+    }
+
+    /** The replica of the account, opened next to the local one (§5.3, step 2). */
+    private class LinkTarget(val session: Session, val token: String, val client: DingenApi, val driver: AndroidSqliteDriver, val engine: SyncEngine)
+
+    private var target: LinkTarget? = null
+
+    private fun openTarget(session: Session, token: String, client: DingenApi): LinkTarget {
+        client.sessionToken = token
+        val sqlDriver = AndroidSqliteDriver(SqlReplicaStore.Schema, context, replicaName(session))
+        return LinkTarget(session, token, client, sqlDriver, SyncEngine(SqlReplicaStore(sqlDriver), client, BuildConfig.VERSION_NAME))
+    }
+
+    /** Steps 1 and 2: signed in, then a pull into a new replica of the account. */
+    private suspend fun beginLink(url: String, client: DingenApi, login: LoginResult.SignedIn, userId: String): SignInResult {
+        val session = Session(url, userId, login.user.string("email") ?: "")
+        _linkWorking.value = true
+        // The link state first: a stored session without it would open the account at start-up.
+        linkStates.save(LinkState(url, userId, LinkState.SIGNED_IN))
+        sessions.save(session, login.token)
+        val t = openTarget(session, login.token, client)
+        target = t
+        when (val outcome = t.engine.sync()) {
+            SyncOutcome.Synced -> Unit
+            else -> {
+                abortLink(signOut = true)
+                return linkFailed(outcomeFailure(outcome), null)
+            }
+        }
+        if (t.engine.hasLiveData()) {
+            _linkWorking.value = false
+            _linkQuestion.value = session.email
+            return SignInResult.SignedIn(login.recoveryCodesLeft)
+        }
+        continueLink(LinkChoice.MERGE)
+        return SignInResult.SignedIn(login.recoveryCodesLeft)
+    }
+
+    enum class LinkChoice { MERGE, ACCOUNT_ONLY, CANCEL }
+
+    /** The answer to the question of §6, or MERGE for an empty account. */
+    suspend fun continueLink(choice: LinkChoice) = withContext(Dispatchers.IO) {
+        _linkQuestion.value = null
+        val t = target ?: return@withContext
+        if (choice == LinkChoice.CANCEL) {
+            abortLink(signOut = true)
+            _linking.value = false
+            return@withContext
+        }
+        _linkWorking.value = true
+        // Step 3: the safety copy, before anything is sent.
+        val copy = try {
+            val file = exportFile() ?: error("no local replica")
+            SafetyCopies.save(context, app.dingen.core.Backup.fileName(LocalDate.now().toString()), file.toString().toByteArray())
+        } catch (e: Exception) {
+            abortLink(signOut = true)
+            linkFailed(LinkFailure.OTHER, e.message)
+            return@withContext
+        }
+        if (choice == LinkChoice.MERGE) {
+            val failure = importStep(t)
+            if (failure != null) {
+                abortLink(signOut = failure.first == LinkFailure.SIGNED_OUT)
+                linkFailed(failure.first, failure.second)
+                return@withContext
+            }
+        }
+        switchStep(t, copy, accountOnly = choice == LinkChoice.ACCOUNT_ONLY)
+    }
+
+    /** Step 4: the link file, sent with POST /api/import?mode=merge. Null when it went in. */
+    private fun importStep(t: LinkTarget): Pair<LinkFailure, String?>? {
+        val local = engine?.takeIf { it.standalone } ?: return LinkFailure.OTHER to "no local replica"
+        val profile = localProfiles.load() ?: return LinkFailure.OTHER to "no local profile"
+        var records = local.storedRecords()
+        var linked = localProfiles.linkedFrom != null
+        val ids = HashMap(linkStates.load()?.ids.orEmpty())
+        // A copy linked to another account on its own server: new ids, only in
+        // the file, the same on a retry (§5.4). The local replica keeps its ids.
+        if (Profiles.needsNewIds(localProfiles.linkedFrom, t.session.serverUrl, t.session.userId)) {
+            records = app.dingen.core.Backup.reIdForLink(records, ids) { app.dingen.core.Ids.ulid() }
+            linked = false
+        }
+        // The map goes into the link state before the file is sent.
+        linkStates.save(LinkState(t.session.serverUrl, t.session.userId, LinkState.IMPORTING, ids))
+        val now = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now())
+        val file = app.dingen.core.Backup.linkFile(
+            records, listOf(app.dingen.core.Backup.Space(profile.spaceId, "personal")),
+            BuildConfig.VERSION_NAME, now, linked = linked,
+        )
+        return when (val answer = t.client.request("POST", "/api/import?mode=merge", file)) {
+            is ApiResult.Ok -> null
+            is ApiResult.Failed -> when (val e = answer.error) {
+                is ApiError.Network -> LinkFailure.NETWORK to null
+                is ApiError.Malformed -> LinkFailure.INVALID to e.detail
+                is ApiError.Http -> when {
+                    e.status == 401 -> LinkFailure.SIGNED_OUT to null
+                    e.status == 413 || e.code == "too_large" -> LinkFailure.TOO_LARGE to null
+                    else -> LinkFailure.INVALID to (e.body?.array("issues")?.firstOrNull()?.asStringOrNull() ?: e.code ?: e.status.toString())
+                }
+            }
+        }
+    }
+
+    /** Step 5: "New in Today", a sync round, then the app on the account's replica. */
+    private suspend fun switchStep(t: LinkTarget, copy: String?, accountOnly: Boolean) {
+        linkStates.save(LinkState(t.session.serverUrl, t.session.userId, LinkState.SWITCHING))
+        val profile = localProfiles.load()
+        val localKey = profile?.let { TodaySeen.key(LocalProfile.LOCAL_SERVER, it.userId) }
+        localKey?.let { seenPrefs.getString("seen:$it", null) }?.let { day ->
+            t.client.request("POST", "/api/auth/today-seen", app.dingen.core.jsonObjectOf("date" to kotlinx.serialization.json.JsonPrimitive(day)))
+        }
+        t.engine.sync()
+        t.driver.close()
+        target = null
+        mutex.withLock {
+            open(t.session, t.token)
+            profile?.let { context.deleteDatabase(replicaName(it.session())) }
+            localKey?.let { seenPrefs.edit().remove("seen:$it").remove("pending:$it").apply() }
+            localProfiles.clear()
+            linkStates.clear()
+        }
+        _linkWorking.value = false
+        _linking.value = false
+        _linkNotice.value = LinkNotice.Done(t.session.serverUrl, t.session.email, copy, accountOnly)
+        sync()
+        refreshUser()
+    }
+
+    /** A failure or Cancel: the app goes on stand-alone as before (§5.3). */
+    private fun abortLink(signOut: Boolean) {
+        val t = target
+        target = null
+        if (t != null) {
+            if (signOut) runCatching { t.client.logout() }
+            t.driver.close()
+            context.deleteDatabase(replicaName(t.session))
+        }
+        sessions.clear()
+        linkStates.clear()
+        _linkWorking.value = false
+    }
+
+    private fun linkFailed(failure: LinkFailure, issue: String?): SignInResult {
+        _linking.value = false
+        _linkNotice.value = LinkNotice.Failed(failure, issue)
+        return SignInResult.SignedIn(null)
+    }
+
+    private fun outcomeFailure(outcome: SyncOutcome): LinkFailure = when (outcome) {
+        is SyncOutcome.Offline -> LinkFailure.NETWORK
+        is SyncOutcome.SignedOut -> LinkFailure.SIGNED_OUT
+        else -> LinkFailure.OTHER
+    }
+
+    /** An unfinished link at start-up (§5.3). */
+    private suspend fun resumeLink(state: LinkState) = withContext(Dispatchers.IO) {
+        resumeLink = null
+        val stored = sessions.load()
+        val token = stored?.second
+        val resume = Profiles.resume(state.phase, stored != null && token != null && stored.first.userId == state.userId)
+        if (resume == Profiles.Resume.BACK_TO_STANDALONE) {
+            stored?.let { context.deleteDatabase(replicaName(it.first)) }
+            sessions.clear()
+            linkStates.clear()
+            return@withContext
+        }
+        val session = stored!!.first
+        val t = openTarget(session, token!!, DingenApi(UrlConnectionTransport(session.serverUrl), token))
+        target = t
+        _linking.value = true
+        _linkWorking.value = true
+        if (resume == Profiles.Resume.IMPORT_AGAIN) {
+            importStep(t)?.let { failure ->
+                abortLink(signOut = failure.first == LinkFailure.SIGNED_OUT)
+                linkFailed(failure.first, failure.second)
+                return@withContext
+            }
+        }
+        switchStep(t, copy = null, accountOnly = false)
+    }
+
+    // --- Signing out with a copy (standalone.md §7) --------------------------
+
+    /**
+     * "Continue without a server, with a copy": a new local profile with the
+     * records of the spaces the user owns, tombstones included, all in the
+     * new local space. True when unsent changes went into the copy (12.4).
+     */
+    suspend fun signOutKeepingCopy(): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val session = _session.value?.takeIf { !it.local } ?: return@withLock false
+            val syncEngine = engine ?: return@withLock false
+            val unsent = syncEngine.queueSize()
+            // The spaces the user owns, from `owner` kept with the cursor; also offline (§7).
+            val owned = syncEngine.spaces().filter { it.owned }.mapTo(HashSet()) { it.id }
+            val personal = syncEngine.spaces().firstOrNull { it.kind == "personal" }?.id
+            val kept = syncEngine.storedRecords().filter { (it.spaceId ?: personal) in owned }
+            val day = seenPrefs.getString("seen:" + TodaySeen.key(session.serverUrl, session.userId), null)
+            runCatching { api?.logout() }
+            close()
+
+            val profile = LocalProfile.create()
+            val copyDriver = AndroidSqliteDriver(SqlReplicaStore.Schema, context, replicaName(profile.session()))
+            try {
+                SqlReplicaStore(copyDriver).transaction { for (r in kept) putRecord(r.copy(spaceId = profile.spaceId)) }
+            } finally {
+                copyDriver.close()
+            }
+            localProfiles.save(profile)
+            localProfiles.linkedFrom = session.serverUrl to session.userId
+            localProfiles.noticeShown = false
+            day?.let { seenPrefs.edit().putString("seen:" + TodaySeen.key(LocalProfile.LOCAL_SERVER, profile.userId), it).apply() }
+            sessions.clear()
+            context.deleteDatabase(replicaName(session))
+            _user.value = null
+            openLocal(profile)
+            unsent > 0
+        }
+    }
+
     companion object {
         /** The wait after a local edit before it is pushed; a burst of edits goes in one push. */
         const val SYNC_DELAY_MS = 300L
@@ -585,8 +937,14 @@ class Repository(private val context: Context) {
         const val POLL_MS = 15_000L
     }
 
-    private fun replicaName(session: Session): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest("${session.serverUrl}\n${session.userId}".toByteArray())
-        return "replica-" + digest.take(12).joinToString("") { "%02x".format(it) } + ".db"
-    }
+    private fun replicaName(session: Session): String = replicaFileName(session.serverUrl, session.userId)
+}
+
+/**
+ * The database file of a replica, one per server and user (protocol.md
+ * 8.9). A test pins it: an update must never move an existing user's data.
+ */
+internal fun replicaFileName(serverUrl: String, userId: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest("$serverUrl\n$userId".toByteArray())
+    return "replica-" + digest.take(12).joinToString("") { "%02x".format(it) } + ".db"
 }

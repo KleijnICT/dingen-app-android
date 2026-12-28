@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -90,6 +91,10 @@ fun SignInScreen(
     onStartRequest: () -> Unit = {},
     onRequest: (selfHosted: Boolean, address: String, email: String, name: String, message: String) -> Unit = { _, _, _, _, _ -> },
     onDemo: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
+    /** "Use without a server" (standalone.md §2.1); null hides it. */
+    onUseWithoutServer: (() -> Unit)? = null,
+    /** Linking the local profile to a server (standalone.md §5.1, texts of 12.3). */
+    linkMode: Boolean = false,
 ) {
     var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
     var server by rememberSaveable { mutableStateOf(defaults.address) }
@@ -150,8 +155,12 @@ fun SignInScreen(
                     },
                 )
             } else if (step == SignInState.Step.PASSWORD || step == SignInState.Step.REGISTER || step == SignInState.Step.FORGOT) {
+                if (linkMode) {
+                    Text(stringResource(R.string.link_title), style = Type.lg, color = colors.fg, modifier = Modifier.testTag("link-title"))
+                    Spacer(Modifier.height(Space.s1))
+                }
                 Text(
-                    stringResource(if (sessionEnded) R.string.sign_in_again else R.string.sign_in_intro),
+                    stringResource(if (linkMode) R.string.link_intro else if (sessionEnded) R.string.sign_in_again else R.string.sign_in_intro),
                     style = Type.sm,
                     color = colors.muted,
                 )
@@ -314,6 +323,20 @@ fun SignInScreen(
                         TextButton(onClick = onStartRegister, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-register")) {
                             Text(stringResource(R.string.register_link), style = Type.sm, color = colors.muted)
                         }
+                    }
+                    // A server is needed only to sync (standalone.md §2.1).
+                    if (onUseWithoutServer != null) {
+                        Spacer(Modifier.height(Space.s4))
+                        OutlinedButton(onClick = onUseWithoutServer, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("use-without-server")) {
+                            Text(stringResource(R.string.standalone_use))
+                        }
+                        Text(
+                            stringResource(R.string.standalone_use_hint),
+                            style = Type.sm,
+                            color = colors.muted,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = Space.s1).testTag("use-without-server-hint"),
+                        )
                     }
                 } else {
                     if (step == SignInState.Step.FORGOT) {

@@ -20,6 +20,7 @@ import app.dingen.core.Tags
 import app.dingen.core.Task
 import app.dingen.core.Write
 import app.dingen.core.array
+import app.dingen.core.asBooleanOrNull
 import app.dingen.core.asLongOrNull
 import app.dingen.core.asObjectOrNull
 import app.dingen.core.asStringOrNull
@@ -59,8 +60,21 @@ sealed interface SyncOutcome {
 }
 
 /** A space the user is a member of (protocol.md section 6). */
-data class Space(val id: String, val kind: String, val level: String) {
+data class Space(val id: String, val kind: String, val level: String, val owner: Boolean? = null) {
     val canEdit: Boolean get() = level == "edit" || level == "manage"
+
+    /**
+     * Whether the user owns the space (standalone.md §7): `owner` from the
+     * server; without it (a server before 1.0.0-rc.5) the personal space or
+     * one where the user has `manage`.
+     */
+    val owned: Boolean get() = owner ?: (kind == "personal" || level == "manage")
+
+    fun toJson(): JsonObject {
+        val fields = linkedMapOf<String, JsonElement>("id" to JsonPrimitive(id), "kind" to JsonPrimitive(kind), "level" to JsonPrimitive(level))
+        if (owner != null) fields["owner"] = JsonPrimitive(owner)
+        return JsonObject(fields)
+    }
 }
 
 /**
@@ -77,8 +91,17 @@ class SyncEngine(
     private val store: ReplicaStore,
     private val api: DingenApi,
     private val clientVersion: String,
+    /**
+     * A stand-alone replica (standalone.md §2): the local personal space of
+     * every record. Edits are applied with their timestamps as with a
+     * server, but nothing is queued or sent, and [sync] does nothing.
+     */
+    val localSpaceId: String? = null,
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
+    /** Whether this replica works without a server. */
+    val standalone: Boolean get() = localSpaceId != null
+
     val clientId: String
     private val clock: HlcClock
     private val roundLock = ReentrantLock()
@@ -113,6 +136,33 @@ class SyncEngine(
     }
 
     // --- Reading -----------------------------------------------------------
+
+    /** Every record with its space, tombstones included (for a back-up file). */
+    fun storedRecords(): List<StoredRecord> = store.transaction { records() }
+
+    /** Whether the replica holds any live entity (standalone.md §5.3, step 2). */
+    fun hasLiveData(): Boolean = store.transaction {
+        records().any { it.record.entityType in app.dingen.core.Backup.TYPES && it.record.data.boolean("deleted") != true }
+    }
+
+    /**
+     * Reads an export file into a stand-alone replica (standalone.md §4.2),
+     * in one transaction: a refused file changes nothing. Afterwards the
+     * clock is past every timestamp of the replica, so a later edit wins.
+     */
+    fun importFile(file: kotlinx.serialization.json.JsonElement?): app.dingen.core.Backup.ImportResult {
+        val space = checkNotNull(localSpaceId) { "import into a replica with a server goes through the server" }
+        return store.transaction {
+            val result = app.dingen.core.Backup.importFile(records(), file, space, clock::receive, clock::now)
+            if (result is app.dingen.core.Backup.ImportResult.Ok) {
+                for (stored in result.records) {
+                    receiveAll(stored.record)
+                    putRecord(stored)
+                }
+            }
+            result
+        }
+    }
 
     /**
      * The replica as the views and actions need it. Records that do not
@@ -178,7 +228,7 @@ class SyncEngine(
 
     private fun parseSpace(json: JsonElement): Space? {
         val obj = json.asObjectOrNull() ?: return null
-        return Space(obj.string("id") ?: return null, obj.string("kind") ?: "shared", obj.string("level") ?: "read")
+        return Space(obj.string("id") ?: return null, obj.string("kind") ?: "shared", obj.string("level") ?: "read", obj["owner"].asBooleanOrNull())
     }
 
     // --- Local edits (8.3) -------------------------------------------------
@@ -205,6 +255,13 @@ class SyncEngine(
                 }
                 require(EntityTypes.isKnown(write.entityType)) { "unknown entity type: ${write.entityType}" }
                 var sent = normalize(write.entityType, fields)
+                if (localSpaceId != null) {
+                    // Stand-alone: the full state is the source, not a queue (standalone.md §2.3).
+                    val change = Change(Ids.ulid(wallClock()), write.entityType, entityId, sent, clock.now(), clientId)
+                    val existing = record(write.entityType, entityId)
+                    putRecord(StoredRecord(Changes.apply(existing?.record, change), existing?.spaceId ?: localSpaceId))
+                    return@map change
+                }
                 if (write is Write.Create && spaceId != null) {
                     sent = JsonObject(sent + ("spaceId" to JsonPrimitive(spaceId)))
                 }
@@ -234,6 +291,8 @@ class SyncEngine(
      * request while one runs makes that round run once more.
      */
     fun sync(): SyncOutcome {
+        // Stand-alone there is no server: nothing to send or fetch.
+        if (localSpaceId != null) return SyncOutcome.Synced
         if (!roundLock.tryLock()) {
             followUp = true
             return SyncOutcome.AlreadyRunning
@@ -382,14 +441,8 @@ class SyncEngine(
             }
         }
 
-        val known = spaces.mapNotNull { space ->
-            val id = space.string("id") ?: return@mapNotNull null
-            jsonObjectOf(
-                "id" to JsonPrimitive(id),
-                "kind" to JsonPrimitive(space.string("kind") ?: "shared"),
-                "level" to JsonPrimitive(space.string("level") ?: "read"),
-            )
-        }
+        // Kept with the cursor, `owner` included, so a copy works offline (standalone.md §7).
+        val known = spaces.mapNotNull { parseSpace(it)?.toJson() }
         setMeta(META_SPACES, JsonArray(known).toString())
     }
 
@@ -465,11 +518,7 @@ class SyncEngine(
                 reapplyQueued(replaced)
                 setMeta(
                     META_SPACES,
-                    JsonArray(
-                        spaces.map {
-                            jsonObjectOf("id" to JsonPrimitive(it.id), "kind" to JsonPrimitive(it.kind), "level" to JsonPrimitive(it.level))
-                        },
-                    ).toString(),
+                    JsonArray(spaces.map { it.toJson() }).toString(),
                 )
                 saveCursor(cursor)
             }

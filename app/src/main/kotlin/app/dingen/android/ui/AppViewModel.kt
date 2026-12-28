@@ -39,6 +39,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** True while a sync the user asked for by pulling down is running. */
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    /** "Use without a server" on the first screen (standalone.md §2.1). */
+    fun useWithoutServer() {
+        viewModelScope.launch { repository.useWithoutServer() }
+    }
+
     fun submitPassword(selfHosted: Boolean, address: String, email: String, password: String) {
         if (_signIn.value.busy) return
         _signIn.value = _signIn.value.copy(busy = true, error = null)

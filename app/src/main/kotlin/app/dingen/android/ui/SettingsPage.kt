@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ImportExport
 import androidx.compose.material.icons.outlined.PersonOutline
@@ -45,32 +46,50 @@ import app.dingen.core.boolean
 import app.dingen.core.string
 
 /** The sections of Settings, in the order of the web app's tabs. */
-enum class SettingsSection(val key: String, val title: Int, val icon: ImageVector, val adminOnly: Boolean = false) {
+enum class SettingsSection(val key: String, val title: Int, val icon: ImageVector, val adminOnly: Boolean = false, val needsServer: Boolean = false) {
     GENERAL("general", R.string.settings_general, Icons.Outlined.Settings),
-    ACCOUNT("account", R.string.settings_account, Icons.Outlined.PersonOutline),
-    AGENTS("agents", R.string.settings_agents, Icons.Outlined.SmartToy),
+    ACCOUNT("account", R.string.settings_account, Icons.Outlined.PersonOutline, needsServer = true),
+    AGENTS("agents", R.string.settings_agents, Icons.Outlined.SmartToy, needsServer = true),
     TAGS("tags", R.string.tags_title, Icons.Outlined.Sell),
-    CALENDARS("calendars", R.string.settings_calendars, Icons.Outlined.CalendarMonth),
+    CALENDARS("calendars", R.string.settings_calendars, Icons.Outlined.CalendarMonth, needsServer = true),
     DATA("data", R.string.settings_data, Icons.Outlined.ImportExport),
-    ADMIN("admin", R.string.settings_admin, Icons.Outlined.VerifiedUser, adminOnly = true),
+    ADMIN("admin", R.string.settings_admin, Icons.Outlined.VerifiedUser, adminOnly = true, needsServer = true),
     ABOUT("about", R.string.settings_about, Icons.Outlined.Info),
     ;
 
     companion object {
         fun of(key: String): SettingsSection? = entries.firstOrNull { it.key == key }
+
+        /** The sections shown: stand-alone, none that needs a server (standalone.md §3). */
+        fun shown(isAdmin: Boolean, standalone: Boolean): List<SettingsSection> =
+            entries.filter { shows(it.adminOnly, it.needsServer, isAdmin, standalone) }
+
+        /** Whether a section is shown: Administration only to administrators, nothing that needs a server stand-alone. */
+        internal fun shows(adminOnly: Boolean, needsServer: Boolean, isAdmin: Boolean, standalone: Boolean): Boolean =
+            (!adminOnly || isAdmin) && !(standalone && needsServer)
     }
 }
 
 /** Settings: one row per section; Administration only for administrators. */
 @Composable
-fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit) {
+fun SettingsPage(repository: Repository, onOpen: (SettingsSection) -> Unit, onLink: () -> Unit = {}) {
     val user by repository.user.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { repository.refreshUser() }
     val isAdmin = user?.boolean("isAdmin") == true
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PageTitle(stringResource(R.string.settings_title))
-        for (section in SettingsSection.entries) {
-            if (section.adminOnly && !isAdmin) continue
+        if (repository.standalone) {
+            // In place of the account (standalone.md §2.1, 12.2).
+            SectionHeading(stringResource(R.string.standalone_no_server))
+            Text(
+                stringResource(R.string.standalone_only_here),
+                style = Type.sm,
+                color = DingenTheme.colors.muted,
+                modifier = Modifier.padding(horizontal = Space.rowX).padding(bottom = Space.s2).testTag("only-here"),
+            )
+            SheetRow(stringResource(R.string.standalone_link), onLink, icon = Icons.Outlined.CloudUpload, modifier = Modifier.testTag("link-server"))
+        }
+        for (section in SettingsSection.shown(isAdmin, repository.standalone)) {
             SheetRow(
                 stringResource(section.title),
                 { onOpen(section) },
@@ -155,8 +174,13 @@ private fun AboutSettings(repository: Repository) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PageTitle(stringResource(R.string.settings_about))
         SheetRow(stringResource(R.string.settings_version), {}, detail = BuildConfig.VERSION_NAME)
-        SheetRow(stringResource(R.string.settings_server_version), {}, detail = server?.version ?: "–")
-        SheetRow(stringResource(R.string.settings_build), {}, detail = server?.build ?: "–")
+        if (repository.standalone) {
+            // About shows the app version and "No server" (standalone.md §3).
+            SheetRow(stringResource(R.string.settings_server_version), {}, detail = stringResource(R.string.standalone_no_server))
+        } else {
+            SheetRow(stringResource(R.string.settings_server_version), {}, detail = server?.version ?: "–")
+            SheetRow(stringResource(R.string.settings_build), {}, detail = server?.build ?: "–")
+        }
         SheetRow(stringResource(R.string.settings_source), { runCatching { uriHandler.openUri(SOURCE) } }, detail = "github.com/KleijnICT")
     }
 }

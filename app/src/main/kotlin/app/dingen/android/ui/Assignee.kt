@@ -70,6 +70,13 @@ data class MemberInfo(val members: List<app.dingen.android.data.Member> = emptyL
 val LocalMembers = androidx.compose.runtime.staticCompositionLocalOf { MemberInfo() }
 
 /**
+ * True when the app works without a server (standalone.md §3): then what
+ * needs a server (members, assigning, activity, calendars, agents, the
+ * account, administration) is not shown.
+ */
+val LocalStandalone = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
  * A small mark for whom a task is assigned to, on its row (the web app's
  * avatar): the agent's icon in its colour, or a person for someone else.
  * Nothing for a task assigned to yourself.

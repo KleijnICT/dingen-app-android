@@ -47,6 +47,7 @@ class ConformanceTest {
     @Test fun today() = runSuite("today")
     @Test fun tagTree() = runSuite("tag-tree")
     @Test fun search() = runSuite("search")
+    @Test fun backup() = runSuite("backup")
 
     private fun runSuite(name: String) {
         val entry = manifest.array("suites")!!.map { it as JsonObject }.first { it.string("suite") == name }
@@ -71,7 +72,7 @@ class ConformanceTest {
     }
 
     companion object {
-        const val SUPPORTED_VERSION = 8
+        const val SUPPORTED_VERSION = 9
 
         /** Returns null when the case passes, else what went wrong. */
         private typealias Runner = (op: String, input: JsonObject, expected: JsonElement?) -> String?
@@ -344,6 +345,33 @@ class ConformanceTest {
                 }
             },
             "actions" to { op, input, expected -> runAction(input, expected) },
+            "backup" to { op, input, expected ->
+                val records = input.array("records")!!.map { Backup.recordFromJson(it)!! }
+                fun spaces() = input.array("spaces")!!.map { val o = it as JsonObject; Backup.Space(o.string("id")!!, o.string("kind")!!) }
+                when (op) {
+                    "exportFile" -> check(Backup.exportFile(records, spaces(), input.string("appVersion")!!, input.string("exportedAt")!!), expected)
+                    "linkFile" -> check(
+                        Backup.linkFile(records, spaces(), input.string("appVersion")!!, input.string("exportedAt")!!, input["linked"].asBooleanOrNull() == true),
+                        expected,
+                    )
+                    "importFile" -> {
+                        val stamps = ArrayDeque(input.array("stamps")?.map { it.asStringOrNull()!! } ?: emptyList())
+                        val result = Backup.importFile(records, input["file"], input.string("spaceId")!!, receive = {}, stamp = { stamps.removeFirst() })
+                        val actual = when (result) {
+                            is Backup.ImportResult.Refused -> jsonObjectOf("ok" to JsonPrimitive(false))
+                            is Backup.ImportResult.Ok -> jsonObjectOf(
+                                "ok" to JsonPrimitive(true),
+                                "records" to JsonArray(result.records.map(Backup::recordJson)),
+                                "counts" to JsonObject(result.counts.mapValues { it.value.toJson() }),
+                                "total" to result.total.toJson(),
+                            )
+                        }
+                        check(actual, expected)
+                    }
+                    "reId" -> check(JsonArray(Backup.reId(records, input.array("ids")!!.map { it.asStringOrNull()!! }).map(Backup::recordJson)), expected)
+                    else -> "unknown op $op"
+                }
+            },
             "review" to { op, input, expected ->
                 // The cases use instants at 12:00 UTC; any zone from UTC-11 to UTC+11 gives the same dates.
                 val zone = java.time.ZoneOffset.UTC

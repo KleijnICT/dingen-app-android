@@ -10,8 +10,11 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Who is signed in, and where. */
-data class Session(val serverUrl: String, val userId: String, val email: String)
+/**
+ * Who is signed in, and where. [local] for the local profile of a
+ * stand-alone app ([LocalProfile]): then there is no server and no token.
+ */
+data class Session(val serverUrl: String, val userId: String, val email: String, val local: Boolean = false)
 
 /**
  * Keeps the session on the device. The session token is encrypted with an
@@ -19,7 +22,7 @@ data class Session(val serverUrl: String, val userId: String, val email: String)
  * ciphertext is written to the app's private preferences.
  */
 class SessionStore(context: Context) {
-    private val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun load(): Pair<Session, String?>? {
         val server = prefs.getString(KEY_SERVER, null) ?: return null
@@ -95,7 +98,8 @@ class SessionStore(context: Context) {
             null
         }
 
-    private companion object {
+    internal companion object {
+        const val PREFS = "session"
         const val KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "dingen-session"
         const val TRANSFORMATION = "AES/GCM/NoPadding"

@@ -83,6 +83,27 @@ class SyncEngineTest {
         engine.apply(listOf(Write.Update(EntityTypes.TASK, id, jsonObjectOf("title" to JsonPrimitive(title))))).single()
 
     @Test
+    fun `owner from the pull is kept with the cursor, also for a new engine offline`() {
+        val engine = engine()
+        val mine = """{"id":"$personal","kind":"personal","level":"manage","owner":true,"seq":1,"changes":[],"entities":[],"hasMore":false}"""
+        val theirs = """{"id":"$shared","kind":"shared","level":"manage","owner":false,"seq":1,"changes":[],"entities":[],"hasMore":false}"""
+        script.answer(200, pull("$mine,$theirs", """{"$personal":1,"$shared":1}"""))
+        assertEquals(SyncOutcome.Synced, engine.sync())
+        // A new engine on the same store, without a request: what a copy reads offline (standalone.md §7).
+        val again = engine().spaces().associateBy { it.id }
+        assertEquals(true, again.getValue(personal).owned)
+        assertEquals(false, again.getValue(shared).owned)
+    }
+
+    @Test
+    fun `without owner a space counts as owned when personal or managed`() {
+        assertTrue(Space(personal, "personal", "edit").owned)
+        assertTrue(Space(shared, "shared", "manage").owned)
+        assertFalse(Space(shared, "shared", "edit").owned)
+        assertFalse(Space(shared, "shared", "manage", owner = false).owned)
+    }
+
+    @Test
     fun `a first pull stores the snapshot, the cursor and the spaces`() {
         val engine = engine()
         val unknown = """{"entityType":"comment","id":"$otherId","data":{"id":"$otherId"},"fieldTs":{}}"""
