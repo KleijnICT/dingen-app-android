@@ -657,4 +657,7 @@
     <string name="admin_requests_off">Het inlogscherm biedt ‘Vraag een uitnodiging aan’ niet meer.</string>
     <string name="admin_requests_no_mail">E-mail is op deze server niet ingesteld, dus het inlogscherm biedt dit nog niet.</string>
     <string name="admin_requests_invalid">Dat is geen e-mailadres.</string>
+    <!-- Stand-alone (standalone.md, dingen-app PR #45). PLACEHOLDER texts until the spec has the final ones; only here. -->
+    <string name="standalone_use">Gebruik zonder server</string>
+    <string name="standalone_no_server">Geen server</string>
 </resources>

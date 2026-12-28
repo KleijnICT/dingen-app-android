@@ -136,7 +136,8 @@ fun SelectionBar(selection: Selection, onSheet: (String) -> Unit, onComplete: ()
     )
     // This app assigns and sets a reminder for one task at a time: with
     // several selected it has no Assign, and the reminder is an other action in ⋮.
-    val present = if (count == 1) SelectionBarLayout.ORDER else SelectionBarLayout.ORDER - BarButton.ASSIGN
+    // Stand-alone there is nobody to assign to (standalone.md §3).
+    val present = if (count == 1 && !LocalStandalone.current) SelectionBarLayout.ORDER else SelectionBarLayout.ORDER - BarButton.ASSIGN
     val extras = buildList {
         if (count == 1) add(BarAction("selection-reminder", Icons.Outlined.NotificationsNone, stringResource(R.string.field_reminder)) { onSheet("reminder") })
     }

@@ -658,4 +658,7 @@
     <string name="admin_requests_off">The sign-in screen no longer offers “Request an invitation”.</string>
     <string name="admin_requests_no_mail">Email is not set up on this server, so the sign-in screen does not offer this yet.</string>
     <string name="admin_requests_invalid">That is not an email address.</string>
+    <!-- Stand-alone (standalone.md, dingen-app PR #45). PLACEHOLDER texts until the spec has the final ones; only here. -->
+    <string name="standalone_use">Use without a server</string>
+    <string name="standalone_no_server">No server</string>
 </resources>

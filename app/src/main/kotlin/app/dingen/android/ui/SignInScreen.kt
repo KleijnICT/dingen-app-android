@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -90,6 +91,8 @@ fun SignInScreen(
     onStartRequest: () -> Unit = {},
     onRequest: (selfHosted: Boolean, address: String, email: String, name: String, message: String) -> Unit = { _, _, _, _, _ -> },
     onDemo: (selfHosted: Boolean, address: String, email: String) -> Unit = { _, _, _ -> },
+    /** "Use without a server" (standalone.md §2.1); null hides it. */
+    onUseWithoutServer: (() -> Unit)? = null,
 ) {
     var selfHosted by rememberSaveable { mutableStateOf(defaults.selfHosted) }
     var server by rememberSaveable { mutableStateOf(defaults.address) }
@@ -313,6 +316,13 @@ fun SignInScreen(
                     if (offer.register) {
                         TextButton(onClick = onStartRegister, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("to-register")) {
                             Text(stringResource(R.string.register_link), style = Type.sm, color = colors.muted)
+                        }
+                    }
+                    // A server is needed only to sync (standalone.md §2.1).
+                    if (onUseWithoutServer != null) {
+                        Spacer(Modifier.height(Space.s4))
+                        OutlinedButton(onClick = onUseWithoutServer, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("use-without-server")) {
+                            Text(stringResource(R.string.standalone_use))
                         }
                     }
                 } else {

@@ -278,7 +278,10 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
     val lastSynced by repository.lastSyncedAt.collectAsStateWithLifecycle()
     val sessionNow by repository.session.collectAsStateWithLifecycle()
     val me = sessionNow?.userId?.let { "user:$it" }
-    if (kind == ListKind.LOGBOOK) {
+    // Stand-alone there is no activity log (it is the server's): only the completed items.
+    val standalone = LocalStandalone.current
+    if (standalone && logKind != "completed") logKind = "completed"
+    if (kind == ListKind.LOGBOOK && !standalone) {
         androidx.compose.runtime.LaunchedEffect(Unit) { agentsRepo.refresh() }
         // The first page again after a sync, so the newest lines show.
         androidx.compose.runtime.LaunchedEffect(logKind, logActor, logPeriod, lastSynced) {
@@ -434,7 +437,7 @@ fun ListPage(kind: ListKind, snapshot: Snapshot, actions: PageActions) {
             }
             ListKind.LOGBOOK -> {
                 // As in the web app: what you and your agents did; "Completed" shows the completed items.
-                item(key = "activity-filters") {
+                if (!standalone) item(key = "activity-filters") {
                     ActivityFilterBar(
                         logKind, { logKind = it }, logActor, { logActor = it }, logPeriod, { logPeriod = it },
                         me = me, members = members,
@@ -611,14 +614,14 @@ fun AreaPage(area: Area, snapshot: Snapshot, actions: PageActions) {
                 modifier = Modifier.clickable { dialog = "rename" },
                 menu = {
                     OverflowMenu(
-                        listOf(
+                        listOfNotNull(
                             MenuItem(stringResource(R.string.rename), Icons.Outlined.Edit, "rename") { dialog = "rename" },
                             MenuItem(stringResource(R.string.area_appearance), Icons.Outlined.Palette, "appearance") { dialog = "appearance" },
                             MenuItem(stringResource(R.string.new_project), Icons.Outlined.CreateNewFolder, "new-project") {
                                 editor.newProject("", area.id)?.let(actions.openProject)
                             },
                             MenuItem(stringResource(R.string.review_every_menu), Icons.Outlined.Replay, "review-every") { dialog = "review-every" },
-                            MenuItem(stringResource(R.string.members_title), Icons.Outlined.Group, "members") { dialog = "members" },
+                            MenuItem(stringResource(R.string.members_title), Icons.Outlined.Group, "members") { dialog = "members" }.takeIf { !LocalStandalone.current },
                             MenuItem(stringResource(R.string.area_delete), Icons.Outlined.DeleteOutline, "delete", destructive = true) { dialog = "delete" },
                         ),
                     )
@@ -719,7 +722,7 @@ fun ProjectPage(project: Project, snapshot: Snapshot, actions: PageActions) {
                         add(MenuItem(stringResource(R.string.project_move), Icons.Outlined.DriveFileMove, "move") { dialog = "move" })
                         add(MenuItem(stringResource(R.string.heading_new), Icons.Outlined.PlaylistAdd, "new-heading") { headingDialog = "new" })
                         add(MenuItem(stringResource(R.string.review_every_menu), Icons.Outlined.Replay, "review-every") { dialog = "review-every" })
-                        add(MenuItem(stringResource(R.string.members_title), Icons.Outlined.Group, "members") { dialog = "members" })
+                        if (!LocalStandalone.current) add(MenuItem(stringResource(R.string.members_title), Icons.Outlined.Group, "members") { dialog = "members" })
                         add(MenuItem(stringResource(R.string.project_delete), Icons.Outlined.DeleteOutline, "delete", destructive = true) { dialog = "delete" })
                     },
                     modifier = Modifier.padding(top = Space.s2, end = Space.s1),

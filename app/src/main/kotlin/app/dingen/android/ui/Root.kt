@@ -150,7 +150,8 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
         }
     }
     // Signed in, or a new day: the events of the coming days again.
-    LaunchedEffect(session?.userId) { if (session != null) calendars.start() }
+    // Calendars need a server (standalone.md §3).
+    LaunchedEffect(session?.userId) { if (session != null && session?.local != true) calendars.start() }
     LaunchedEffect(status) {
         if (status != SyncStatus.SignedOut) signingInAgain = false
     }
@@ -177,6 +178,8 @@ fun DingenRoot(viewModel: AppViewModel = viewModel()) {
                     onStartForgot = viewModel::startForgot,
                     onRegister = viewModel::register,
                     onForgot = { selfHosted, address, email -> viewModel.forgot(selfHosted, address, email, currentLanguage) },
+                    // Not while signing in again: that session's replica waits for its user.
+                    onUseWithoutServer = if (session == null) viewModel::useWithoutServer else null,
                 )
             }
             // The first time on this device: what Dingen needs from Android.
@@ -328,7 +331,10 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
 
     val memberList by dingenApp.agents.members.collectAsStateWithLifecycle()
     LaunchedEffect(session.userId) { dingenApp.agents.refresh() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalMembers provides MemberInfo(memberList, "user:" + session.userId)) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalMembers provides MemberInfo(memberList, "user:" + session.userId),
+        LocalStandalone provides session.local,
+    ) {
     ModalNavigationDrawer(
         drawerState = drawer,
         // The menu opens from the edge only on top-level pages; deeper pages go back.
@@ -809,6 +815,10 @@ private fun Sidebar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
+                if (session.local) {
+                    // Stand-alone: no account, no server, nothing to sync (standalone.md §2.1).
+                    Text(stringResource(R.string.standalone_no_server), style = Type.sm, color = colors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("no-server"))
+                } else {
                 Text(session.email, style = Type.sm, color = colors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     session.serverUrl.removePrefix("https://").removePrefix("http://"),
@@ -826,6 +836,7 @@ private fun Sidebar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("sync-line"),
                 )
+                }
                 Text(
                     stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                     style = Type.xs,
@@ -835,14 +846,14 @@ private fun Sidebar(
                     modifier = Modifier.testTag("app-version"),
                 )
             }
-            IconButton(
+            if (!session.local) IconButton(
                 onClick = onSync,
                 enabled = status != SyncStatus.Syncing && status != SyncStatus.Outdated && status != SyncStatus.SignedOut,
                 modifier = Modifier.testTag("sync-now"),
             ) {
                 Icon(Icons.Outlined.Sync, contentDescription = stringResource(R.string.sync_now), tint = colors.accent)
             }
-            IconButton(onClick = onSignOut, modifier = Modifier.testTag("sign-out")) {
+            if (!session.local) IconButton(onClick = onSignOut, modifier = Modifier.testTag("sign-out")) {
                 Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = stringResource(R.string.sign_out), tint = colors.muted)
             }
         }
