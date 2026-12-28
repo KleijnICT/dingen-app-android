@@ -1,0 +1,6 @@
+1.0.0-rc.4, a release candidate for 1.0
+- A project planned for a later date keeps its tasks out of Anytime until then.
+- Long press + for a new task on its own page; a tap stays quick entry.
+- Group headings show the area's icon and the project's ring.
+- Dismissing New in Today works offline.
+- Long area titles are shown in full.

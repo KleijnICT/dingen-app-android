@@ -7,6 +7,14 @@ main app.
 
 ## Unreleased
 
+## 1.0.0-rc.4 - 2026-12-28
+
+A release candidate for 1.0, with the web app and the Linux app
+1.0.0-rc.4; this app had no rc.3, so this follows rc.2. A pre-release. It
+works with any Dingen server from 1.0.0-beta.1 (sync protocol 4,
+unchanged). The core passes conformance set version 8.
+rc.4 updates rc.2 in place, with your session and data.
+
 ### Changed
 
 - A project planned for a date works as in Things: its date is not copied
