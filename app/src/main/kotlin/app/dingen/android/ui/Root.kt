@@ -287,7 +287,11 @@ private fun Shell(viewModel: AppViewModel, session: Session, status: SyncStatus,
     val stack: SnapshotStateList<String> = rememberSaveable(
         session.userId,
         saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() }),
-    ) { mutableListOf(Route.START).toMutableStateList() }
+    ) {
+        // A new local profile opens on its empty Inbox (standalone.md §2.1).
+        val first = if (session.local && repository.noBackupNotice.value) Route.list(ListKind.INBOX) else Route.START
+        mutableListOf(first).toMutableStateList()
+    }
     val current = stack.lastOrNull() ?: Route.START
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()

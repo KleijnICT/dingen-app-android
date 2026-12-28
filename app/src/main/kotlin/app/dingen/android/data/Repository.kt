@@ -9,7 +9,6 @@ import app.dingen.core.Edits
 import app.dingen.core.Write
 import app.dingen.core.Views
 import app.dingen.core.array
-import app.dingen.core.asObjectOrNull
 import app.dingen.core.asStringOrNull
 import app.dingen.core.string
 import app.dingen.core.sync.ApiError
@@ -781,19 +780,23 @@ class Repository(private val context: Context) {
 
     /** Step 4: the link file, sent with POST /api/import?mode=merge. Null when it went in. */
     private fun importStep(t: LinkTarget): Pair<LinkFailure, String?>? {
-        linkStates.save(LinkState(t.session.serverUrl, t.session.userId, LinkState.IMPORTING))
         val local = engine?.takeIf { it.standalone } ?: return LinkFailure.OTHER to "no local replica"
         val profile = localProfiles.load() ?: return LinkFailure.OTHER to "no local profile"
-        // A copy linked to another account on its own server: new ids first, once (§5.4).
+        var records = local.storedRecords()
+        var linked = localProfiles.linkedFrom != null
+        val ids = HashMap(linkStates.load()?.ids.orEmpty())
+        // A copy linked to another account on its own server: new ids, only in
+        // the file, the same on a retry (§5.4). The local replica keeps its ids.
         if (Profiles.needsNewIds(localProfiles.linkedFrom, t.session.serverUrl, t.session.userId)) {
-            synchronized(writeLock) { local.reIdLocal() }
-            localProfiles.linkedFrom = null
-            publish(local)
+            records = app.dingen.core.Backup.reIdForLink(records, ids) { app.dingen.core.Ids.ulid() }
+            linked = false
         }
+        // The map goes into the link state before the file is sent.
+        linkStates.save(LinkState(t.session.serverUrl, t.session.userId, LinkState.IMPORTING, ids))
         val now = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(java.time.ZoneOffset.UTC).format(Instant.now())
         val file = app.dingen.core.Backup.linkFile(
-            local.storedRecords(), listOf(app.dingen.core.Backup.Space(profile.spaceId, "personal")),
-            BuildConfig.VERSION_NAME, now, linked = localProfiles.linkedFrom != null,
+            records, listOf(app.dingen.core.Backup.Space(profile.spaceId, "personal")),
+            BuildConfig.VERSION_NAME, now, linked = linked,
         )
         return when (val answer = t.client.request("POST", "/api/import?mode=merge", file)) {
             is ApiResult.Ok -> null
@@ -899,11 +902,8 @@ class Repository(private val context: Context) {
             val session = _session.value?.takeIf { !it.local } ?: return@withLock false
             val syncEngine = engine ?: return@withLock false
             val unsent = syncEngine.queueSize()
-            // The spaces the user owns, as the server's export lists them;
-            // offline, the personal space and those the user manages.
-            val owned = ((api?.request("GET", "/api/export") as? ApiResult.Ok)?.value?.array("spaces")
-                ?.mapNotNull { it.asObjectOrNull()?.string("id") }?.toSet())
-                ?: syncEngine.spaces().filter { it.kind == "personal" || it.level == "manage" }.mapTo(HashSet()) { it.id }
+            // The spaces the user owns, from `owner` kept with the cursor; also offline (§7).
+            val owned = syncEngine.spaces().filter { it.owned }.mapTo(HashSet()) { it.id }
             val personal = syncEngine.spaces().firstOrNull { it.kind == "personal" }?.id
             val kept = syncEngine.storedRecords().filter { (it.spaceId ?: personal) in owned }
             val day = seenPrefs.getString("seen:" + TodaySeen.key(session.serverUrl, session.userId), null)

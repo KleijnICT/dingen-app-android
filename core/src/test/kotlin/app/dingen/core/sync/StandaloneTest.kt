@@ -121,17 +121,26 @@ class StandaloneTest {
     }
 
     @Test
-    fun newIdsForACopyKeepTheContentAndDropTombstones() {
+    fun newIdsOnlyInTheLinkFileTheSameOnARetry() {
         val engine = engine()
         val keep = Edits(engine.account(), today, now).newInboxTask("Keep").also { engine.apply(listOf(it)) }
         val gone = Edits(engine.account(), today, now).newInboxTask("Gone").also { engine.apply(listOf(it)) }
         engine.apply(Actions(engine.account(), today, now).deleteTask(gone.id))
-        engine.reIdLocal()
-        val after = engine.storedRecords()
-        assertEquals(1, after.size)
-        assertEquals("Keep", after.single().record.data.string("title"))
-        assertTrue(after.single().record.id != keep.id)
-        assertEquals(space, after.single().spaceId)
+        val ids = HashMap<String, String>()
+        var n = 0
+        val newId = { "0000000000000000000000NEW" + (++n) }
+        val first = Backup.reIdForLink(engine.storedRecords(), ids, newId)
+        assertEquals(1, first.size)
+        assertEquals("Keep", first.single().record.data.string("title"))
+        assertEquals(ids["task:${keep.id}"], first.single().record.id)
+        // The replica keeps its own ids and its tombstone.
+        assertEquals(setOf(keep.id, gone.id), engine.storedRecords().map { it.record.id }.toSet())
+        // A retry with the same map names the same entity; a newer record gets an id of its own.
+        val later = Edits(engine.account(), today, now).newInboxTask("Later").also { engine.apply(listOf(it)) }
+        val second = Backup.reIdForLink(engine.storedRecords(), ids, newId)
+        assertEquals(first.single().record.id, second.first { it.record.data.string("title") == "Keep" }.record.id)
+        assertEquals(ids["task:${later.id}"], second.first { it.record.data.string("title") == "Later" }.record.id)
+        assertEquals(2, ids.size)
         assertTrue(engine.hasLiveData())
     }
 }

@@ -20,6 +20,7 @@ import app.dingen.core.Tags
 import app.dingen.core.Task
 import app.dingen.core.Write
 import app.dingen.core.array
+import app.dingen.core.asBooleanOrNull
 import app.dingen.core.asLongOrNull
 import app.dingen.core.asObjectOrNull
 import app.dingen.core.asStringOrNull
@@ -59,8 +60,21 @@ sealed interface SyncOutcome {
 }
 
 /** A space the user is a member of (protocol.md section 6). */
-data class Space(val id: String, val kind: String, val level: String) {
+data class Space(val id: String, val kind: String, val level: String, val owner: Boolean? = null) {
     val canEdit: Boolean get() = level == "edit" || level == "manage"
+
+    /**
+     * Whether the user owns the space (standalone.md §7): `owner` from the
+     * server; without it (a server before 1.0.0-rc.5) the personal space or
+     * one where the user has `manage`.
+     */
+    val owned: Boolean get() = owner ?: (kind == "personal" || level == "manage")
+
+    fun toJson(): JsonObject {
+        val fields = linkedMapOf<String, JsonElement>("id" to JsonPrimitive(id), "kind" to JsonPrimitive(kind), "level" to JsonPrimitive(level))
+        if (owner != null) fields["owner"] = JsonPrimitive(owner)
+        return JsonObject(fields)
+    }
 }
 
 /**
@@ -129,21 +143,6 @@ class SyncEngine(
     /** Whether the replica holds any live entity (standalone.md §5.3, step 2). */
     fun hasLiveData(): Boolean = store.transaction {
         records().any { it.record.entityType in app.dingen.core.Backup.TYPES && it.record.data.boolean("deleted") != true }
-    }
-
-    /**
-     * New ids for a stand-alone copy (standalone.md §5.4): every live entity
-     * gets one, every reference follows, tombstones go. One transaction.
-     */
-    fun reIdLocal(newId: () -> String = { Ids.ulid(wallClock()) }) {
-        val space = checkNotNull(localSpaceId)
-        store.transaction {
-            val all = records()
-            val live = all.count { it.record.entityType in app.dingen.core.Backup.TYPES && it.record.data.boolean("deleted") != true }
-            val out = app.dingen.core.Backup.reId(all, List(live) { newId() })
-            for (r in all) removeRecord(r.record.entityType, r.record.id)
-            for (r in out) putRecord(StoredRecord(r.record, space))
-        }
     }
 
     /**
@@ -229,7 +228,7 @@ class SyncEngine(
 
     private fun parseSpace(json: JsonElement): Space? {
         val obj = json.asObjectOrNull() ?: return null
-        return Space(obj.string("id") ?: return null, obj.string("kind") ?: "shared", obj.string("level") ?: "read")
+        return Space(obj.string("id") ?: return null, obj.string("kind") ?: "shared", obj.string("level") ?: "read", obj["owner"].asBooleanOrNull())
     }
 
     // --- Local edits (8.3) -------------------------------------------------
@@ -442,14 +441,8 @@ class SyncEngine(
             }
         }
 
-        val known = spaces.mapNotNull { space ->
-            val id = space.string("id") ?: return@mapNotNull null
-            jsonObjectOf(
-                "id" to JsonPrimitive(id),
-                "kind" to JsonPrimitive(space.string("kind") ?: "shared"),
-                "level" to JsonPrimitive(space.string("level") ?: "read"),
-            )
-        }
+        // Kept with the cursor, `owner` included, so a copy works offline (standalone.md §7).
+        val known = spaces.mapNotNull { parseSpace(it)?.toJson() }
         setMeta(META_SPACES, JsonArray(known).toString())
     }
 
@@ -525,11 +518,7 @@ class SyncEngine(
                 reapplyQueued(replaced)
                 setMeta(
                     META_SPACES,
-                    JsonArray(
-                        spaces.map {
-                            jsonObjectOf("id" to JsonPrimitive(it.id), "kind" to JsonPrimitive(it.kind), "level" to JsonPrimitive(it.level))
-                        },
-                    ).toString(),
+                    JsonArray(spaces.map { it.toJson() }).toString(),
                 )
                 saveCursor(cursor)
             }

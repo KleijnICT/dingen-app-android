@@ -316,6 +316,18 @@ object Backup {
         }.sortedWith(fileOrder)
     }
 
+    /**
+     * The records of a link file with new ids (§5.4): [ids] maps
+     * `<entityType>:<old id>` to the new id. A live record not in it yet gets
+     * one from [newId], added to the map; the ids are passed to [reId] in file
+     * order. The replica itself keeps its ids.
+     */
+    fun reIdForLink(records: List<StoredRecord>, ids: MutableMap<String, String>, newId: () -> String): List<StoredRecord> {
+        val live = records.filter { it.record.entityType in TYPES }.sortedWith(fileOrder).filter { it.record.data.boolean("deleted") != true }
+        val inOrder = live.map { r -> ids.getOrPut(key(r.record.entityType, r.record.id)) { newId() } }
+        return reId(records, inOrder)
+    }
+
     /** A replica record as the conformance cases write it: `{entityType, id, spaceId, data, fieldTs}`. */
     fun recordJson(r: StoredRecord): JsonObject = jsonObjectOf(
         "entityType" to JsonPrimitive(r.record.entityType),

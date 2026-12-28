@@ -79,7 +79,13 @@ class LocalProfileStore(context: Context) {
  * before each step of a link, removed at the end. At start-up it means a
  * link did not finish.
  */
-data class LinkState(val server: String, val userId: String, val phase: String) {
+data class LinkState(
+    val server: String,
+    val userId: String,
+    val phase: String,
+    /** For a copy that gets new ids (§5.4): `<entityType>:<old id>` to the new id, the same on a retry. */
+    val ids: Map<String, String> = emptyMap(),
+) {
     companion object {
         const val SIGNED_IN = "signed-in"
         const val IMPORTING = "importing"
@@ -94,12 +100,16 @@ class LinkStateStore(context: Context) {
         val server = prefs.getString("server", null) ?: return null
         val user = prefs.getString("userId", null) ?: return null
         val phase = prefs.getString("phase", null) ?: return null
-        return LinkState(server, user, phase)
+        val ids = (prefs.getString("ids", null)?.let { app.dingen.core.parseJsonOrNull(it) } as? kotlinx.serialization.json.JsonObject)
+            ?.mapNotNull { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { k to it } }?.toMap() ?: emptyMap()
+        return LinkState(server, user, phase, ids)
     }
 
     /** Written at once (commit): a crash right after must find it. */
     fun save(state: LinkState) {
-        prefs.edit().putString("server", state.server).putString("userId", state.userId).putString("phase", state.phase).commit()
+        val ids = kotlinx.serialization.json.JsonObject(state.ids.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) })
+        prefs.edit().putString("server", state.server).putString("userId", state.userId).putString("phase", state.phase)
+            .putString("ids", ids.toString()).commit()
     }
 
     fun clear() {

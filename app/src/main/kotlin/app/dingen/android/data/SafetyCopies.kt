@@ -26,7 +26,11 @@ object SafetyCopies {
             val resolver = context.contentResolver
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no room in Downloads")
             resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("cannot write $name")
-            return Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER + "/" + name
+            // Android adds " (1)" when the name is taken: show the name it got.
+            val stored = resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            } ?: name
+            return Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER + "/" + stored
         }
         // Android 8 and 9: the app's own folder, without a storage permission.
         val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, FOLDER).apply { mkdirs() }
