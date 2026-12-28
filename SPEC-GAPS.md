@@ -211,3 +211,21 @@ is said below each entry.
     28 December 2026. TalkBack reads both actions of + ("add tasks
     quickly", "open a new task on its own page"); quick entry shows no
     hint about the long press (Martien, 28 December 2026).
+33. **Stand-alone on Android** [standalone.md]. Where the spec leaves the
+    platform to choose:
+    - **Export** in a stand-alone app writes `dingen-export-<date>.json`
+      through the system's save dialog. A **linked** app downloads the
+      server's export, as before; the spec allows a local export there
+      too, and this client does not make one.
+    - **The safety copy** of a link (5.3, step 3) goes to
+      `Download/Dingen/` through MediaStore on Android 10 and later, under
+      the name Android gives it (`dingen-export-<date> (1).json` for the
+      second one on a day); the message names that file. On Android 8 and 9
+      it goes to the app's own folder on shared storage
+      (`Android/data/app.dingen.client/files/Dingen/`), which Android
+      removes with the app, so there it does not stay "until the user
+      removes it".
+    - **The first page** of a new local profile is the Inbox, after the
+      notice of 12.1.
+    - **Text shared from another app** becomes an Inbox task in a local
+      profile as in a synced one.
