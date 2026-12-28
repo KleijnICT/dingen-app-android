@@ -117,6 +117,8 @@ class PageActions(
     val prefs: app.dingen.android.data.DevicePrefs,
     /** Asks before a drop takes tasks into another project or area (hand round D1). */
     val askMove: (MoveQuestion) -> Unit = { it.apply() },
+    /** Enter in the title of a new task: the next new task in the same place (entities.md §6.3). */
+    val nextNewTask: (Task) -> Unit = {},
 )
 
 /** A drop that would move [tasks] to [target]: [apply] does it, after the user said yes. */

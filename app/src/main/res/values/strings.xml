@@ -162,6 +162,9 @@
     <string name="move_down">Move down</string>
     <string name="state_selected">Selected</string>
     <string name="new_task">New task</string>
+    <string name="new_task_quick">add tasks quickly</string>
+    <string name="new_task_full">open a new task on its own page</string>
+    <string name="new_task_long_press_hint">Long press + for a new task on its own page</string>
     <string name="new_task_in">New task in %1$s</string>
     <string name="open_last">Open</string>
     <string name="new_list">New List</string>

@@ -162,6 +162,9 @@
     <string name="move_down">Omlaag</string>
     <string name="state_selected">Geselecteerd</string>
     <string name="new_task">Nieuwe taak</string>
+    <string name="new_task_quick">snel taken toevoegen</string>
+    <string name="new_task_full">een nieuwe taak op een eigen pagina openen</string>
+    <string name="new_task_long_press_hint">Houd + ingedrukt voor een nieuwe taak op een eigen pagina</string>
     <string name="new_task_in">Nieuwe taak in %1$s</string>
     <string name="open_last">Openen</string>
     <string name="new_list">Nieuwe lijst</string>

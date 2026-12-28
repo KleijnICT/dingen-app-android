@@ -9,6 +9,13 @@ main app.
 
 ### Changed
 
+- A long press on + opens a new task on its own page, as in the other
+  apps: title ready to type, Notes, When and List open, the rest under
+  Add. Back saves it; Enter in the title saves it and opens the next new
+  task in the same place; a new task left empty is deleted. A tap on +
+  stays quick entry, and "Open last" there opens the same page. As in
+  `spec/entities.md` §6.3; the difference is in `SPEC-GAPS.md`.
+
 - In Today "By project", Anytime and Someday the heading of a group shows
   what the menu shows: an area its icon in the area's colour, a project its
   progress ring in the colour of its area (dotted for a project on
