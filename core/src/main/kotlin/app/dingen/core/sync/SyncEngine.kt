@@ -77,13 +77,13 @@ class SyncEngine(
     private val store: ReplicaStore,
     private val api: DingenApi,
     private val clientVersion: String,
-    private val wallClock: () -> Long = System::currentTimeMillis,
     /**
      * A stand-alone replica (standalone.md §2): the local personal space of
      * every record. Edits are applied with their timestamps as with a
      * server, but nothing is queued or sent, and [sync] does nothing.
      */
     val localSpaceId: String? = null,
+    private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
     /** Whether this replica works without a server. */
     val standalone: Boolean get() = localSpaceId != null

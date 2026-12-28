@@ -29,7 +29,7 @@ class StandaloneTest {
     }
 
     private val store = InMemoryReplicaStore()
-    private fun engine(local: String? = space) = SyncEngine(store, DingenApi(noServer, null), "1.0.0-rc.5", { wall }, localSpaceId = local)
+    private fun engine(local: String? = space) = SyncEngine(store, DingenApi(noServer, null), "1.0.0-rc.5", localSpaceId = local) { wall }
 
     @Test
     fun anEditIsAppliedWithItsTimestampsInTheLocalSpaceAndNotQueued() {
