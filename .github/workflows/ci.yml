@@ -37,3 +37,13 @@ jobs:
         with:
           name: test-reports
           path: "**/build/reports/tests"
+
+      # The debug APK (debug signing only, no release keys), to try a pull
+      # request on an emulator without building it locally.
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14
