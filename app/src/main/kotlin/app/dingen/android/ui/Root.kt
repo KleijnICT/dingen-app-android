@@ -41,7 +41,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
@@ -909,7 +908,8 @@ private fun Sidebar(
             ) { Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.height(Space.s4))
         }
-        HorizontalDivider(color = colors.line)
+        // No line above the foot (entities.md §10.3): space and the drawer's
+        // colour set it apart.
         // The account, compact so it fits the narrowest phones and large text:
         // each line on its own (shortened when it must be), the two actions as
         // icons beside it, so it never wraps and takes little of the list.
