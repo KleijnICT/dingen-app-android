@@ -1,9 +1,9 @@
-# Ready for 1.0.0-rc.4?
+# Ready for 1.0.0-rc.5?
 
 What has not been seen working, what is known to be wrong and where this
 app differs from the spec, each with one line on how to check it by hand on
-a phone. Written on 2 December 2026 for rc.1, brought up to date on 28
-December 2026 for `develop` at version 1.0.0-rc.4 (versionCode 8).
+a phone. Written on 2 December 2026 for rc.1, brought up to date on 29
+December 2026 for `develop` at version 1.0.0-rc.5 (versionCode 9).
 
 "Seen" means: done on the headless emulator against a local test server,
 and the screen or the server's data looked at. Nothing here was ever tried
@@ -94,6 +94,22 @@ server than the test server of 3 December:
   with dingen-app ee3145d or rc.1.
 - rc.1 on a real phone (the Titan and the Jelly Star): everything in
   section 3, by hand.
+
+## 2a. New in 1.0.0-rc.5
+
+Seen on the emulator on 28 and 29 December 2026 with the CI build, against
+a local test server (the S items of `spec/standalone.md` §12.5).
+
+| What | State | Check by hand |
+| ---- | ----- | ------------- |
+| Use without a server (S1, S1b, S5, S6) | Seen: the button and hint, the no-back-up notice once with OK, then an empty Inbox; server functions hidden, Settings show No server | Fresh install, Use without a server: one notice, then the Inbox. |
+| Everything works without a server (S3) | Seen: a reminder went off with no server, search, review, a daily repeat, undo for two tasks | Without a server, set a reminder two minutes ahead and close the app. |
+| Export and import (S7, S8) | Seen: the file checked (version 3, one personal space); 11 new, then 11 unchanged; a non-JSON file and a format 2 file refused with the spec's texts | Settings → Data: export, import the same file again: all unchanged. |
+| Linking (S10, S12 to S16, S19) | Seen: to an empty account; Merge, Use the account only, Cancel; the safety copy named right; a link stopped in each phase picks up or goes back; server gone halfway leaves the data; a copy linked to another account gets new ids, also after a lost answer, with no doubles | Link to a test account of your own; then sign out with a copy and link it to a second account. |
+| Signing out with a copy (S17, S18) | Seen: three options; the copy keeps owned spaces; a deletion in the copy reached the server when linked again | Sign out → Continue without a server, with a copy. |
+| Shared text (S19b) | Seen: on a fresh install kept until a profile existed, also after the app closed; in a local profile an Inbox task | Share a line of text to Dingen before choosing how to use it. |
+| The update from rc.4 | Seen: a develop build signed in with unsent changes, the new build installed over it: still signed in, data and unsent changes kept, then sent | Install rc.5 over rc.4 on a phone that is signed in. |
+| Page title marks, no lines (§10.2, §10.3) | Seen in light and dark, 1080x2400 and 1600x2560, text size 1.0 and 1.3 | Look at Review and a project on Someday; open the menu: no line above the account. |
 
 ## 3. Never seen working
 

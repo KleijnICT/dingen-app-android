@@ -1,0 +1,7 @@
+1.0.0-rc.5, een release candidate voor 1.0
+- Gebruik Dingen zonder server: je gegevens blijven op deze telefoon.
+- Exporteer en importeer een bestand via Instellingen > Gegevens.
+- Koppel later aan een server; je gegevens gaan naar het account.
+- Afmelden kan een kopie op de telefoon houden.
+- Tekst die je met Dingen deelt wordt een taak in de Inbox.
+- Elke paginatitel toont zijn icoon; minder lijnen op het scherm.
