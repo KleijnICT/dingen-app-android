@@ -1,0 +1,7 @@
+1.0.0-rc.5, a release candidate for 1.0
+- Use Dingen without a server: your data stays on this phone.
+- Export and import a file in Settings > Data.
+- Link to a server later; your data moves to the account.
+- Signing out can keep a copy on the phone.
+- Text shared to Dingen becomes an Inbox task.
+- Every page title shows its icon; fewer lines on screen.

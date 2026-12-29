@@ -7,6 +7,15 @@ main app.
 
 ## Unreleased
 
+## 1.0.0-rc.5 - 2026-12-29
+
+A release candidate for 1.0, with the web app, the Linux app and the Apple
+apps 1.0.0-rc.5. A pre-release. It works with any Dingen server from
+1.0.0-beta.1 (sync protocol 4, unchanged); using Dingen without a server
+needs none, and linking to one later uses the server's import, which needs
+no change. The core passes conformance set version 9. rc.5 updates rc.4 in
+place, with your session and data.
+
 ### Added
 
 - Dingen works without a server. "Use without a server" on the first
@@ -41,6 +50,12 @@ main app.
 - Existing users notice nothing: an update keeps the session and the data.
 - Quick entry no longer shows the line about holding + for a new task on
   its own page. The long press itself and what TalkBack reads stay.
+- Every page title has the mark of its row in the menu before it, as large
+  as the title at every text size: Review now has its icon too, and a
+  project on Someday its dotted ring (`spec/entities.md` §10.2).
+- No line above the account at the bottom of the menu: space and colour set
+  the parts of the screen apart (`spec/entities.md` §10.3). The lines under
+  This Evening and headings stay.
 
 ## 1.0.0-rc.4 - 2026-12-28
 
