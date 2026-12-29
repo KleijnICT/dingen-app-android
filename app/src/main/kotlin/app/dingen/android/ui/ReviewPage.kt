@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -78,7 +80,13 @@ fun ReviewPage(snapshot: Snapshot, onOpen: (String) -> Unit) {
     val account = snapshot.account
     val colors = DingenTheme.colors
     LazyColumn(Modifier.fillMaxSize()) {
-        item { PageTitle(stringResource(R.string.review_title)) }
+        item {
+            PageTitle(
+                stringResource(R.string.review_title),
+                // The mark of its row in the drawer (entities.md §10.2).
+                icon = { Icon(Icons.Outlined.FactCheck, contentDescription = null, tint = DingenTheme.colors.muted, modifier = Modifier.size(titleMarkSize())) },
+            )
+        }
         if (queue.isEmpty()) {
             item { EmptyState(stringResource(R.string.review_empty), stringResource(R.string.review_empty_hint)) }
         } else {

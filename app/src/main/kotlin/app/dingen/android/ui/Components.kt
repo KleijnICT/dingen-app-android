@@ -58,6 +58,13 @@ import app.dingen.core.Status
 import app.dingen.core.Task
 import app.dingen.core.When
 
+/**
+ * The size of the mark before a page title (entities.md §10.2): as large as
+ * the title's text, at every font scale.
+ */
+@Composable
+fun titleMarkSize(): androidx.compose.ui.unit.Dp = with(androidx.compose.ui.platform.LocalDensity.current) { Type.xl.fontSize.toDp() }
+
 /** The page title, big, in the content (DESIGN.md: the big title stays in the content). */
 @Composable
 fun PageTitle(
